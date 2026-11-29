@@ -1026,6 +1026,7 @@
     .of-rail-lbl { font: 600 11px system-ui, sans-serif; color: #9ca3af; text-align: center; margin-bottom: 4px; }
     .of-rail-x { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: #374151; color: #fff; cursor: pointer; line-height: 1; z-index: 1; }
     @media (min-width: 1280px) { .of-rail.on { display: block; } }
+    body.map-fs-open .of-rail { display: none !important; }
   </style>
   <div class="of-rail" id="ofRail">
     <button class="of-rail-x" type="button" aria-label="Reklamı kapat" onclick="document.getElementById('ofRail').remove()">×</button>
