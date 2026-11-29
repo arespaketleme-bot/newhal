@@ -2291,16 +2291,16 @@ function fbPostUrl(u) {
   return null;
 }
 
-app.post('/api/admin/ads/from-facebook', requireAdmin, async (req, res) => {
+// Facebook gönderi linkinden yazı ve resimleri okur (Apify). Hata durumunda { status, error } fırlatır.
+async function fetchFbPostByLink(rawUrl) {
+  const fail = (status, error) => { const e = new Error(error); e.status = status; throw e; };
   let link;
-  try { link = new URL(String(req.body.url || '').trim()); } catch { return res.status(400).json({ error: 'Facebook linki geçersiz' }); }
-  if (!/(^|\.)(facebook\.com|fb\.com|fb\.watch)$/i.test(link.hostname)) return res.status(400).json({ error: 'Bu bir Facebook linki değil' });
+  try { link = new URL(String(rawUrl || '').trim()); } catch { fail(400, 'Facebook linki geçersiz'); }
+  if (!/(^|\.)(facebook\.com|fb\.com|fb\.watch)$/i.test(link.hostname)) fail(400, 'Bu bir Facebook linki değil');
   const postUrl = fbPostUrl(link);
-  if (!postUrl) {
-    return res.status(400).json({ error: 'Bu link tek bir gönderiyi göstermiyor. Facebook\'ta gönderinin tarihine (ör. "3 sa") tıklayıp gönderiyi açın, sonra tekrar deneyin.' });
-  }
+  if (!postUrl) fail(400, 'Bu link tek bir gönderiyi göstermiyor. Facebook\'ta gönderinin tarihine (ör. "3 sa") tıklayıp gönderiyi açın, sonra tekrar deneyin.');
   const token = await getApifyToken();
-  if (!token) return res.status(400).json({ error: 'Önce Apify anahtarını kaydedin' });
+  if (!token) fail(400, 'Önce Apify anahtarını kaydedin');
   const isGroup = /\/groups\//i.test(postUrl);
   // Grup gönderileri de gönderi okuyucusuyla doğru gelir; grup okuyucusu grubun son gönderisini getiriyordu
   const actor = 'apify~facebook-posts-scraper';
@@ -2316,14 +2316,15 @@ app.post('/api/admin/ads/from-facebook', requireAdmin, async (req, res) => {
     if (!r.ok) {
       const msg = items && items.error && items.error.message;
       console.error('Apify Facebook okuma hatası:', r.status, msg);
-      return res.status(502).json({ error: r.status === 402 ? 'Apify bakiyesi yetersiz' : 'Gönderi okunamadı, linki kontrol edin' });
+      fail(502, r.status === 402 ? 'Apify bakiyesi yetersiz' : 'Gönderi okunamadı, linki kontrol edin');
     }
   } catch (err) {
+    if (err.status) throw err;
     console.error('Apify Facebook okuma hatası:', err.message);
-    return res.status(504).json({ error: 'Gönderi zamanında okunamadı, tekrar deneyin' });
+    fail(504, 'Gönderi zamanında okunamadı, tekrar deneyin');
   }
   const item = Array.isArray(items) ? items.find(x => x && !x.error) : null;
-  if (!item) return res.status(404).json({ error: isGroup ? 'Gönderi okunamadı. Grup kapalıysa gönderi dışarıdan görülemez.' : 'Gönderi bulunamadı ya da herkese açık değil' });
+  if (!item) fail(404, isGroup ? 'Gönderi okunamadı. Grup kapalıysa gönderi dışarıdan görülemez.' : 'Gönderi bulunamadı ya da herkese açık değil');
   const text = String(item.text || item.message || (item.sharedPost && item.sharedPost.text) || '').trim();
   const urls = fbPostImages(item).slice(0, 5);
   const images = [];
@@ -2331,7 +2332,79 @@ app.post('/api/admin/ads/from-facebook', requireAdmin, async (req, res) => {
   for (const u of urls) {
     try { images.push(await importFbImage(u)); } catch { failed++; }
   }
-  res.json({ text, images, failed, source: item.url || link.href, author: (item.user && item.user.name) || '' });
+  return { text, images, failed, source: item.url || link.href, author: (item.user && item.user.name) || '' };
+}
+
+
+app.post('/api/admin/ads/from-facebook', requireAdmin, async (req, res) => {
+  try { res.json(await fetchFbPostByLink(req.body.url)); }
+  catch (err) { res.status(err.status || 500).json({ error: err.status ? err.message : 'Gönderi okunamadı' }); }
+});
+
+// ── Android "NewHal Paylaş" uygulaması: telefonda Paylaş → NewHal ile gelen fotoğraf, yazı ve linkler
+// onay bekleyen ilan olur. Kimlik doğrulama tarayıcı betiğiyle aynı gizli anahtarla (İlan Ajanı paneli).
+// Fotoğraflar telefondan doğrudan depoya yüklenir (imzalı adres); sunucu trafiği harcanmaz.
+app.post('/api/collector/upload-url', async (req, res) => {
+  const s = await collectorAuth(req, res);
+  if (!s) return;
+  const rule = AD_UPLOAD_RULES.image;
+  const ext = rule.types[req.body && req.body.type];
+  if (!ext) return res.status(400).json({ error: 'Yalnızca JPEG, PNG ya da WEBP fotoğraf yüklenebilir' });
+  if (!(req.body.size > 0) || req.body.size > rule.maxBytes) return res.status(400).json({ error: `Fotoğraf en fazla ${rule.maxBytes / 1024 / 1024} MB olabilir` });
+  const result = await db.createAdUploadUrl(`ads/${Date.now()}-${crypto.randomUUID()}.${ext}`);
+  if (!result) return res.status(500).json({ error: 'Yükleme başlatılamadı' });
+  res.json(result);
+});
+
+app.post('/api/collector/ad', async (req, res) => {
+  const s = await collectorAuth(req, res);
+  if (!s) return;
+  const b = req.body || {};
+  const prefix = db.adMediaUrlPrefix();
+  let images = (Array.isArray(b.images) ? b.images : []).filter(u => typeof u === 'string' && u.startsWith(prefix) && !u.includes('..')).slice(0, AD_MAX_IMAGES);
+  let text = String(b.text || '').replace(/\r/g, '').trim().slice(0, AD_BODY_MAX);
+  let link = '';
+  try { const u = new URL(String(b.link || '').trim()); if (/^https?:$/.test(u.protocol)) link = u.href.slice(0, 500); } catch {}
+  const isFb = /^https?:\/\/([^/]+\.)?(facebook\.com|fb\.com|fb\.watch)\//i.test(link);
+  const notes = [];
+  // Facebook linki tek başına geldiyse gönderinin fotoğrafları ve yazısı linkten okunur (Apify kayıtlıysa)
+  if (isFb && !images.length) {
+    try {
+      const post = await fetchFbPostByLink(link);
+      images = post.images.slice(0, AD_MAX_IMAGES);
+      if (!text) text = String(post.text || '').trim();
+      if (post.source) link = String(post.source).split('?')[0];
+      if (post.failed) notes.push(`${post.failed} fotoğraf alınamadı`);
+    } catch (err) {
+      notes.push(`Facebook gönderisi okunamadı: ${err.message}`);
+    }
+  }
+  if (!text && !images.length) {
+    return res.status(400).json({ error: notes[0] || 'Gönderilecek yazı ya da fotoğraf yok' });
+  }
+  try {
+    const result = await withFbBotLock(async () => {
+      const ads = await db.getAds();
+      if (link && ads.some(a => a.source && a.source.url && a.source.url.split('?')[0] === link.split('?')[0])) return { duplicate: true };
+      const ad = cleanAd({ body: text || '📸 Paylaşılan ilan', images });
+      if (!ad.title) ad.title = '📸 Paylaşılan ilan';
+      const newAd = {
+        id: crypto.randomUUID(), ...ad, featured: false, active: true, pending: true,
+        created_at: new Date().toISOString(),
+        source: { type: isFb ? 'facebook' : 'paylas', url: link, author: '', bot: true, via: 'android-paylas' },
+      };
+      if (!(await db.saveAds([newAd, ...ads]))) throw new Error('İlan kaydedilemedi');
+      return { ad: newAd };
+    });
+    if (result.duplicate) return res.status(409).json({ error: 'Bu gönderi zaten NewHal\'de var' });
+    s.lastShare = { at: new Date().toISOString(), title: String(result.ad.title || '').slice(0, 80) };
+    saveFbBot().catch(() => {});
+    notifyFbBotAd(result.ad, 'pending').catch(err => console.error('Paylaşım bildirimi gönderilemedi:', err.message));
+    res.json({ ok: true, id: result.ad.id, title: result.ad.title, images: result.ad.images.length, notes });
+  } catch (err) {
+    console.error('Paylaşılan ilan kaydedilemedi:', err.message);
+    res.status(500).json({ error: 'İlan kaydedilemedi, tekrar deneyin' });
+  }
 });
 
 // ── Facebook ilan botu: yönetimden "Çalıştır" denince seçili Facebook sayfa/gruplarındaki
@@ -2367,7 +2440,7 @@ let fbBotRunning = false;
 async function getFbBot() {
   if (!fbBotState) {
     const saved = (await db.getPrivateJson(FBBOT_FILE)) || {};
-    fbBotState = { settings: { ...FBBOT_DEFAULT, ...(saved.settings || {}) }, seen: saved.seen || [], lastRun: saved.lastRun || null, history: saved.history || [], cronKey: saved.cronKey || '', collectorKey: saved.collectorKey || '', lastCollect: saved.lastCollect || null };
+    fbBotState = { settings: { ...FBBOT_DEFAULT, ...(saved.settings || {}) }, seen: saved.seen || [], lastRun: saved.lastRun || null, history: saved.history || [], cronKey: saved.cronKey || '', collectorKey: saved.collectorKey || '', lastCollect: saved.lastCollect || null, lastShare: saved.lastShare || null };
     // Dış zamanlayıcının ve tarayıcı betiğinin gizli anahtarları (bir kez üretilir)
     let changed = false;
     if (!fbBotState.cronKey) { fbBotState.cronKey = crypto.randomBytes(18).toString('base64url'); changed = true; }
@@ -2428,7 +2501,7 @@ app.get('/api/admin/fb-bot', requireAdmin, async (req, res) => {
   const next = fbBotNextRunAt(s);
   res.json({ settings: s.settings, lastRun: s.lastRun, history: s.history || [], running: fbBotRunning, apify: !!(await getApifyToken()),
     cronUrl: fbBotCronUrl(s), nextRunAt: next ? new Date(next).toISOString() : null,
-    collectorKey: s.collectorKey, lastCollect: s.lastCollect || null, scriptUrl: `${SITE_URL}/newhal-facebook.user.js`,
+    collectorKey: s.collectorKey, lastCollect: s.lastCollect || null, lastShare: s.lastShare || null, shareApkUrl: `${SITE_URL}/indir/NewHal-Paylas.apk`, scriptUrl: `${SITE_URL}/newhal-facebook.user.js`,
     ai: !!(await getAnthropicKey()), aiModels: Object.fromEntries(Object.entries(aiIlan.AI_MODELS).map(([k, v]) => [k, v.label])), telegram: !!(await getTelegramConfig().catch(() => null))?.bot_token });
 });
 app.put('/api/admin/fb-bot', requireAdmin, async (req, res) => {

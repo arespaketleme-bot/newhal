@@ -963,6 +963,9 @@ function fbBlockStates(d) {
     { id: 'fbBlockBrowser', ready: !!c,
       state: c ? `Çalışıyor · son toplama ${fbWhen(c.at)} · ${c.added} ilan` : 'Henüz kurulmadı · ücretsiz',
       badge: c ? ['ok', 'Hazır'] : ['todo', 'Kurulmadı'] },
+    { id: 'fbBlockPhone', ready: !!d.lastShare,
+      state: d.lastShare ? `Çalışıyor · son gönderim ${fbWhen(d.lastShare.at)}: ${d.lastShare.title}` : 'İsteğe bağlı · Android telefon uygulaması',
+      badge: d.lastShare ? ['ok', 'Hazır'] : ['opt', 'İsteğe bağlı'] },
     { id: 'fbBlockApify', ready: !!d.apify,
       state: !d.apify ? 'İsteğe bağlı · ücretli · şifre girilmedi'
         : d.running ? '⏳ Şu an çalışıyor'
@@ -1029,7 +1032,7 @@ function renderFbBotStatus(d) {
 
 // Kaydedilmemiş değişiklik uyarısı (anahtar kutuları ve grup ekleme alanı ayrı kaydedildiği için sayılmaz)
 let fbBotDirty = false;
-const FB_NOT_SETTINGS = new Set(['aiKeyInput', 'fbBotApifyKeyInput', 'fbBotCatName', 'fbBotCatUrl', 'fbCollectorKey', 'fbBotCronUrl']);
+const FB_NOT_SETTINGS = new Set(['aiKeyInput', 'fbPhoneKey', 'fbBotApifyKeyInput', 'fbBotCatName', 'fbBotCatUrl', 'fbCollectorKey', 'fbBotCronUrl']);
 function markFbBotDirty(e) {
   const t = (e || window.event || {}).target;
   if (t && (FB_NOT_SETTINGS.has(t.id) || t.readOnly)) return;
@@ -1087,6 +1090,8 @@ async function loadFbBot() {
   }
   document.getElementById('fbBotCronUrl').value = d.cronUrl || '';
   document.getElementById('fbCollectorKey').value = d.collectorKey || '';
+  document.getElementById('fbPhoneKey').value = d.collectorKey || '';
+  if (d.shareApkUrl) document.getElementById('fbShareApk').href = d.shareApkUrl;
   if (d.scriptUrl) document.getElementById('fbScriptLink').href = d.scriptUrl;
   const cs = document.getElementById('fbCollectStatus');
   cs.hidden = !d.lastCollect;
@@ -1134,6 +1139,11 @@ async function saveAiKey() {
   input.value = '';
   showToast('Anahtar kaydedildi', 'success');
   loadFbBot();
+}
+async function copyFbPhoneKey() {
+  const v = document.getElementById('fbPhoneKey').value;
+  try { await navigator.clipboard.writeText(v); showToast('Şifre kopyalandı', 'success'); }
+  catch { document.getElementById('fbPhoneKey').select(); showToast('Şifreyi seçip kopyalayın', 'error'); }
 }
 async function copyFbCollectorKey() {
   const v = document.getElementById('fbCollectorKey').value;
