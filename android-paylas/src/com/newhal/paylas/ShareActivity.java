@@ -48,7 +48,8 @@ import java.util.regex.Pattern;
 /** Paylaş → "NewHal'e ilan gönder": gelen fotoğrafları ve yazıyı onay bekleyen ilan olarak gönderir. */
 public class ShareActivity extends Activity {
     static final int GREEN = Color.parseColor("#059669");
-    private static final int MAX_IMAGES = 5;
+    private static final int MAX_IMAGES = 12;   // toplanan (seçmek için)
+    private static final int SEND_LIMIT = 5;    // sitenin ilan başına sınırı
     private static final Pattern URL_RX = Pattern.compile("https?://\\S+");
 
     private final List<Uri> images = new ArrayList<>();
@@ -111,8 +112,18 @@ public class ShareActivity extends Activity {
         if (m.find()) link = m.group().replaceAll("[)\\].,]+$", "");
         String rest = URL_RX.matcher(all).replaceAll("").trim();
         if (rest.isEmpty() && subject != null && !subject.trim().isEmpty() && !URL_RX.matcher(subject).find()) rest = subject.trim();
+        // Facebook gönderi linkiyle birlikte grup/sayfa adını yollar: açıklama değildir, okuyucuya "atla" diye verilir
+        if (isFacebook(link) && !rest.contains("\n") && rest.length() < 150) {
+            if (!rest.isEmpty()) skipNames.add(rest);
+            rest = "";
+        }
+        if (subject != null && !subject.trim().isEmpty() && !URL_RX.matcher(subject).find()) skipNames.add(subject.trim());
         initialText = rest;
     }
+
+    private final List<String> skipNames = new ArrayList<>();
+    private int lastCount = -1;
+    private final java.util.Set<String> fetched = new java.util.HashSet<>();
 
     private String initialText = "";
 
@@ -203,7 +214,14 @@ public class ShareActivity extends Activity {
         boolean any = !images.isEmpty();
         thumbLabel.setVisibility(any ? View.VISIBLE : View.GONE);
         thumbScroll.setVisibility(any ? View.VISIBLE : View.GONE);
-        thumbLabel.setText(images.size() + " fotoğraf" + (images.size() > 1 ? " · istemediğinize dokunup çıkarın" : ""));
+        int n = images.size();
+        if (n > SEND_LIMIT) {
+            thumbLabel.setText(n + " fotoğraf · en fazla " + SEND_LIMIT + " gönderilir: istemediklerinize dokunup çıkarın (ilk " + SEND_LIMIT + " gider)");
+            thumbLabel.setTextColor(Color.parseColor("#b45309"));
+        } else {
+            thumbLabel.setText(n + " fotoğraf" + (n > 1 ? " · istemediğinize dokunup çıkarın" : ""));
+            thumbLabel.setTextColor(Color.parseColor("#111827"));
+        }
         for (Uri u : new ArrayList<>(images)) {
             ImageView iv = new ImageView(this);
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -240,6 +258,7 @@ public class ShareActivity extends Activity {
         }
         web.setVisibility(View.VISIBLE);
         tries = 0;
+        lastCount = -1;
         readDone = false;
         web.loadUrl(link);
     }
@@ -259,7 +278,7 @@ public class ShareActivity extends Activity {
             byte[] buf = new byte[4096];
             int n;
             while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
-            return bos.toString("UTF-8");
+            return "window.__nhSkip=" + new JSONArray(skipNames).toString() + ";" + bos.toString("UTF-8");
         } catch (Exception e) {
             return "null";
         }
@@ -286,15 +305,21 @@ public class ShareActivity extends Activity {
         JSONArray im = o.optJSONArray("images");
         String t = o.optString("text", "").trim();
         int count = im == null ? 0 : im.length();
-        // Fotoğraflar geç yüklenebilir: birkaç kez aşağı kaydırıp yeniden bakılır
-        if ((count == 0 || t.isEmpty()) && tries < 6) {
-            web.evaluateJavascript("window.scrollBy(0, 500)", null);
-            scheduleExtract(1500);
+        // Fotoğraflar geç yüklenir ve Facebook ekrandan çıkanları siler: kaydırarak biriktirilir.
+        // Art arda iki bakışta yeni fotoğraf çıkmazsa (ve yazı varsa) okuma biter.
+        boolean stable = count == lastCount && !t.isEmpty() && tries >= 3;
+        lastCount = count;
+        if (!stable && tries < 10) {
+            readerNote.setText("📖 Gönderi okunuyor… " + (count > 0 ? count + " fotoğraf bulundu" : ""));
+            web.evaluateJavascript("window.scrollBy(0, 450)", null);
+            scheduleExtract(1300);
             return;
         }
+        final int more = o.optInt("more", 0);
         readDone = true;
         if (count == 0 && t.isEmpty()) { readFailed(); return; }
-        if (text.getText().toString().trim().isEmpty() && !t.isEmpty()) text.setText(t);
+        String cur = text.getText().toString().trim();
+        if (!t.isEmpty() && (cur.isEmpty() || cur.equals(initialText.trim()) || skipNames.contains(cur))) text.setText(t);
         if (count == 0) {
             readerNote.setText("✅ Yazı alındı. Fotoğraf bulunamadı; isterseniz galeriden ekleyebilirsiniz.");
             web.setVisibility(View.GONE);
@@ -309,6 +334,7 @@ public class ShareActivity extends Activity {
             int got = 0;
             for (String u : urls) {
                 if (got >= MAX_IMAGES) break;
+                if (!fetched.add(u.split("\\?")[0])) continue;   // "Yeniden oku"da aynısı tekrar inmesin
                 try {
                     Uri f = download(u, cookie, ua);
                     got++;
@@ -318,9 +344,12 @@ public class ShareActivity extends Activity {
             final int n = got;
             runOnUiThread(() -> {
                 web.setVisibility(View.GONE);
-                readerNote.setText(n > 0
+                String msg = n > 0
                         ? "✅ Facebook'tan " + n + " fotoğraf ve yazı alındı. Kontrol edip gönderin."
-                        : "⚠️ Fotoğraflar indirilemedi. Yazı alındıysa yine de gönderebilirsiniz.");
+                        : "⚠️ Fotoğraflar indirilemedi. Yazı alındıysa yine de gönderebilirsiniz.";
+                if (n < urls.size()) msg += "\n" + (urls.size() - n) + " fotoğraf indirilemedi.";
+                if (more > 0) msg += "\nGönderide görünmeyen +" + more + " fotoğraf daha var: Facebook'ta fotoğrafları tek tek açıp ⋯ → Paylaş → NewHal ile ekleyebilir ya da \"Yeniden oku\"yu deneyebilirsiniz.";
+                readerNote.setText(msg);
                 readerAction.setText("🔁 Yeniden oku");
                 readerAction.setVisibility(View.VISIBLE);
                 readerAction.setOnClickListener(v -> startReader());
@@ -334,7 +363,7 @@ public class ShareActivity extends Activity {
                 + "görünmüyorsa gönderi gizli olabilir. Link yine de gönderilebilir.");
         readerAction.setText("🔁 Yeniden oku");
         readerAction.setVisibility(View.VISIBLE);
-        readerAction.setOnClickListener(v -> { tries = 0; readDone = false; scheduleExtract(100); readerNote.setText("📖 Gönderi okunuyor…"); });
+        readerAction.setOnClickListener(v -> { tries = 0; lastCount = -1; readDone = false; scheduleExtract(100); readerNote.setText("📖 Gönderi okunuyor…"); });
     }
 
     private Uri download(String url, String cookie, String ua) throws Exception {
@@ -397,10 +426,11 @@ public class ShareActivity extends Activity {
         new Thread(() -> {
             try {
                 List<String> urls = new ArrayList<>();
-                for (int i = 0; i < images.size(); i++) {
+                final List<Uri> sending = new ArrayList<>(images.subList(0, Math.min(SEND_LIMIT, images.size())));
+                for (int i = 0; i < sending.size(); i++) {
                     final int n = i + 1;
-                    runOnUiThread(() -> status.setText("Fotoğraf yükleniyor: " + n + "/" + images.size()));
-                    urls.add(Api.uploadImage(key, Api.toJpeg(getContentResolver(), images.get(i))));
+                    runOnUiThread(() -> status.setText("Fotoğraf yükleniyor: " + n + "/" + sending.size()));
+                    urls.add(Api.uploadImage(key, Api.toJpeg(getContentResolver(), sending.get(i))));
                 }
                 runOnUiThread(() -> status.setText(images.isEmpty() && !link.isEmpty()
                         ? "Gönderi linkten okunuyor…" : "İlan gönderiliyor…"));
