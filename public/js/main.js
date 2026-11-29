@@ -1066,7 +1066,8 @@ function insertGridSponsors(grid, count) {
 const SPONSOR_SIDE_CLOSED = side => `sponsorSideClosed_${side}`;
 function renderSponsorSides() {
   document.querySelectorAll('.sponsor-rail').forEach(el => el.remove());
-  ['left', 'right'].forEach((side, i) => {
+  // Sağ kenar yalnız omnifetch reklamına ayrıldı, kendi sponsorlarımız solda kalır
+  ['left'].forEach((side, i) => {
     if (sponsorClosed(`side_${side}`)) { scheduleSponsorReturn(`side_${side}`, renderSponsorSides); return; }
     const rail = document.createElement('aside');
     rail.className = `sponsor-rail sponsor-rail-${side}`;
