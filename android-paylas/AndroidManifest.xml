@@ -3,8 +3,8 @@
      NewHal yönetim paneline onay bekleyen ilan olarak gönderir. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.newhal.paylas"
-    android:versionCode="3"
-    android:versionName="1.2">
+    android:versionCode="4"
+    android:versionName="1.3">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -24,6 +24,8 @@
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+
+        <activity android:name=".FbLoginActivity" android:exported="false" android:label="Facebook'a giriş" />
 
         <!-- Paylaş menüsünde görünen hedef -->
         <activity android:name=".ShareActivity" android:exported="true"

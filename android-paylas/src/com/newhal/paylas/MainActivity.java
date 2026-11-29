@@ -29,6 +29,7 @@ import java.util.ArrayList;
 public class MainActivity extends Activity {
     private EditText keyInput;
     private TextView status;
+    private TextView fbStatus;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -65,7 +66,15 @@ public class MainActivity extends Activity {
         status = text("", 15, false);
         box.addView(status);
 
-        box.addView(text("2. İlan gönder", 17, true));
+        box.addView(text("2. Facebook'a giriş (bir kez)", 17, true));
+        box.addView(muted("Paylaştığınız Facebook gönderisinin yazısını ve fotoğraflarını NewHal bu girişle okur (Apify gerekmez). Giriş bilgileri yalnızca bu telefonda kalır."));
+        fbStatus = text("", 15, false);
+        box.addView(fbStatus);
+        Button fbLogin = smallButton("🔑 Facebook'a giriş yap");
+        fbLogin.setOnClickListener(v -> startActivity(new Intent(this, FbLoginActivity.class)));
+        box.addView(fbLogin);
+
+        box.addView(text("3. İlan gönder", 17, true));
         box.addView(muted("Paylaş menüsü gerekmez: Facebook'ta gönderinin altındaki Paylaş → \"Bağlantıyı kopyala\" deyin, sonra buraya dönüp ilk düğmeye basın."));
         Button fromClip = button("📋 Kopyaladığım linki gönder");
         fromClip.setOnClickListener(v -> sendClipboard());
@@ -74,14 +83,14 @@ public class MainActivity extends Activity {
         fromGallery.setOnClickListener(v -> pickImages());
         box.addView(fromGallery);
 
-        box.addView(text("3. Paylaş menüsünden", 17, true));
+        box.addView(text("4. Paylaş menüsünden", 17, true));
         box.addView(text("• Facebook'ta Paylaş → \"Diğer seçenekler\" (ya da \"Daha fazla\") → listede \"NewHal\" (yeşil logo). "
                 + "Görmüyorsanız listeyi aşağı kaydırın; ilk kullanımdan sonra en üstte çıkar.\n"
                 + "• Fotoğrafları da göndermek için: Facebook'ta fotoğrafı açın → ⋯ → Paylaş → \"NewHal\". "
                 + "Ya da fotoğrafı telefona kaydedip galeriden paylaşın (5 fotoğrafa kadar).\n"
                 + "• Açılan ekranda açıklamayı düzeltip \"NewHal'e Gönder\"e basın.\n"
                 + "• İlan yönetim panelinde \"onay bekliyor\" olarak düşer, Telegram'a da haber gelir.", 15, false));
-        box.addView(muted("Yalnızca link paylaşılırsa NewHal gönderinin fotoğraflarını linkten okumaya çalışır; bunun için panelde Apify anahtarı kayıtlı olmalıdır."));
+        box.addView(muted("Yalnızca link paylaşılırsa uygulama gönderiyi kendi içinde açıp yazıyı ve fotoğrafları okur; size gösterir, siz onaylayınca gönderir."));
 
         Button admin = smallButton("Yönetim panelini aç");
         admin.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Api.SITE + "/admin?bolum=ads"))));
@@ -113,6 +122,15 @@ public class MainActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 30) sm.pushDynamicShortcut(info);
             else sm.addDynamicShortcuts(java.util.Collections.singletonList(info));
         } catch (Exception ignored) {}
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (fbStatus == null) return;
+        boolean ok = FbLoginActivity.loggedIn();
+        fbStatus.setText(ok ? "✅ Facebook'a giriş yapılmış" : "Henüz giriş yapılmadı");
+        fbStatus.setTextColor(ok ? ShareActivity.GREEN : Color.parseColor("#526072"));
     }
 
     private static final int PICK = 7;

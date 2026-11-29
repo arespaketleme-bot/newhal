@@ -8,6 +8,11 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.webkit.CookieManager;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.os.Parcelable;
 import android.text.InputType;
 import android.util.TypedValue;
@@ -25,6 +30,15 @@ import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.json.JSONTokener;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.HashMap;
+import java.util.Map;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,6 +57,19 @@ public class ShareActivity extends Activity {
     private Button send;
     private TextView status;
     private ProgressBar progress;
+    // Fotoğraf önizlemeleri
+    private LinearLayout thumbs;
+    private TextView thumbLabel;
+    private HorizontalScrollView thumbScroll;
+    private final Map<Uri, Bitmap> previews = new HashMap<>();
+    // Facebook linkini uygulama içinde açıp okuyan bölüm
+    private LinearLayout readerBox;
+    private TextView readerNote;
+    private Button readerAction;
+    private WebView web;
+    private int tries;
+    private boolean readDone, waitingLogin;
+    private final Handler handler = new Handler(Looper.getMainLooper());
 
     @Override
     protected void onCreate(Bundle state) {
@@ -116,36 +143,28 @@ public class ShareActivity extends Activity {
             return;
         }
 
-        if (!images.isEmpty()) {
-            box.addView(label(images.size() + " fotoğraf", 14, true));
-            HorizontalScrollView hs = new HorizontalScrollView(this);
-            LinearLayout row = new LinearLayout(this);
-            hs.addView(row);
-            for (Uri u : images) {
-                ImageView iv = new ImageView(this);
-                iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(96), dp(96));
-                lp.setMargins(0, 0, dp(8), 0);
-                row.addView(iv, lp);
-                // Önizleme arka planda küçültülür
-                new Thread(() -> {
-                    try {
-                        Bitmap b = Api.decode(getContentResolver(), u, 300);
-                        runOnUiThread(() -> iv.setImageBitmap(b));
-                    } catch (Exception ignored) {}
-                }).start();
-            }
-            box.addView(hs, new LinearLayout.LayoutParams(-1, dp(104)));
-        }
+        thumbLabel = label("", 14, true);
+        box.addView(thumbLabel);
+        thumbScroll = new HorizontalScrollView(this);
+        thumbs = new LinearLayout(this);
+        thumbScroll.addView(thumbs);
+        box.addView(thumbScroll, new LinearLayout.LayoutParams(-1, dp(104)));
+        renderThumbs();
 
         if (!link.isEmpty()) {
             TextView l = label("🔗 " + link, 13, false);
             l.setTextColor(GREEN);
             box.addView(l);
-            if (images.isEmpty()) {
-                box.addView(note("Fotoğraf gelmedi. NewHal, gönderinin fotoğraflarını ve yazısını bu linkten okumaya çalışacak (yönetim panelinde Apify anahtarı kayıtlıysa)."));
-            }
         }
+        readerBox = new LinearLayout(this);
+        readerBox.setOrientation(LinearLayout.VERTICAL);
+        readerBox.setVisibility(View.GONE);
+        readerNote = note("");
+        readerBox.addView(readerNote);
+        readerAction = smallButton("");
+        readerAction.setVisibility(View.GONE);
+        readerBox.addView(readerAction);
+        box.addView(readerBox);
 
         box.addView(label("Açıklama", 14, true));
         text = new EditText(this);
@@ -171,6 +190,198 @@ public class ShareActivity extends Activity {
         box.addView(status);
         box.addView(note("İlan, yönetim panelinde \"onay bekliyor\" olarak düşer; siz onaylayınca yayınlanır."));
         setContentView(scroll);
+        if (isFacebook(link) && images.isEmpty()) startReader();
+    }
+
+    static boolean isFacebook(String u) {
+        return u != null && u.matches("(?i)^https?://([^/]+\\.)?(facebook\\.com|fb\\.com|fb\\.watch)/.*");
+    }
+
+    // ── Fotoğraf önizlemeleri (dokununca çıkarılır) ──
+    private void renderThumbs() {
+        thumbs.removeAllViews();
+        boolean any = !images.isEmpty();
+        thumbLabel.setVisibility(any ? View.VISIBLE : View.GONE);
+        thumbScroll.setVisibility(any ? View.VISIBLE : View.GONE);
+        thumbLabel.setText(images.size() + " fotoğraf" + (images.size() > 1 ? " · istemediğinize dokunup çıkarın" : ""));
+        for (Uri u : new ArrayList<>(images)) {
+            ImageView iv = new ImageView(this);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(96), dp(96));
+            lp.setMargins(0, 0, dp(8), 0);
+            thumbs.addView(iv, lp);
+            iv.setOnClickListener(v -> { images.remove(u); renderThumbs(); });
+            Bitmap cached = previews.get(u);
+            if (cached != null) { iv.setImageBitmap(cached); continue; }
+            new Thread(() -> {
+                try {
+                    Bitmap b = Api.decode(getContentResolver(), u, 300);
+                    runOnUiThread(() -> { previews.put(u, b); iv.setImageBitmap(b); });
+                } catch (Exception ignored) {}
+            }).start();
+        }
+    }
+
+    // ── Facebook gönderisini uygulama içinde açıp yazıyı ve fotoğrafları oku (Apify gerekmez) ──
+    private void startReader() {
+        readerBox.setVisibility(View.VISIBLE);
+        readerAction.setVisibility(View.GONE);
+        readerNote.setText("📖 Gönderi Facebook'tan okunuyor…");
+        if (web == null) {
+            web = new WebView(this);
+            FbLoginActivity.setup(web);
+            web.setWebViewClient(new WebViewClient() {
+                @Override
+                public void onPageFinished(WebView v, String url) {
+                    if (!readDone) scheduleExtract(2000);
+                }
+            });
+            readerBox.addView(web, new LinearLayout.LayoutParams(-1, dp(340)));
+        }
+        web.setVisibility(View.VISIBLE);
+        tries = 0;
+        readDone = false;
+        web.loadUrl(link);
+    }
+
+    private final Runnable extractTask = () -> {
+        if (web != null && !readDone) web.evaluateJavascript(readerJs(), this::onExtract);
+    };
+
+    private void scheduleExtract(long ms) {
+        handler.removeCallbacks(extractTask);
+        handler.postDelayed(extractTask, ms);
+    }
+
+    private String readerJs() {
+        try (InputStream in = getResources().openRawResource(R.raw.okuyucu)) {
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+            return bos.toString("UTF-8");
+        } catch (Exception e) {
+            return "null";
+        }
+    }
+
+    private void onExtract(String raw) {
+        if (readDone) return;
+        tries++;
+        JSONObject o = null;
+        try { o = new JSONObject(String.valueOf(new JSONTokener(raw).nextValue())); } catch (Exception ignored) {}
+        if (o == null) {
+            if (tries < 8) scheduleExtract(1500); else readFailed();
+            return;
+        }
+        if (o.optBoolean("login") && !FbLoginActivity.loggedIn()) {
+            readDone = true;
+            readerNote.setText("🔑 Gönderiyi okumak için bu uygulamada bir kez Facebook'a giriş yapmanız gerekiyor.");
+            readerAction.setText("Facebook'a giriş yap");
+            readerAction.setVisibility(View.VISIBLE);
+            readerAction.setOnClickListener(v -> { waitingLogin = true; startActivity(new Intent(this, FbLoginActivity.class)); });
+            web.setVisibility(View.GONE);
+            return;
+        }
+        JSONArray im = o.optJSONArray("images");
+        String t = o.optString("text", "").trim();
+        int count = im == null ? 0 : im.length();
+        // Fotoğraflar geç yüklenebilir: birkaç kez aşağı kaydırıp yeniden bakılır
+        if ((count == 0 || t.isEmpty()) && tries < 6) {
+            web.evaluateJavascript("window.scrollBy(0, 500)", null);
+            scheduleExtract(1500);
+            return;
+        }
+        readDone = true;
+        if (count == 0 && t.isEmpty()) { readFailed(); return; }
+        if (text.getText().toString().trim().isEmpty() && !t.isEmpty()) text.setText(t);
+        if (count == 0) {
+            readerNote.setText("✅ Yazı alındı. Fotoğraf bulunamadı; isterseniz galeriden ekleyebilirsiniz.");
+            web.setVisibility(View.GONE);
+            return;
+        }
+        readerNote.setText("⏬ Fotoğraflar alınıyor…");
+        final List<String> urls = new ArrayList<>();
+        for (int i = 0; i < count; i++) urls.add(im.optString(i));
+        final String cookie = CookieManager.getInstance().getCookie(FbLoginActivity.FB);
+        final String ua = web.getSettings().getUserAgentString();
+        new Thread(() -> {
+            int got = 0;
+            for (String u : urls) {
+                if (got >= MAX_IMAGES) break;
+                try {
+                    Uri f = download(u, cookie, ua);
+                    got++;
+                    runOnUiThread(() -> { if (images.size() < MAX_IMAGES && !images.contains(f)) images.add(f); renderThumbs(); });
+                } catch (Exception ignored) {}
+            }
+            final int n = got;
+            runOnUiThread(() -> {
+                web.setVisibility(View.GONE);
+                readerNote.setText(n > 0
+                        ? "✅ Facebook'tan " + n + " fotoğraf ve yazı alındı. Kontrol edip gönderin."
+                        : "⚠️ Fotoğraflar indirilemedi. Yazı alındıysa yine de gönderebilirsiniz.");
+                readerAction.setText("🔁 Yeniden oku");
+                readerAction.setVisibility(View.VISIBLE);
+                readerAction.setOnClickListener(v -> startReader());
+            });
+        }).start();
+    }
+
+    private void readFailed() {
+        readDone = true;
+        readerNote.setText("⚠️ Gönderi okunamadı. Aşağıdaki sayfada gönderi görünüyorsa \"Yeniden oku\"ya basın; "
+                + "görünmüyorsa gönderi gizli olabilir. Link yine de gönderilebilir.");
+        readerAction.setText("🔁 Yeniden oku");
+        readerAction.setVisibility(View.VISIBLE);
+        readerAction.setOnClickListener(v -> { tries = 0; readDone = false; scheduleExtract(100); readerNote.setText("📖 Gönderi okunuyor…"); });
+    }
+
+    private Uri download(String url, String cookie, String ua) throws Exception {
+        HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
+        con.setConnectTimeout(15000);
+        con.setReadTimeout(30000);
+        if (ua != null) con.setRequestProperty("User-Agent", ua);
+        if (cookie != null) con.setRequestProperty("Cookie", cookie);
+        if (con.getResponseCode() >= 300) throw new Exception("indirilemedi");
+        File f = new File(getCacheDir(), "fb-" + System.nanoTime() + ".jpg");
+        long total = 0;
+        try (InputStream in = con.getInputStream(); FileOutputStream out = new FileOutputStream(f)) {
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > 20_000_000) throw new Exception("çok büyük");
+                out.write(buf, 0, n);
+            }
+        } finally {
+            con.disconnect();
+        }
+        Uri u = Uri.fromFile(f);
+        Api.decode(getContentResolver(), u, 64);   // gerçekten fotoğraf mı
+        return u;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (waitingLogin && FbLoginActivity.loggedIn()) { waitingLogin = false; startReader(); }
+    }
+
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacks(extractTask);
+        if (web != null) web.destroy();
+        File[] old = getCacheDir().listFiles();
+        if (old != null) for (File f : old) if (f.getName().startsWith("fb-")) f.delete();
+        super.onDestroy();
+    }
+
+    Button smallButton(String s) {
+        Button b = new Button(this);
+        b.setText(s);
+        b.setAllCaps(false);
+        return b;
     }
 
     // ── Gönder ──
@@ -192,7 +403,7 @@ public class ShareActivity extends Activity {
                     urls.add(Api.uploadImage(key, Api.toJpeg(getContentResolver(), images.get(i))));
                 }
                 runOnUiThread(() -> status.setText(images.isEmpty() && !link.isEmpty()
-                        ? "Gönderi Facebook linkinden okunuyor… (1-2 dakika sürebilir)" : "İlan gönderiliyor…"));
+                        ? "Gönderi linkten okunuyor…" : "İlan gönderiliyor…"));
                 JSONObject r = Api.sendAd(key, desc, link, urls);
                 JSONArray notes = r.optJSONArray("notes");
                 String extra = notes != null && notes.length() > 0 ? "\n⚠️ " + notes.optString(0) : "";

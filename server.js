@@ -2336,6 +2336,38 @@ async function fetchFbPostByLink(rawUrl) {
 }
 
 
+// Apify'sız ücretsiz okuma: Facebook, herkese açık gönderilerin önizleme bilgisini (og: etiketleri)
+// bağlantı önizleyicilerine verir. Genelde yazı ve bir kapak fotoğrafı gelir; kapalı gruplarda gelmez.
+function decodeHtml(t) {
+  return String(t || '').replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d))
+    .replace(/&quot;/g, '"').replace(/&#039;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+}
+async function fetchFbPostPreview(rawUrl) {
+  let link;
+  try { link = new URL(String(rawUrl || '').trim()); } catch { throw new Error('Facebook linki geçersiz'); }
+  if (!/(^|\.)(facebook\.com|fb\.com|fb\.watch)$/i.test(link.hostname)) throw new Error('Bu bir Facebook linki değil');
+  const r = await fetch(link.href, {
+    headers: { 'User-Agent': 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)', 'Accept-Language': 'tr-TR,tr;q=0.9' },
+    signal: AbortSignal.timeout(20000),
+  });
+  const html = (await r.text()).slice(0, 2_000_000);
+  const meta = name => {
+    const m = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]*content=["']([^"']*)["']`, 'i'))
+      || html.match(new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${name}["']`, 'i'));
+    return m ? decodeHtml(m[1]).trim() : '';
+  };
+  let text = meta('og:description') || meta('description');
+  const title = meta('og:title');
+  if (/log in|giriş yap|log into facebook/i.test(title + ' ' + text) && text.length < 120) text = '';
+  const img = meta('og:image');
+  const images = [];
+  let failed = 0;
+  if (img && !/static\.xx\.fbcdn|rsrc\.php/.test(img)) { try { images.push(await importFbImage(img)); } catch { failed++; } }
+  if (!text && !images.length) throw new Error('gönderi herkese açık değil');
+  return { text, images, failed, source: r.url || link.href };
+}
+
 app.post('/api/admin/ads/from-facebook', requireAdmin, async (req, res) => {
   try { res.json(await fetchFbPostByLink(req.body.url)); }
   catch (err) { res.status(err.status || 500).json({ error: err.status ? err.message : 'Gönderi okunamadı' }); }
@@ -2367,10 +2399,11 @@ app.post('/api/collector/ad', async (req, res) => {
   try { const u = new URL(String(b.link || '').trim()); if (/^https?:$/.test(u.protocol)) link = u.href.slice(0, 500); } catch {}
   const isFb = /^https?:\/\/([^/]+\.)?(facebook\.com|fb\.com|fb\.watch)\//i.test(link);
   const notes = [];
-  // Facebook linki tek başına geldiyse gönderinin fotoğrafları ve yazısı linkten okunur (Apify kayıtlıysa)
+  // Facebook linki tek başına geldiyse gönderinin fotoğrafları ve yazısı linkten okunur:
+  // Apify kayıtlıysa tam okuma, değilse ücretsiz önizleme (yazı + kapak fotoğrafı)
   if (isFb && !images.length) {
     try {
-      const post = await fetchFbPostByLink(link);
+      const post = (await getApifyToken()) ? await fetchFbPostByLink(link) : await fetchFbPostPreview(link);
       images = post.images.slice(0, AD_MAX_IMAGES);
       if (!text) text = String(post.text || '').trim();
       if (post.source) link = String(post.source).split('?')[0];
