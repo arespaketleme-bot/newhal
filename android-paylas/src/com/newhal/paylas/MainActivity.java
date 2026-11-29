@@ -17,6 +17,9 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
 
 /** Ayarlar: yönetim panelindeki gizli anahtar bir kez girilir; nasıl kullanılacağı anlatılır. */
 public class MainActivity extends Activity {
@@ -58,9 +61,19 @@ public class MainActivity extends Activity {
         status = text("", 15, false);
         box.addView(status);
 
-        box.addView(text("2. Nasıl kullanılır?", 17, true));
-        box.addView(text("• Facebook'ta bir ilanın altındaki Paylaş → \"Diğer seçenekler\" ya da \"Daha fazla\" → \"NewHal'e ilan gönder\".\n"
-                + "• Fotoğrafları da göndermek için: Facebook'ta fotoğrafı açın → ⋯ → Paylaş → \"NewHal'e ilan gönder\". "
+        box.addView(text("2. İlan gönder", 17, true));
+        box.addView(muted("Paylaş menüsü gerekmez: Facebook'ta gönderinin altındaki Paylaş → \"Bağlantıyı kopyala\" deyin, sonra buraya dönüp ilk düğmeye basın."));
+        Button fromClip = button("📋 Kopyaladığım linki gönder");
+        fromClip.setOnClickListener(v -> sendClipboard());
+        box.addView(fromClip);
+        Button fromGallery = button("🖼️ Galeriden fotoğraf seç");
+        fromGallery.setOnClickListener(v -> pickImages());
+        box.addView(fromGallery);
+
+        box.addView(text("3. Paylaş menüsünden", 17, true));
+        box.addView(text("• Facebook'ta Paylaş → \"Diğer seçenekler\" (ya da \"Daha fazla\") → listede \"NewHal\" (yeşil logo). "
+                + "Görmüyorsanız listeyi aşağı kaydırın; ilk kullanımdan sonra en üstte çıkar.\n"
+                + "• Fotoğrafları da göndermek için: Facebook'ta fotoğrafı açın → ⋯ → Paylaş → \"NewHal\". "
                 + "Ya da fotoğrafı telefona kaydedip galeriden paylaşın (5 fotoğrafa kadar).\n"
                 + "• Açılan ekranda açıklamayı düzeltip \"NewHal'e Gönder\"e basın.\n"
                 + "• İlan yönetim panelinde \"onay bekliyor\" olarak düşer, Telegram'a da haber gelir.", 15, false));
@@ -72,6 +85,55 @@ public class MainActivity extends Activity {
 
         setContentView(scroll);
         if (!Api.key(this).isEmpty()) test(Api.key(this));
+    }
+
+    private static final int PICK = 7;
+
+    /** Panodaki link ya da yazıyı paylaşım ekranına aktarır. */
+    private void sendClipboard() {
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        ClipData clip = cm == null ? null : cm.getPrimaryClip();
+        String t = clip != null && clip.getItemCount() > 0 ? String.valueOf(clip.getItemAt(0).coerceToText(this)).trim() : "";
+        if (t.isEmpty() || t.startsWith("nh_")) {
+            Toast.makeText(this, "Panoda link yok. Facebook'ta Paylaş → \"Bağlantıyı kopyala\" deyin.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        Intent i = new Intent(this, ShareActivity.class);
+        i.setAction(Intent.ACTION_SEND);
+        i.setType("text/plain");
+        i.putExtra(Intent.EXTRA_TEXT, t);
+        startActivity(i);
+    }
+
+    private void pickImages() {
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+        i.setType("image/*");
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        try {
+            startActivityForResult(Intent.createChooser(i, "Fotoğraf seçin"), PICK);
+        } catch (Exception e) {
+            Toast.makeText(this, "Galeri açılamadı", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int result, Intent data) {
+        super.onActivityResult(req, result, data);
+        if (req != PICK || result != RESULT_OK || data == null) return;
+        ArrayList<Uri> uris = new ArrayList<>();
+        if (data.getClipData() != null) {
+            for (int k = 0; k < data.getClipData().getItemCount(); k++) uris.add(data.getClipData().getItemAt(k).getUri());
+        } else if (data.getData() != null) {
+            uris.add(data.getData());
+        }
+        if (uris.isEmpty()) return;
+        Intent i = new Intent(this, ShareActivity.class);
+        i.setAction(Intent.ACTION_SEND_MULTIPLE);
+        i.setType("image/*");
+        i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivity(i);
     }
 
     private void saveAndTest() {

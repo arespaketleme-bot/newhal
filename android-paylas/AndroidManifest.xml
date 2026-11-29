@@ -3,8 +3,8 @@
      NewHal yönetim paneline onay bekleyen ilan olarak gönderir. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.newhal.paylas"
-    android:versionCode="1"
-    android:versionName="1.0">
+    android:versionCode="2"
+    android:versionName="1.1">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -27,6 +27,7 @@
         <!-- Paylaş menüsünde görünen hedef -->
         <activity android:name=".ShareActivity" android:exported="true"
             android:label="@string/share_label"
+            android:icon="@mipmap/ic_launcher"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -42,6 +43,14 @@
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
+            </intent-filter>
+            <!-- Bazı uygulamalar (Facebook dahil) içerik türünü genel bildirir: her paylaşım kabul edilir,
+                 içinden fotoğraf ve yazı ayıklanır -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
     </application>

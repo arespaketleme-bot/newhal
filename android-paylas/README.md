@@ -1,6 +1,6 @@
 # NewHal Paylaş (Android)
 
-Telefonda **Paylaş → "NewHal'e ilan gönder"** ile Facebook'tan ya da galeriden fotoğraf, yazı ve
+Telefonda **Paylaş → "NewHal"** ile Facebook'tan ya da galeriden fotoğraf, yazı ve
 gönderi linklerini NewHal yönetim paneline **onay bekleyen ilan** olarak gönderen küçük uygulama.
 
 - İndirme: `https://newhal.com/indir/NewHal-Paylas.apk` (yönetim paneli → İlan Ajanı → "Telefondan gönder")

@@ -55,16 +55,29 @@ public class ShareActivity extends Activity {
     // ── Paylaşılan içeriği oku ──
     private void readIntent(Intent in) {
         String action = in.getAction();
-        if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
-            ArrayList<Parcelable> list = in.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
-            if (list != null) for (Parcelable p : list) if (p instanceof Uri && images.size() < MAX_IMAGES) images.add((Uri) p);
-        } else if (Intent.ACTION_SEND.equals(action)) {
-            Parcelable p = in.getParcelableExtra(Intent.EXTRA_STREAM);
-            if (p instanceof Uri) images.add((Uri) p);
+        try {
+            if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
+                ArrayList<Parcelable> list = in.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                if (list != null) for (Parcelable p : list) if (p instanceof Uri) addImage((Uri) p);
+            } else if (Intent.ACTION_SEND.equals(action)) {
+                Parcelable p = in.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (p instanceof Uri) addImage((Uri) p);
+            }
+        } catch (Exception ignored) {}
+        // Bazı uygulamalar fotoğrafları yalnızca ClipData içinde gönderir
+        android.content.ClipData clip = in.getClipData();
+        if (images.isEmpty() && clip != null) {
+            for (int i = 0; i < clip.getItemCount(); i++) {
+                Uri u = clip.getItemAt(i).getUri();
+                if (u != null) addImage(u);
+            }
         }
         // Facebook gönderi paylaşınca yazıyla birlikte linki gönderir: link ayrılır, kalan yazı açıklama olur
-        String shared = in.getStringExtra(Intent.EXTRA_TEXT);
-        String subject = in.getStringExtra(Intent.EXTRA_SUBJECT);
+        CharSequence sharedCs = in.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        if (sharedCs == null && clip != null && clip.getItemCount() > 0 && clip.getItemAt(0).getText() != null) sharedCs = clip.getItemAt(0).getText();
+        String shared = sharedCs == null ? null : sharedCs.toString();
+        CharSequence subjectCs = in.getCharSequenceExtra(Intent.EXTRA_SUBJECT);
+        String subject = subjectCs == null ? null : subjectCs.toString();
         String all = (shared == null ? "" : shared);
         Matcher m = URL_RX.matcher(all);
         if (m.find()) link = m.group().replaceAll("[)\\].,]+$", "");
@@ -74,6 +87,14 @@ public class ShareActivity extends Activity {
     }
 
     private String initialText = "";
+
+    /** Yalnızca fotoğraflar alınır (video, belge vb. atlanır); en fazla MAX_IMAGES. */
+    private void addImage(Uri u) {
+        if (images.size() >= MAX_IMAGES || images.contains(u)) return;
+        String type = null;
+        try { type = getContentResolver().getType(u); } catch (Exception ignored) {}
+        if (type == null || type.startsWith("image/")) images.add(u);
+    }
 
     // ── Ekran ──
     private void buildUi() {
