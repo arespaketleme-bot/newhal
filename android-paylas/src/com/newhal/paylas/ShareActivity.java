@@ -49,6 +49,7 @@ public class ShareActivity extends Activity {
         super.onCreate(state);
         setTitle("NewHal'e ilan gönder");
         readIntent(getIntent());
+        MainActivity.publishShareShortcut(this);   // kullanıldıkça paylaş sırasında öne çıkar
         buildUi();
     }
 

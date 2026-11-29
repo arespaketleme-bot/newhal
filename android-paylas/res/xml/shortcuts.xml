@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Paylaş ekranının en üstündeki "doğrudan paylaşım" sırasında NewHal'i gösterir (Android 10+) -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <share-target android:targetClass="com.newhal.paylas.ShareActivity">
+        <data android:mimeType="text/plain" />
+        <data android:mimeType="image/*" />
+        <data android:mimeType="*/*" />
+        <category android:name="com.newhal.paylas.category.ILAN" />
+    </share-target>
+</shortcuts>

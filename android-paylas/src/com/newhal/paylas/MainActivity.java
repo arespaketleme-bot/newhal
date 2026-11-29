@@ -9,6 +9,10 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.graphics.drawable.Icon;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
 import android.util.TypedValue;
@@ -84,7 +88,31 @@ public class MainActivity extends Activity {
         box.addView(admin);
 
         setContentView(scroll);
+        publishShareShortcut(this);
         if (!Api.key(this).isEmpty()) test(Api.key(this));
+    }
+
+    /** Paylaş ekranının en üst sırasına "NewHal" kısayolunu koyar (Android 10+; eski sürümlerde liste yeterli). */
+    static void publishShareShortcut(Context c) {
+        if (Build.VERSION.SDK_INT < 29) return;
+        try {
+            ShortcutManager sm = c.getSystemService(ShortcutManager.class);
+            if (sm == null) return;
+            java.util.Set<String> cats = new java.util.HashSet<>();
+            cats.add("com.newhal.paylas.category.ILAN");
+            Intent open = new Intent(Intent.ACTION_MAIN, null, c, MainActivity.class);
+            ShortcutInfo info = new ShortcutInfo.Builder(c, "newhal-ilan")
+                    .setShortLabel("NewHal")
+                    .setLongLabel("NewHal'e ilan gönder")
+                    .setIcon(Icon.createWithResource(c, R.mipmap.ic_launcher))
+                    .setIntent(open)
+                    .setCategories(cats)
+                    .setLongLived(true)
+                    .setRank(0)
+                    .build();
+            if (Build.VERSION.SDK_INT >= 30) sm.pushDynamicShortcut(info);
+            else sm.addDynamicShortcuts(java.util.Collections.singletonList(info));
+        } catch (Exception ignored) {}
     }
 
     private static final int PICK = 7;
