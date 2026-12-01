@@ -81,9 +81,11 @@ app.use((req, res, next) => {
   if (req.hostname === OLD_HOST && req.method === 'GET' && !req.path.startsWith('/api/') && !req.path.startsWith('/auth/')) {
     return res.redirect(301, NEW_ORIGIN + req.originalUrl);
   }
-  // muzbir.com ve www.muzbir.com, newhal.com/muzbir sayfasına gider
-  if (req.hostname === 'muzbir.com' || req.hostname === 'www.muzbir.com') {
-    return res.redirect(301, NEW_ORIGIN + '/muzbir' + (req.path === '/' ? '/' : req.originalUrl));
+  // muzbir.com: adres çubuğu muzbir.com kalır, içerik newhal'deki /muzbir bölümünden sunulur
+  if (req.hostname === 'www.muzbir.com') return res.redirect(301, 'https://muzbir.com' + req.originalUrl);
+  if (req.hostname === 'muzbir.com') {
+    if (req.path === '/muzbir' || req.path.startsWith('/muzbir/')) return res.redirect(301, req.originalUrl.replace(/^\/muzbir/, '') || '/');
+    req.url = '/muzbir' + req.url;
   }
   next();
 });
