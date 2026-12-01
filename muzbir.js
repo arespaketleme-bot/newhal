@@ -58,11 +58,94 @@ module.exports = function muzbir(app, { db, getIp }) {
         return 'tamam';
       }).catch((e) => { uyeler = null; throw e; }));
 
-      if (sonuc === 'var') return res.status(409).json({ hata: 'Bu telefon numarasıyla zaten üye olunmuş.' });
-      res.json({ tamam: true, ad });
+      if (sonuc === 'var') return res.status(409).json({ hata: 'Bu telefon numarasıyla zaten üye olunmuş. Giriş yapabilirsiniz.' });
+      const uye = (await yukle()).find((u) => u.telefon === telefon);
+      res.json({ tamam: true, ad, token: await oturumAc(uye), uye: disaAcik(uye) });
     } catch (e) {
       console.error('Muzbir üyelik hatası:', e.message);
       res.status(500).json({ hata: 'Şu an kayıt yapılamadı. Lütfen tekrar deneyin.' });
+    }
+  });
+
+  // ---- Giriş, oturum, fikir, WhatsApp grubu ----
+  const WHATSAPP_LINK = () => process.env.MUZBIR_WHATSAPP_LINK || 'https://chat.whatsapp.com/IqMs0xm2oj8AhHqfX18ZZ4';
+  const FIKIR_DOSYA = 'muzbir-fikirler.json';
+  const tokenKarma = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
+  function sifreDogru(sifre, kayit) {
+    const [tuz, karma] = String(kayit || '').split(':');
+    if (!tuz || !karma) return false;
+    const a = Buffer.from(karma, 'hex');
+    const b = crypto.scryptSync(sifre, tuz, 64);
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+  async function oturumAc(uye) {
+    const token = crypto.randomBytes(32).toString('hex');
+    await (kuyruk = kuyruk.then(async () => {
+      uye.oturumlar = [...(uye.oturumlar || []), tokenKarma(token)].slice(-5);
+      await db.savePrivateJson(DOSYA, await yukle());
+    }));
+    return token;
+  }
+  async function uyeBul(req) {
+    const t = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    if (!t) return null;
+    const k = tokenKarma(t);
+    return (await yukle()).find((u) => (u.oturumlar || []).includes(k)) || null;
+  }
+  const disaAcik = (u) => ({ ad: u.ad, soyad: u.soyad, whatsapp: WHATSAPP_LINK() });
+
+  app.post('/muzbir/api/giris', express.json({ limit: '5kb' }), async (req, res) => {
+    try {
+      if (sinirAsildi(getIp(req))) return res.status(429).json({ hata: 'Çok fazla deneme yaptınız. Biraz sonra tekrar deneyin.' });
+      const telefon = temizTelefon(req.body?.telefon);
+      const sifre = String(req.body?.sifre || '');
+      const uye = telefon && (await yukle()).find((u) => u.telefon === telefon);
+      if (!uye || !sifreDogru(sifre, uye.sifre)) return res.status(401).json({ hata: 'Telefon ya da şifre yanlış.' });
+      res.json({ token: await oturumAc(uye), uye: disaAcik(uye) });
+    } catch (e) {
+      console.error('Muzbir giriş hatası:', e.message);
+      res.status(500).json({ hata: 'Şu an giriş yapılamadı. Lütfen tekrar deneyin.' });
+    }
+  });
+
+  app.get('/muzbir/api/ben', async (req, res) => {
+    const uye = await uyeBul(req).catch(() => null);
+    if (!uye) return res.status(401).json({ hata: 'Oturum bulunamadı.' });
+    res.json({ uye: disaAcik(uye) });
+  });
+
+  app.post('/muzbir/api/cikis', async (req, res) => {
+    const uye = await uyeBul(req).catch(() => null);
+    if (uye) {
+      const k = tokenKarma(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
+      await (kuyruk = kuyruk.then(async () => {
+        uye.oturumlar = (uye.oturumlar || []).filter((x) => x !== k);
+        await db.savePrivateJson(DOSYA, await yukle());
+      })).catch(() => {});
+    }
+    res.json({ tamam: true });
+  });
+
+  let fikirKuyruk = Promise.resolve();
+  app.post('/muzbir/api/fikir', express.json({ limit: '10kb' }), async (req, res) => {
+    try {
+      const uye = await uyeBul(req);
+      if (!uye) return res.status(401).json({ hata: 'Lütfen önce giriş yapın.' });
+      const metin = String(req.body?.metin || '').trim();
+      if (metin.length < 5) return res.status(400).json({ hata: 'Fikrinizi biraz daha açık yazın.' });
+      if (metin.length > 2000) return res.status(400).json({ hata: 'Fikir en fazla 2000 karakter olabilir.' });
+      await (fikirKuyruk = fikirKuyruk.then(async () => {
+        const v = await db.getPrivateJson(FIKIR_DOSYA);
+        const liste = Array.isArray(v) ? v : [];
+        if (liste.filter((f) => f.uyeId === uye.id && Date.now() - Date.parse(f.tarih) < 3600 * 1000).length >= 5) throw Object.assign(new Error('sinir'), { kod: 429 });
+        liste.push({ id: crypto.randomUUID(), uyeId: uye.id, ad: `${uye.ad} ${uye.soyad}`, telefon: uye.telefon, metin, tarih: new Date().toISOString() });
+        await db.savePrivateJson(FIKIR_DOSYA, liste);
+      }));
+      res.json({ tamam: true });
+    } catch (e) {
+      if (e.kod === 429) return res.status(429).json({ hata: 'Bir saatte en fazla 5 fikir gönderebilirsiniz.' });
+      console.error('Muzbir fikir hatası:', e.message);
+      res.status(500).json({ hata: 'Fikriniz şu an gönderilemedi. Lütfen tekrar deneyin.' });
     }
   });
 

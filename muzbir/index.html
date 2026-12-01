@@ -66,7 +66,18 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
 .perde.acik{display:flex}
 .pencere{background:#fff;border-radius:24px;padding:34px;width:100%;max-width:420px;position:relative;box-shadow:0 30px 80px #0006}
 .pencere h2{font-size:1.8rem}.pencere>p{color:var(--soluk);margin:6px 0 22px}
-.kapat{position:absolute;top:14px;right:16px;border:0;background:none;font-size:1.6rem;cursor:pointer;color:var(--soluk)}
+.kapat{position:absolute;top:18px;right:22px;border:0;background:#ffffff22;color:#fff;width:40px;height:40px;border-radius:50%;font-size:1.5rem;cursor:pointer}
+.pencere{display:none}.pencere.gorunur{display:block}
+.pencere>p a,.geri{color:var(--yesil);font-weight:600}
+.geri{display:inline-block;margin-top:10px;font-size:.9rem;text-decoration:none}
+.alan textarea{display:block;width:100%;margin-top:6px;padding:13px 14px;border:1px solid var(--cizgi);border-radius:12px;font:inherit;background:#fdfcf8;resize:vertical}
+.secimler{display:grid;gap:12px}
+.secim{display:grid;grid-template-columns:48px 1fr;grid-template-rows:auto auto;column-gap:14px;align-items:center;text-align:left;padding:18px;border:1px solid var(--cizgi);border-radius:18px;background:#fff;font:inherit;cursor:pointer;text-decoration:none;color:var(--yazi);transition:.2s}
+.secim:hover{border-color:var(--sari);box-shadow:0 10px 24px -12px #0e2a1c55;transform:translateY(-2px)}
+.secim span{grid-row:1/3;width:48px;height:48px;border-radius:14px;background:#fdf3cf;display:grid;place-items:center;font-size:1.4rem}
+.secim small{color:var(--soluk)}
+.secim.pasif{opacity:.55;pointer-events:none}
+.cikis{margin-top:18px;border:0;background:none;color:var(--soluk);font:inherit;font-size:.9rem;cursor:pointer;text-decoration:underline}
 .alan{display:block;margin-bottom:14px;font-size:.85rem;font-weight:600;color:var(--yazi)}
 .alan input{display:block;width:100%;margin-top:6px;padding:13px 14px;border:1px solid var(--cizgi);border-radius:12px;font:inherit;font-size:1rem;background:#fdfcf8}
 .alan input:focus{outline:2px solid var(--sari);border-color:var(--sari)}
@@ -81,7 +92,7 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
 <header class="hero">
   <div class="ust">
     <a class="marka" href="./"><img src="logo.svg" alt="">muz<b>bir</b></a>
-    <nav><a href="#birlikler">Birlikler</a><a href="#katil">Birliğini ekle</a><a href="#" class="uye-dugme" data-uye>Üye ol</a></nav>
+    <nav><a href="#birlikler">Birlikler</a><a href="#katil">Birliğini ekle</a><a href="#" data-ac="giris" id="girisLink">Giriş yap</a><a href="#" class="uye-dugme" data-uye id="uyeLink">Üye ol</a></nav>
   </div>
   <div class="hero-ic">
     <span class="etiket"><i></i>Akdeniz kıyısından tek çatı</span>
@@ -120,10 +131,10 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
 <p class="not">Muzbir bağımsız bir rehberdir. Listelenen birliklerin resmi sitesi değildir ve onlar adına konuşmaz.</p>
 <footer><span>© Muzbir</span><span>Türkiye'nin muz birlikleri</span></footer>
 <div class="perde" id="perde">
-  <form class="pencere" id="uyeForm" novalidate>
-    <button type="button" class="kapat" id="kapat" aria-label="Kapat">×</button>
+  <button type="button" class="kapat" id="kapat" aria-label="Kapat">×</button>
+  <form class="pencere" id="uyeForm" data-ekran="kayit" novalidate>
     <h2>Üye ol</h2>
-    <p>Muz üreticileri ağına katılın.</p>
+    <p>Muz üreticileri ağına katılın. Zaten üye misiniz? <a href="#" data-git="giris">Giriş yapın</a></p>
     <div class="ikili">
       <label class="alan">Ad<input name="ad" autocomplete="given-name" required></label>
       <label class="alan">Soyad<input name="soyad" autocomplete="family-name" required></label>
@@ -131,7 +142,32 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
     <label class="alan">Telefon<input name="telefon" type="tel" inputmode="tel" placeholder="05XX XXX XX XX" autocomplete="tel" required></label>
     <label class="alan">Şifre<input name="sifre" type="password" minlength="6" placeholder="En az 6 karakter" autocomplete="new-password" required></label>
     <button class="gonder" type="submit">Üye ol</button>
-    <p class="mesaj" id="mesaj"></p>
+    <p class="mesaj"></p>
+  </form>
+  <form class="pencere" id="girisForm" data-ekran="giris" novalidate>
+    <h2>Giriş yap</h2>
+    <p>Hesabınız yok mu? <a href="#" data-git="kayit">Üye olun</a></p>
+    <label class="alan">Telefon<input name="telefon" type="tel" inputmode="tel" placeholder="05XX XXX XX XX" autocomplete="tel" required></label>
+    <label class="alan">Şifre<input name="sifre" type="password" autocomplete="current-password" required></label>
+    <button class="gonder" type="submit">Giriş yap</button>
+    <p class="mesaj"></p>
+  </form>
+  <div class="pencere" data-ekran="panel">
+    <h2 id="selam">Hoş geldiniz</h2>
+    <p>Ne yapmak istersiniz?</p>
+    <div class="secimler">
+      <button type="button" class="secim" data-git="fikir"><span>💡</span><b>Bir fikrim var</b><small>Önerinizi bize iletin</small></button>
+      <a class="secim" id="waLink" target="_blank" rel="noopener"><span>💬</span><b>WhatsApp grubuna katıl</b><small id="waNot">Üreticilerle sohbete katılın</small></a>
+    </div>
+    <button type="button" class="cikis" id="cikis">Çıkış yap</button>
+  </div>
+  <form class="pencere" id="fikirForm" data-ekran="fikir" novalidate>
+    <h2>Bir fikrim var</h2>
+    <p>Muz üreticileri için aklınızdaki öneriyi yazın.</p>
+    <label class="alan">Fikriniz<textarea name="metin" rows="5" maxlength="2000" required></textarea></label>
+    <button class="gonder" type="submit">Gönder</button>
+    <p class="mesaj"></p>
+    <a href="#" data-git="panel" class="geri">← Geri</a>
   </form>
 </div>
 <script>
@@ -159,26 +195,56 @@ document.getElementById('ara').addEventListener('input', e => { q = e.target.val
 document.getElementById('sayi').textContent = birlikler.length;
 ciz();
 
-const perde = document.getElementById('perde'), form = document.getElementById('uyeForm'), mesaj = document.getElementById('mesaj');
-document.querySelectorAll('[data-uye]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); perde.classList.add('acik'); form.ad.focus(); }));
-document.getElementById('kapat').onclick = () => perde.classList.remove('acik');
-perde.addEventListener('click', e => { if (e.target === perde) perde.classList.remove('acik'); });
-form.addEventListener('submit', async e => {
-  e.preventDefault();
-  const btn = form.querySelector('.gonder');
-  mesaj.className = 'mesaj'; mesaj.textContent = '';
-  btn.disabled = true;
-  try {
-    const r = await fetch('api/uye-ol', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ad: form.ad.value, soyad: form.soyad.value, telefon: form.telefon.value, sifre: form.sifre.value }) });
-    const v = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(v.hata || 'Kayıt yapılamadı.');
-    form.reset();
-    mesaj.className = 'mesaj ok'; mesaj.textContent = `Hoş geldiniz ${v.ad}! Üyeliğiniz oluşturuldu.`;
-  } catch (err) {
-    mesaj.className = 'mesaj hata'; mesaj.textContent = err.message;
-  } finally { btn.disabled = false; }
+const perde = document.getElementById('perde');
+let token = localStorage.getItem('muzbirToken') || '', uye = null;
+const ekranlar = [...perde.querySelectorAll('[data-ekran]')];
+function goster(ad) {
+  ekranlar.forEach(x => x.classList.toggle('gorunur', x.dataset.ekran === ad));
+  perde.classList.add('acik');
+  ekranlar.find(x => x.dataset.ekran === ad).querySelectorAll('.mesaj').forEach(m => { m.className = 'mesaj'; m.textContent = ''; });
+  const ilk = ekranlar.find(x => x.dataset.ekran === ad).querySelector('input,textarea'); if (ilk) ilk.focus();
+}
+function uyeGuncelle(u) {
+  uye = u;
+  document.getElementById('girisLink').textContent = u ? 'Çıkış yap' : 'Giriş yap';
+  document.getElementById('uyeLink').textContent = u ? 'Hesabım' : 'Üye ol';
+  if (!u) return;
+  document.getElementById('selam').textContent = `Hoş geldiniz, ${u.ad}`;
+  const wa = document.getElementById('waLink');
+  if (u.whatsapp) { wa.href = u.whatsapp; wa.classList.remove('pasif'); document.getElementById('waNot').textContent = 'Üreticilerle sohbete katılın'; }
+  else { wa.removeAttribute('href'); wa.classList.add('pasif'); document.getElementById('waNot').textContent = 'Grup bağlantısı yakında eklenecek'; }
+}
+async function istek(yol, govde) {
+  const r = await fetch('api/' + yol, { method: govde ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: govde ? JSON.stringify(govde) : undefined });
+  const v = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(v.hata || 'Bir sorun oluştu.');
+  return v;
+}
+function oturumKaydet(v) { token = v.token; localStorage.setItem('muzbirToken', token); uyeGuncelle(v.uye); goster('panel'); }
+async function cikisYap() { try { await istek('cikis', {}); } catch {} token = ''; localStorage.removeItem('muzbirToken'); uyeGuncelle(null); perde.classList.remove('acik'); }
+
+document.querySelectorAll('[data-uye]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); goster(uye ? 'panel' : 'kayit'); }));
+document.getElementById('girisLink').addEventListener('click', e => { e.preventDefault(); uye ? cikisYap() : goster('giris'); });
+perde.addEventListener('click', e => {
+  const git = e.target.closest('[data-git]');
+  if (git) { e.preventDefault(); goster(git.dataset.git); }
+  else if (e.target === perde) perde.classList.remove('acik');
 });
+document.getElementById('kapat').onclick = () => perde.classList.remove('acik');
+document.getElementById('cikis').onclick = cikisYap;
+
+function formBagla(id, fn) {
+  const f = document.getElementById(id), m = f.querySelector('.mesaj'), b = f.querySelector('.gonder');
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); m.className = 'mesaj'; m.textContent = ''; b.disabled = true;
+    try { await fn(f, m); } catch (err) { m.className = 'mesaj hata'; m.textContent = err.message; } finally { b.disabled = false; }
+  });
+}
+formBagla('uyeForm', async f => { oturumKaydet(await istek('uye-ol', { ad: f.ad.value, soyad: f.soyad.value, telefon: f.telefon.value, sifre: f.sifre.value })); f.reset(); });
+formBagla('girisForm', async f => { oturumKaydet(await istek('giris', { telefon: f.telefon.value, sifre: f.sifre.value })); f.reset(); });
+formBagla('fikirForm', async (f, m) => { await istek('fikir', { metin: f.metin.value }); f.reset(); m.className = 'mesaj ok'; m.textContent = 'Teşekkürler! Fikriniz bize ulaştı.'; });
+
+if (token) istek('ben').then(v => uyeGuncelle(v.uye)).catch(() => { token = ''; localStorage.removeItem('muzbirToken'); });
 </script>
 </body>
 </html>
