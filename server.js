@@ -1817,6 +1817,14 @@ app.get('/api/son-ilanlar', async (req, res) => {
   const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 30));
   res.set('Cache-Control', 'public, max-age=300').set('Access-Control-Allow-Origin', '*').json(await latestAdsForAgents(limit));
 });
+// Google E-Tablolar IMPORTDATA ile çekilebilen sürüm (Facebook asistanı Drive'daki tabloyu okur)
+app.get('/son-ilanlar.csv', async (req, res) => {
+  const q = v => `"${String(v ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' · ')}"`;
+  const fmt = d => new Date(d).toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
+  const rows = (await latestAdsForAgents(50)).map(a => [a.no, fmt(a.date), a.title, a.text, a.url].map(q).join(','));
+  res.set('Cache-Control', 'public, max-age=300').type('text/csv; charset=utf-8')
+    .send(['İlan no,Tarih,Başlık,İlan metni,Bağlantı', ...rows].join('\n'));
+});
 app.get('/son-ilanlar', async (req, res) => {
   const esc = v => String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = d => new Date(d).toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
