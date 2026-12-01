@@ -4182,7 +4182,7 @@ require('./projevitrini')(app, {
 });
 
 // ── Muz birlikleri sayfası (/muzbir, muzbir.com buraya yönlenir) ──
-app.get('/muzbir', (req, res) => res.redirect(301, '/muzbir/'));
+app.get('/muzbir', (req, res, next) => (req.originalUrl.split('?')[0] === '/muzbir' ? res.redirect(301, '/muzbir/') : next()));
 app.use('/muzbir', express.static(path.join(__dirname, 'muzbir')));
 
 // ── Kripto ödeme sayfası (/payments) ──
