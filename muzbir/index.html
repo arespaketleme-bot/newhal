@@ -6,6 +6,7 @@
 <title>Muzbir | Türkiye'nin muz birlikleri tek sayfada</title>
 <meta name="description" content="Anamur, Bozyazı, Alanya, Gazipaşa ve diğer bölgelerdeki muz üretici birlikleri ve kooperatifleri tek sayfada.">
 <link rel="canonical" href="https://newhal.com/muzbir/">
+<link rel="preload" as="image" href="img/sera.webp">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <meta property="og:title" content="Muzbir | Muz birlikleri tek sayfada">
 <meta property="og:image" content="https://newhal.com/muzbir/logo.svg">
@@ -138,6 +139,15 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
 .sss details[open] summary::after{transform:rotate(45deg)}
 .sss p{margin:0 0 20px;color:#4d5a52;line-height:1.7}
 @media(max-width:800px){.hava-kutu{grid-template-columns:1fr}}
+.nokta{display:inline-block;width:10px;height:10px;border-radius:50%;background:#3ddc84;margin-right:8px;vertical-align:middle;box-shadow:0 0 0 0 #3ddc8499;animation:nabiz 2s infinite}
+@keyframes nabiz{70%{box-shadow:0 0 0 10px #3ddc8400}100%{box-shadow:0 0 0 0 #3ddc8400}}
+.alt-sayac{display:inline-flex;align-items:center}
+.hero{background:linear-gradient(90deg,#0e2a1cf2 0%,#0e2a1cd9 38%,#0e2a1c66 70%,#0e2a1c33 100%),linear-gradient(0deg,#0e2a1ccc 0%,transparent 40%),url(img/sera.webp) center/cover no-repeat,var(--koyu);min-height:640px}
+.hero-ic{grid-template-columns:1fr!important}
+.hero-yazi{max-width:640px}
+.hero h1,.hero p{text-shadow:0 2px 24px #0008}
+.foto-not{position:absolute;right:clamp(20px,5vw,56px);bottom:90px;z-index:2;background:#0e2a1cb3;backdrop-filter:blur(8px);color:#fff;border:1px solid #ffffff2e;border-radius:14px;padding:10px 14px;font-size:.82rem;display:flex;gap:8px;align-items:center}
+@media(max-width:900px){.hero{background:linear-gradient(0deg,#0e2a1cf5 0%,#0e2a1ccc 55%,#0e2a1c66 100%),url(img/sera.webp) 70% center/cover no-repeat,var(--koyu)}.foto-not{display:none}}
 @media(max-width:640px){.ust nav a:not(.uye-dugme):not(#girisLink){display:none}.ust nav a{margin-left:14px}.sayilar{gap:28px}}
 </style>
 </head>
@@ -156,11 +166,12 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
     <div class="sayilar">
       <div><strong id="sayi">6</strong>bölge</div>
       <div><strong>~%50</strong>Anamur'un üretim payı</div>
-      <div><strong>Ücretsiz</strong>listelenme</div>
+      <div><strong id="ziyaretci">–</strong>ziyaretçi</div>
+      <div><strong><i class="nokta"></i><span id="online">–</span></strong>şu an çevrimiçi</div>
     </div>
   </div>
-  <img class="hero-gorsel" src="img/sahil.svg" alt="Akdeniz kıyısında muz ağacı ve seralar">
   </div>
+  <div class="foto-not">🍌 Örtü altında yetişen muz salkımları</div>
   <svg class="dalga" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C240 80 480 0 720 30 C960 60 1200 10 1440 40 L1440 80 L0 80 Z" fill="#faf7ef"/></svg>
 </header>
 <main>
@@ -217,7 +228,7 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
   </section>
 </main>
 <p class="not">Muzbir bağımsız bir rehberdir. Listelenen birliklerin resmi sitesi değildir ve onlar adına konuşmaz.</p>
-<footer><span>© Muzbir</span><span>Türkiye'nin muz birlikleri</span></footer>
+<footer><span>© Muzbir</span><span class="alt-sayac"><i class="nokta"></i><span id="online2">–</span> kişi şu an sitede</span><span>Türkiye'nin muz birlikleri</span></footer>
 <div class="perde" id="perde">
   <button type="button" class="kapat" id="kapat" aria-label="Kapat">×</button>
   <form class="pencere" id="uyeForm" data-ekran="kayit" novalidate>
@@ -362,6 +373,24 @@ async function havaGetir(ad) {
 }
 Object.keys(bolgeler).forEach(ad => { const b = document.createElement('button'); b.textContent = ad; b.onclick = () => havaGetir(ad); havaSec.appendChild(b); });
 havaGetir('Anamur');
+
+(function () {
+  let id = localStorage.getItem('muzbirZiyaretci'), yeni = false;
+  if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); localStorage.setItem('muzbirZiyaretci', id); yeni = true; }
+  const bicim = n => n.toLocaleString('tr-TR');
+  async function nabiz() {
+    try {
+      const r = await fetch('api/nabiz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, yeni }) });
+      if (!r.ok) return;
+      const v = await r.json(); yeni = false;
+      document.getElementById('ziyaretci').textContent = bicim(v.toplam);
+      document.getElementById('online').textContent = bicim(v.cevrimici);
+      document.getElementById('online2').textContent = bicim(v.cevrimici);
+    } catch {}
+  }
+  nabiz(); setInterval(() => { if (!document.hidden) nabiz(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) nabiz(); });
+})();
 </script>
 </body>
 </html>

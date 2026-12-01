@@ -149,6 +149,35 @@ module.exports = function muzbir(app, { db, getIp }) {
     }
   });
 
+  // ---- Ziyaretçi ve çevrimiçi sayısı ----
+  // Toplam: tarayıcı ilk kez gelince bir kez sayılır. Çevrimiçi: son 60 sn içinde nabız gönderenler.
+  const SAYAC_DOSYA = 'muzbir-sayac.json';
+  let sayac = null;
+  let sayacZamanlayici = null;
+  const cevrimici = new Map();
+  async function sayacYukle() {
+    if (!sayac) {
+      const v = await db.getPrivateJson(SAYAC_DOSYA).catch(() => null);
+      sayac = { toplam: Number(v?.toplam) || 0 };
+    }
+    return sayac;
+  }
+  app.post('/muzbir/api/nabiz', express.json({ limit: '1kb' }), async (req, res) => {
+    const id = String(req.body?.id || '').slice(0, 64);
+    const s = await sayacYukle();
+    if (/^[a-z0-9-]{8,64}$/i.test(id)) {
+      if (req.body?.yeni === true && !cevrimici.has(id)) {
+        s.toplam += 1;
+        clearTimeout(sayacZamanlayici);
+        sayacZamanlayici = setTimeout(() => db.savePrivateJson(SAYAC_DOSYA, sayac).catch((e) => console.error('Muzbir sayaç kaydedilemedi:', e.message)), 2000);
+      }
+      cevrimici.set(id, Date.now());
+    }
+    const sinir = Date.now() - 60 * 1000;
+    for (const [k, t] of cevrimici) if (t < sinir) cevrimici.delete(k);
+    res.json({ toplam: s.toplam, cevrimici: Math.max(1, cevrimici.size) });
+  });
+
   // ---- Yönetim: üyeler ve fikirler (şifreyle) ----
   const yoneticiSifresi = () => process.env.MUZBIR_ADMIN_SIFRE || process.env.ADMIN_PASSWORD || '';
   function yoneticiMi(req) {
