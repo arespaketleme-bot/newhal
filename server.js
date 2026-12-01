@@ -81,6 +81,10 @@ app.use((req, res, next) => {
   if (req.hostname === OLD_HOST && req.method === 'GET' && !req.path.startsWith('/api/') && !req.path.startsWith('/auth/')) {
     return res.redirect(301, NEW_ORIGIN + req.originalUrl);
   }
+  // muzbir.com ve www.muzbir.com, newhal.com/muzbir sayfasına gider
+  if (req.hostname === 'muzbir.com' || req.hostname === 'www.muzbir.com') {
+    return res.redirect(301, NEW_ORIGIN + '/muzbir' + (req.path === '/' ? '/' : req.originalUrl));
+  }
   next();
 });
 
@@ -4176,6 +4180,10 @@ require('./projevitrini')(app, {
   db, webpush,
   vapidAnahtari: async () => { await vapidInitialization; return vapidConfigured ? vapidPublicKey : ''; },
 });
+
+// ── Muz birlikleri sayfası (/muzbir, muzbir.com buraya yönlenir) ──
+app.get('/muzbir', (req, res) => res.redirect(301, '/muzbir/'));
+app.use('/muzbir', express.static(path.join(__dirname, 'muzbir')));
 
 // ── Kripto ödeme sayfası (/payments) ──
 require('./payments')(app, { db, requireAdmin, siteUrl: SITE_URL });

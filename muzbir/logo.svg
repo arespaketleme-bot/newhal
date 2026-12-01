@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Muzbir logosu">
+  <circle cx="60" cy="60" r="56" fill="#1f5135"/>
+  <circle cx="60" cy="60" r="50" fill="none" stroke="#f7c948" stroke-width="2"/>
+  <g stroke="#8a6414" stroke-width="1.5" stroke-linejoin="round">
+    <path d="M58 34 C40 44 34 66 44 88 C46 92 50 91 49 87 C44 68 48 52 62 40 Z" fill="#f2b82e"/>
+    <path d="M60 34 C56 54 62 74 80 88 C83 90 86 87 83 84 C70 70 66 54 64 36 Z" fill="#f7c948"/>
+    <path d="M59 34 C50 52 50 74 62 92 C64 95 68 93 66 90 C58 74 58 54 63 36 Z" fill="#ffdc6a"/>
+  </g>
+  <path d="M55 36 L57 24 L64 24 L64 37 Z" fill="#6b8f3a" stroke="#3f5a1e" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M44 88 L47 93 M62 92 L65 96 M80 88 L85 90" stroke="#4a3510" stroke-width="3" stroke-linecap="round"/>
+</svg>
