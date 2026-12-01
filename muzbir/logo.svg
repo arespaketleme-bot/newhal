@@ -1,11 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Muzbir logosu">
-  <circle cx="60" cy="60" r="56" fill="#1f5135"/>
-  <circle cx="60" cy="60" r="50" fill="none" stroke="#f7c948" stroke-width="2"/>
-  <g stroke="#8a6414" stroke-width="1.5" stroke-linejoin="round">
-    <path d="M58 34 C40 44 34 66 44 88 C46 92 50 91 49 87 C44 68 48 52 62 40 Z" fill="#f2b82e"/>
-    <path d="M60 34 C56 54 62 74 80 88 C83 90 86 87 83 84 C70 70 66 54 64 36 Z" fill="#f7c948"/>
-    <path d="M59 34 C50 52 50 74 62 92 C64 95 68 93 66 90 C58 74 58 54 63 36 Z" fill="#ffdc6a"/>
-  </g>
-  <path d="M55 36 L57 24 L64 24 L64 37 Z" fill="#6b8f3a" stroke="#3f5a1e" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M44 88 L47 93 M62 92 L65 96 M80 88 L85 90" stroke="#4a3510" stroke-width="3" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="zemin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d5a39"/><stop offset="1" stop-color="#0b2416"/></linearGradient>
+    <radialGradient id="gunes" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb648" stop-opacity=".55"/><stop offset="1" stop-color="#ffb648" stop-opacity="0"/></radialGradient>
+    <linearGradient id="muz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset=".55" stop-color="#f7c948"/><stop offset="1" stop-color="#e0a21c"/></linearGradient>
+    <linearGradient id="yaprak" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fd36a"/><stop offset="1" stop-color="#4f9a3c"/></linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="30" fill="url(#zemin)"/>
+  <circle cx="60" cy="52" r="44" fill="url(#gunes)"/>
+  <!-- yaprak -->
+  <path d="M66 30 C74 14 92 10 102 14 C96 26 82 34 66 30 Z" fill="url(#yaprak)"/>
+  <path d="M68 29 C78 22 88 17 98 15" stroke="#2f6b2a" stroke-width="1.2" fill="none" stroke-linecap="round" opacity=".6"/>
+  <!-- m: sol sap -->
+  <rect x="20" y="58" width="13" height="34" rx="2" fill="url(#muz)"/>
+  <!-- birinci muz kemeri -->
+  <path d="M20 62 C20 41 37 34 47 34 C55 34 66 42 66 60 L66 86 C66 90 53 90 53 86 L53 60 C53 52 50 47 46.5 47 C43 47 33 52 33 60 Z" fill="url(#muz)"/>
+  <!-- ikinci muz kemeri -->
+  <path d="M59.5 60 C59.5 42 73 34 80 34 C88 34 99 42 99 60 L99 86 C99 90 86 90 86 86 L86 60 C86 52 83 47 79.5 47 C76 47 66 52 66 60 Z" fill="url(#muz)"/>
+  <!-- muz uçları -->
+  <rect x="20" y="88" width="13" height="5" rx="2.5" fill="#5a3b12"/>
+  <rect x="53" y="86" width="13" height="5" rx="2.5" fill="#5a3b12"/>
+  <rect x="86" y="86" width="13" height="5" rx="2.5" fill="#5a3b12"/>
+  <!-- parlama çizgileri -->
+  <path d="M38 41 C43 38 48 37.5 52 38.5" stroke="#fff6c8" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>
+  <path d="M71 41 C76 38 81 37.5 85 38.5" stroke="#fff6c8" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>
 </svg>
