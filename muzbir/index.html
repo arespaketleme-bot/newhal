@@ -59,6 +59,16 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
 .anamur-sayilar{display:grid;gap:14px}
 .anamur-sayilar div{background:#fff;border-radius:16px;padding:16px 20px;color:var(--soluk);font-size:.9rem}
 .anamur-sayilar strong{display:block;font-family:Fraunces,serif;font-size:1.7rem;color:var(--koyu);line-height:1.15}
+.tarih{margin-top:90px}.tarih h2{margin:8px 0 34px;max-width:640px}
+.zaman{list-style:none;margin:0;padding:0;position:relative;display:grid;gap:18px}
+.zaman::before{content:"";position:absolute;left:11px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--sari),var(--yesil))}
+.zaman li{position:relative;padding:0 0 0 44px}
+.zaman li::before{content:"";position:absolute;left:3px;top:4px;width:18px;height:18px;border-radius:50%;background:var(--krem);border:4px solid var(--sari);box-sizing:border-box}
+.zaman li:last-child::before{background:var(--sari)}
+.zaman b{font-size:.78rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8a6414}
+.zaman h3{font-family:Fraunces,serif;font-weight:600;font-size:1.25rem;margin:2px 0 4px}
+.zaman p{margin:0;color:var(--soluk);max-width:680px}
+@media(min-width:900px){.zaman{grid-template-columns:1fr 1fr;column-gap:48px}.zaman::before{display:none}.zaman li{background:#fff;border:1px solid var(--cizgi);border-radius:20px;padding:22px 24px 22px 60px}.zaman li::before{left:22px;top:26px}}
 .not{max-width:1120px;margin:0 auto;padding:0 clamp(20px,5vw,56px) 20px;color:var(--soluk);font-size:.82rem}
 @media(max-width:800px){.bolum-anamur{grid-template-columns:1fr}}
 .ust nav a.uye-dugme{background:var(--sari);color:var(--koyu);font-weight:600;padding:9px 18px;border-radius:12px}
@@ -85,16 +95,60 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
 .gonder{width:100%;margin-top:6px;border:0;background:var(--koyu);color:#fff;font:inherit;font-weight:600;padding:15px;border-radius:14px;cursor:pointer}
 .gonder:disabled{opacity:.6}
 .mesaj{margin:12px 0 0;font-size:.9rem;min-height:1.2em}.mesaj.hata{color:#b3261e}.mesaj.ok{color:#1f7a3f}
-@media(max-width:640px){.ust nav a:not(.uye-dugme){display:none}.sayilar{gap:28px}}
+.hero{padding-bottom:140px}
+.hero-ic{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
+.hero-gorsel{width:100%;max-width:480px;justify-self:end;filter:drop-shadow(0 30px 40px #0006);animation:suzul 8s ease-in-out infinite}
+@keyframes suzul{50%{transform:translateY(-12px)}}
+.hero::after{display:none}
+.dalga{position:absolute;left:0;bottom:-1px;width:100%;height:70px;z-index:1}
+.yapraklar{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.yapraklar i{position:absolute;top:-40px;width:22px;height:12px;border-radius:0 100% 0 100%;background:linear-gradient(135deg,#8fd16a,#3f8a3a);opacity:.5;animation:dus linear infinite}
+.yapraklar i:nth-child(1){left:8%;animation-duration:14s}
+.yapraklar i:nth-child(2){left:24%;animation-duration:18s;animation-delay:-6s;transform:scale(.7)}
+.yapraklar i:nth-child(3){left:46%;animation-duration:16s;animation-delay:-3s}
+.yapraklar i:nth-child(4){left:63%;animation-duration:20s;animation-delay:-11s;background:linear-gradient(135deg,#ffe680,#e3a51e)}
+.yapraklar i:nth-child(5){left:78%;animation-duration:15s;animation-delay:-8s}
+.yapraklar i:nth-child(6){left:92%;animation-duration:19s;animation-delay:-14s;background:linear-gradient(135deg,#ffe680,#e3a51e)}
+@keyframes dus{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(900px) rotate(540deg) translateX(60px)}}
+.gor{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}
+.gor.acik{opacity:1;transform:none}
+.kart .ikon img{transition:transform .4s}.kart:hover .ikon img{transform:rotate(-12deg) scale(1.15)}
+.bolum-anamur{position:relative;overflow:hidden}
+.bolum-anamur::after{content:"";position:absolute;right:-40px;bottom:-60px;width:220px;height:220px;background:url(img/sahil.svg) center/contain no-repeat;opacity:.18}
+@media(prefers-reduced-motion:reduce){.hero-gorsel,.yapraklar i{animation:none}.gor{opacity:1;transform:none}}
+@media(max-width:900px){.hero-ic{grid-template-columns:1fr}.hero-gorsel{max-width:300px;justify-self:center;order:-1;margin-bottom:-10px}}
+.hava,.rehber{margin-top:90px}
+.hava-kutu{display:grid;grid-template-columns:1fr 2fr;gap:18px}
+.simdi{background:linear-gradient(135deg,#14525a,#2a8a8a);color:#fff;border-radius:22px;padding:26px;position:relative;overflow:hidden}
+.simdi .derece{font-family:Fraunces,serif;font-size:3.6rem;line-height:1;margin-top:8px}.simdi .durum{font-size:1.1rem;margin:6px 0}.simdi small{opacity:.85}
+.simdi .buyuk{position:absolute;right:16px;top:10px;font-size:4rem}
+.gunler{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:12px}
+.gun{background:#fff;border:1px solid var(--cizgi);border-radius:18px;padding:16px;text-align:center}
+.gun b{display:block;font-size:.85rem;color:var(--soluk)}.gun span{font-size:2rem;display:block;margin:6px 0}.gun strong{font-size:1.05rem}.gun em{font-style:normal;color:var(--soluk)}
+.uyari{grid-column:1/-1;border-radius:16px;padding:14px 18px;font-weight:500}
+.uyari.don{background:#fde3e1;color:#8c1d18}.uyari.soguk{background:#e3eefc;color:#1d4f8c}.uyari.iyi{background:#e4f4e6;color:#1f6b33}
+.kaynak{color:var(--soluk);font-size:.82rem;margin:12px 0 0}
+.rehber h2{margin:8px 0 26px}
+.sss{display:grid;gap:12px}
+.sss details{background:#fff;border:1px solid var(--cizgi);border-radius:18px;padding:0 22px}
+.sss details[open]{box-shadow:0 16px 32px -20px #0e2a1c55}
+.sss summary{cursor:pointer;list-style:none;font-weight:600;font-size:1.08rem;padding:18px 0;display:flex;justify-content:space-between;align-items:center}
+.sss summary::-webkit-details-marker{display:none}
+.sss summary::after{content:"+";font-size:1.4rem;color:var(--soluk);transition:transform .25s}
+.sss details[open] summary::after{transform:rotate(45deg)}
+.sss p{margin:0 0 20px;color:#4d5a52;line-height:1.7}
+@media(max-width:800px){.hava-kutu{grid-template-columns:1fr}}
+@media(max-width:640px){.ust nav a:not(.uye-dugme):not(#girisLink){display:none}.ust nav a{margin-left:14px}.sayilar{gap:28px}}
 </style>
 </head>
 <body>
 <header class="hero">
   <div class="ust">
     <a class="marka" href="./"><img src="logo.svg" alt="">muz<b>bir</b></a>
-    <nav><a href="#birlikler">Birlikler</a><a href="#katil">Birliğini ekle</a><a href="#" data-ac="giris" id="girisLink">Giriş yap</a><a href="#" class="uye-dugme" data-uye id="uyeLink">Üye ol</a></nav>
+    <nav><a href="#birlikler">Birlikler</a><a href="#hava">Hava</a><a href="#rehber">Rehber</a><a href="#tarih">Muzun tarihi</a><a href="#" data-ac="giris" id="girisLink">Giriş yap</a><a href="#" class="uye-dugme" data-uye id="uyeLink">Üye ol</a></nav>
   </div>
-  <div class="hero-ic">
+  <div class="yapraklar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="hero-ic"><div class="hero-yazi">
     <span class="etiket"><i></i>Akdeniz kıyısından tek çatı</span>
     <h1>Türkiye'nin <em>muz birlikleri</em>, tek sayfada.</h1>
     <p>Anamur'dan Alanya'ya muz üreticilerini, birliklerini ve kooperatiflerini kolayca bulun.</p>
@@ -105,6 +159,9 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
       <div><strong>Ücretsiz</strong>listelenme</div>
     </div>
   </div>
+  <img class="hero-gorsel" src="img/sahil.svg" alt="Akdeniz kıyısında muz ağacı ve seralar">
+  </div>
+  <svg class="dalga" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C240 80 480 0 720 30 C960 60 1200 10 1440 40 L1440 80 L0 80 Z" fill="#faf7ef"/></svg>
 </header>
 <main>
   <section id="birlikler">
@@ -122,6 +179,37 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
       <div><strong>8.000+</strong>aile işletmesi</div>
       <div><strong>Tescilli</strong>coğrafi işaret</div>
     </div>
+  </section>
+  <section class="hava" id="hava">
+    <div class="baslik"><div><span class="il">Bölgede hava</span><h2>Bahçenizin havası</h2></div><div class="filtre" id="havaSec"></div></div>
+    <div class="hava-kutu" id="havaKutu"><p class="bos">Hava durumu yükleniyor…</p></div>
+    <p class="kaynak">Tahminler Open-Meteo'dan alınır, her saat güncellenir.</p>
+  </section>
+  <section class="rehber" id="rehber">
+    <span class="il">Muz rehberi</span>
+    <h2>Muz yetiştirmenin temelleri</h2>
+    <div class="sss">
+      <details open><summary>☀️ İklim ve sıcaklık</summary><p>Muz sıcağı ve nemi sever. En iyi gelişmeyi 25–30 °C arasında gösterir. Sıcaklık 13 °C'nin altına inince büyüme yavaşlar, 0 °C civarında yapraklar ve salkım zarar görür. Bu yüzden Türkiye'de muz, kışı ılık geçen Anamur–Alanya kıyı şeridinde ve giderek daha çok serada yetiştirilir.</p></details>
+      <details><summary>🌱 Toprak ve dikim</summary><p>Muz derin, süzek ve organik maddece zengin toprak ister. Su tutan ağır topraklarda kökler çürüyebilir. Dikimde genellikle sağlıklı yavrular ya da laboratuvarda üretilmiş doku kültürü fideleri kullanılır. Bitkiler arasında hava ve ışık dolaşımı için yeterli mesafe bırakılır.</p></details>
+      <details><summary>💧 Sulama</summary><p>Muz bol su tüketir ama ayağının suda kalmasını sevmez. Damla sulama, suyu köke az ve sık vererek hem tasarruf sağlar hem de kök hastalıklarını azaltır. Yaz aylarında sulama sıklaştırılır, kışın azaltılır.</p></details>
+      <details><summary>🧪 Gübreleme</summary><p>Muz en çok potasyum ve azot ister. Potasyum meyvenin dolgunluğunu ve kalitesini, azot ise yaprak gelişimini destekler. Gübre miktarı toprak analizine göre belirlenmeli, damla sulamayla parça parça verilmelidir.</p></details>
+      <details><summary>🐛 Hastalık ve zararlılar</summary><p>Kök nematodları, muz hortumlu böceği, kırmızı örümcek ve tripsler sık görülen zararlılardır. Panama hastalığı gibi toprak kaynaklı mantar hastalıkları ise bahçeye bir kez girince çok zor temizlenir. Temiz fide kullanmak ve belirtileri erken fark etmek en iyi korunmadır.</p></details>
+      <details><summary>🍌 Hasat ve olgunlaştırma</summary><p>Muz salkımı ağaçta sararmadan, dolgun ama yeşilken kesilir. Ardından olgunlaştırma odalarında kontrollü sıcaklık ve nemle sarartılır. Bu sayede meyve hem uzun dayanır hem de pazara düzgün renkte ulaşır.</p></details>
+    </div>
+    <p class="kaynak">Bu rehber genel bilgi verir. Bahçenize özel kararlar için ziraat mühendisine ya da ilçe tarım müdürlüğüne danışın.</p>
+  </section>
+  <section class="tarih" id="tarih">
+    <span class="il">Muzun yolculuğu</span>
+    <h2>Yeni Gine'den Anamur'a binlerce yıllık bir hikâye</h2>
+    <ol class="zaman">
+      <li><b>MÖ 8000–5000</b><h3>🌱 İlk muz bahçeleri</h3><p>Muz ilk kez Yeni Gine'de, bugünkü Kuk Bataklığı çevresinde yetiştirilmeye başlandı. Yabani muzlar sert çekirdekliydi, insanlar çekirdeksiz olanları seçerek bugünkü muzun atalarını yarattı.</p></li>
+      <li><b>MÖ 327</b><h3>🏛️ Büyük İskender Hindistan'da</h3><p>İskender'in ordusu Hindistan'da muzla karşılaştı. Muz böylece Batı dünyasının yazılı kayıtlarına girdi.</p></li>
+      <li><b>7.–10. yüzyıl</b><h3>🐪 Arap tüccarlar yayıyor</h3><p>Arap tüccarlar muzu Orta Doğu'ya, Kuzey Afrika'ya ve Akdeniz kıyılarına taşıdı. "Muz" kelimesi de Arapça "mevz" sözcüğünden gelir.</p></li>
+      <li><b>15.–16. yüzyıl</b><h3>⛵ Okyanusu aşıyor</h3><p>Portekizliler muzu Kanarya Adaları'na götürdü. 1516'da bir rahip ilk muz fidelerini Amerika kıtasına taşıdı.</p></li>
+      <li><b>1750'ler</b><h3>🌍 Türkiye'ye geliş</h3><p>Anlatılana göre muz, Mısır'dan getirilen fidelerle Alanya'da yetiştirilmeye başlandı. Sıcak kıyı iklimi muza ev sahipliği yaptı.</p></li>
+      <li><b>20. yüzyıl</b><h3>🍌 Anamur'un altın meyvesi</h3><p>Anamur ve çevresinde muz bahçeleri hızla çoğaldı. Bölge, Türkiye muz üretiminin kalbi oldu.</p></li>
+      <li><b>Günümüz</b><h3>🏡 Seralar ve tescil</h3><p>Örtü altı yetiştiricilik verimi artırdı. Anamur muzu, kendine has tadı ve kokusuyla tescilli bir coğrafi işarettir.</p></li>
+    </ol>
   </section>
   <section class="cagri" id="katil">
     <div><h2>Birliğiniz listede yok mu?</h2><p>Bize yazın, birliğinizi ücretsiz ekleyelim.</p></div>
@@ -245,6 +333,35 @@ formBagla('girisForm', async f => { oturumKaydet(await istek('giris', { telefon:
 formBagla('fikirForm', async (f, m) => { await istek('fikir', { metin: f.metin.value }); f.reset(); m.className = 'mesaj ok'; m.textContent = 'Teşekkürler! Fikriniz bize ulaştı.'; });
 
 if (token) istek('ben').then(v => uyeGuncelle(v.uye)).catch(() => { token = ''; localStorage.removeItem('muzbirToken'); });
+
+const gozcu = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('acik'); gozcu.unobserve(e.target); } }), { threshold: .12 });
+function gozle() { document.querySelectorAll('.kart,.zaman li,.bolum-anamur,.cagri,.baslik,.sss details,.hava-kutu').forEach((el, i) => { if (!el.classList.contains('gor')) { el.classList.add('gor'); el.style.transitionDelay = (i % 4) * 70 + 'ms'; gozcu.observe(el); } }); }
+gozle();
+new MutationObserver(gozle).observe(document.getElementById('liste'), { childList: true });
+
+const bolgeler = { Anamur: [36.08, 32.84], Bozyazı: [36.1, 32.96], Gazipaşa: [36.27, 32.32], Alanya: [36.54, 32.0] };
+const kod = c => c === 0 ? ['☀️', 'Açık'] : c <= 2 ? ['🌤️', 'Az bulutlu'] : c === 3 ? ['☁️', 'Kapalı'] : c <= 48 ? ['🌫️', 'Sisli'] : (c <= 67 || (c >= 80 && c <= 82)) ? ['🌧️', 'Yağmurlu'] : c <= 77 ? ['🌨️', 'Karlı'] : c >= 95 ? ['⛈️', 'Fırtınalı'] : ['🌦️', 'Sağanak'];
+const havaSec = document.getElementById('havaSec'), havaKutu = document.getElementById('havaKutu');
+async function havaGetir(ad) {
+  [...havaSec.children].forEach(b => b.classList.toggle('aktif', b.textContent === ad));
+  try {
+    const [lat, lon] = bolgeler[ad];
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,relative_humidity_2m,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Europe%2FIstanbul&forecast_days=5`);
+    if (!r.ok) throw new Error();
+    const v = await r.json(); const g = v.daily;
+    const [ik, durum] = kod(v.current.weather_code);
+    const enDusuk = Math.round(Math.min(...g.temperature_2m_min));
+    const uyari = enDusuk <= 2 ? ['don', `❄️ Don riski: önümüzdeki günlerde sıcaklık ${enDusuk} °C'ye düşebilir. Seraları kapatın, örtü ve ısıtma hazırlığını yapın.`]
+      : enDusuk <= 8 ? ['soguk', `🧥 Soğuk uyarısı: gece sıcaklığı ${enDusuk} °C'ye inebilir. Muz 13 °C altında yavaşlar, seraları gece kapalı tutun.`]
+      : ['iyi', '✅ Önümüzdeki günlerde don ya da sert soğuk beklenmiyor.'];
+    const gunAd = d => new Date(d).toLocaleDateString('tr-TR', { weekday: 'short' });
+    havaKutu.innerHTML = `<div class="simdi"><span class="buyuk">${ik}</span><small>${ad} · şimdi</small><div class="derece">${Math.round(v.current.temperature_2m)}°</div><div class="durum">${durum}</div><small>Nem %${v.current.relative_humidity_2m} · Rüzgâr ${Math.round(v.current.wind_speed_10m)} km/sa</small></div>
+      <div class="gunler">${g.time.map((t, i) => `<div class="gun"><b>${i === 0 ? 'Bugün' : gunAd(t)}</b><span>${kod(g.weather_code[i])[0]}</span><strong>${Math.round(g.temperature_2m_max[i])}°</strong> <em>${Math.round(g.temperature_2m_min[i])}°</em></div>`).join('')}</div>
+      <div class="uyari ${uyari[0]}">${uyari[1]}</div>`;
+  } catch { havaKutu.innerHTML = '<p class="bos">Hava durumu şu an alınamadı.</p>'; }
+}
+Object.keys(bolgeler).forEach(ad => { const b = document.createElement('button'); b.textContent = ad; b.onclick = () => havaGetir(ad); havaSec.appendChild(b); });
+havaGetir('Anamur');
 </script>
 </body>
 </html>

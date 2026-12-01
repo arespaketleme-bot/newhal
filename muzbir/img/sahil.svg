@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 460" role="img" aria-label="Akdeniz kıyısında muz ağacı ve seralar">
+  <defs>
+    <radialGradient id="gun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe27a"/><stop offset=".6" stop-color="#f7c948"/><stop offset="1" stop-color="#f29e2e"/></radialGradient>
+    <radialGradient id="hale" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f7c948" stop-opacity=".45"/><stop offset="1" stop-color="#f7c948" stop-opacity="0"/></radialGradient>
+    <linearGradient id="deniz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a8a8a"/><stop offset="1" stop-color="#14525a"/></linearGradient>
+    <linearGradient id="yap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fd16a"/><stop offset="1" stop-color="#3f8a3a"/></linearGradient>
+    <linearGradient id="yap2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6fbf55"/><stop offset="1" stop-color="#2d6e33"/></linearGradient>
+    <linearGradient id="govde" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5d7f3a"/><stop offset=".5" stop-color="#7ea24a"/><stop offset="1" stop-color="#4f6e30"/></linearGradient>
+    <linearGradient id="muz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#e3a51e"/></linearGradient>
+    <clipPath id="kirp"><circle cx="260" cy="230" r="215"/></clipPath>
+  </defs>
+  <circle cx="260" cy="230" r="215" fill="#ffffff0d"/>
+  <g clip-path="url(#kirp)">
+    <circle cx="330" cy="150" r="120" fill="url(#hale)"><animate attributeName="r" values="110;128;110" dur="6s" repeatCount="indefinite"/></circle>
+    <circle cx="330" cy="150" r="52" fill="url(#gun)"/>
+    <!-- dağlar -->
+    <path d="M40 300 L130 215 L190 260 L260 200 L350 270 L420 225 L500 290 L500 320 L40 320 Z" fill="#1f5135" opacity=".85"/>
+    <path d="M40 310 L110 260 L170 290 L240 250 L320 295 L400 265 L500 305 L500 330 L40 330 Z" fill="#17402a"/>
+    <!-- deniz -->
+    <rect x="40" y="318" width="460" height="160" fill="url(#deniz)"/>
+    <g stroke="#bfe9e6" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".55">
+      <path d="M90 345 q10 -6 20 0 t20 0"><animateTransform attributeName="transform" type="translate" values="0 0;14 0;0 0" dur="5s" repeatCount="indefinite"/></path>
+      <path d="M300 360 q10 -6 20 0 t20 0 t20 0"><animateTransform attributeName="transform" type="translate" values="0 0;-16 0;0 0" dur="6s" repeatCount="indefinite"/></path>
+      <path d="M190 385 q10 -6 20 0 t20 0"><animateTransform attributeName="transform" type="translate" values="0 0;12 0;0 0" dur="4.5s" repeatCount="indefinite"/></path>
+    </g>
+    <!-- sahil ve seralar -->
+    <path d="M40 405 C140 385 260 395 500 380 L500 470 L40 470 Z" fill="#e9d9a6"/>
+    <g fill="#ffffff" opacity=".85">
+      <path d="M300 400 q22 -26 44 0 Z"/><path d="M346 398 q22 -26 44 0 Z"/><path d="M392 396 q22 -26 44 0 Z"/>
+    </g>
+    <g stroke="#cfd8d2" stroke-width="1.2" fill="none"><path d="M322 400 v-13 M368 398 v-13 M414 396 v-13"/></g>
+  </g>
+  <!-- muz ağacı -->
+  <g transform="translate(160 0)">
+    <path d="M20 440 C22 360 18 300 26 230 L46 230 C52 300 48 360 52 440 Z" fill="url(#govde)"/>
+    <path d="M24 300 l26 -6 M22 340 l28 -5 M22 380 l29 -4" stroke="#3f5a24" stroke-width="2" opacity=".5"/>
+    <g>
+      <animateTransform attributeName="transform" type="rotate" values="-2 36 230;2 36 230;-2 36 230" dur="7s" repeatCount="indefinite"/>
+      <path d="M36 230 C-10 200 -80 205 -120 240 C-70 230 -20 236 36 238 Z" fill="url(#yap2)"/>
+      <path d="M36 230 C80 190 160 190 200 225 C150 218 90 226 36 240 Z" fill="url(#yap)"/>
+      <path d="M36 228 C10 170 -30 120 -90 100 C-40 150 0 190 30 236 Z" fill="url(#yap)"/>
+      <path d="M38 228 C60 165 110 115 170 100 C120 150 80 190 44 236 Z" fill="url(#yap2)"/>
+      <path d="M36 228 C32 170 40 110 60 70 C62 130 52 180 44 232 Z" fill="url(#yap)"/>
+      <path d="M36 232 C20 200 -30 200 -120 240 M38 232 C90 205 150 210 200 225 M34 230 C0 180 -40 130 -90 100 M40 230 C80 175 120 130 170 100" stroke="#2d6e33" stroke-width="1.5" fill="none" opacity=".6"/>
+    </g>
+    <!-- salkım -->
+    <g transform="translate(44 250)">
+      <path d="M0 0 C6 20 6 40 2 60" stroke="#5d7f3a" stroke-width="5" fill="none"/>
+      <g fill="url(#muz)" stroke="#a87414" stroke-width="1">
+        <path d="M2 10 C-22 6 -34 18 -36 30 C-26 22 -14 20 2 22 Z"/><path d="M4 10 C28 4 40 16 42 28 C32 20 20 18 4 22 Z"/>
+        <path d="M2 24 C-24 22 -36 34 -38 46 C-28 38 -14 36 2 38 Z"/><path d="M4 24 C30 20 42 32 44 44 C34 36 20 34 4 38 Z"/>
+        <path d="M2 38 C-20 38 -30 48 -32 60 C-22 52 -12 50 2 52 Z"/><path d="M4 38 C26 36 36 46 38 58 C28 50 18 48 4 52 Z"/>
+      </g>
+      <path d="M2 60 C-6 68 -4 82 6 86 C12 80 12 68 2 60 Z" fill="#7a2a4a"/>
+    </g>
+  </g>
+  <!-- kuşlar -->
+  <g stroke="#ffffffaa" stroke-width="2" fill="none" stroke-linecap="round">
+    <path d="M90 120 q8 -8 16 0 q8 -8 16 0"><animateTransform attributeName="transform" type="translate" values="0 0;30 -8;0 0" dur="9s" repeatCount="indefinite"/></path>
+    <path d="M130 95 q6 -6 12 0 q6 -6 12 0"><animateTransform attributeName="transform" type="translate" values="0 0;24 -6;0 0" dur="8s" repeatCount="indefinite"/></path>
+  </g>
+</svg>
