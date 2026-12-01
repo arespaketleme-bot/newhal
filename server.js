@@ -1805,6 +1805,32 @@ app.get('/api/ads', async (req, res) => {
   res.json(withEngagement.sort((a, b) => b.created_at.localeCompare(a.created_at)).map(publicAd));
 });
 
+// Son ilanlar: Facebook sayfasındaki yapay zeka asistanı ve benzeri botlar için sade, her an güncel liste
+async function latestAdsForAgents(limit) {
+  const ads = (await getAdsWithFeaturedExpiry()).filter(a => a.active !== false && !a.pending && !a.weather);
+  return ads.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, limit).map(a => ({
+    no: a.no || null, title: a.title || '', text: String(a.body || '').slice(0, 600),
+    date: a.created_at, url: `${SITE_URL}/?ilan=${encodeURIComponent(a.id)}`, image: (a.images || [])[0] || null,
+  }));
+}
+app.get('/api/son-ilanlar', async (req, res) => {
+  const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 30));
+  res.set('Cache-Control', 'public, max-age=300').set('Access-Control-Allow-Origin', '*').json(await latestAdsForAgents(limit));
+});
+app.get('/son-ilanlar', async (req, res) => {
+  const esc = v => String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = d => new Date(d).toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
+  const list = await latestAdsForAgents(50);
+  const items = list.map(a => `<article><h2><a href="${esc(a.url)}">${a.no ? `#${esc(a.no)} ` : ''}${esc(a.title || 'İlan')}</a></h2><p class="d">${esc(fmt(a.date))}</p>${a.text ? `<p>${esc(a.text).replace(/\n/g, '<br>')}</p>` : ''}</article>`).join('\n');
+  res.set('Cache-Control', 'public, max-age=300').type('html').send(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Son ilanlar | NewHal Mersin Hal</title><meta name="description" content="NewHal'de paylaşılan en son 50 ilan: Mersin Hal Kompleksi alım satım ilanları. Liste her ilanla güncellenir.">
+<link rel="canonical" href="${SITE_URL}/son-ilanlar">
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:0 auto;padding:16px;color:#17211a;background:#f4f7f2}article{background:#fff;border:1px solid #e2e8dc;border-radius:12px;padding:12px 14px;margin:10px 0}h1{font-size:22px}h2{font-size:17px;margin:0 0 4px}a{color:#15803d}.d{color:#5d6b60;font-size:13px;margin:0 0 6px}p{margin:4px 0;line-height:1.45}</style></head>
+<body><h1>NewHal son ilanlar</h1><p>Mersin Hal Kompleksi'nde paylaşılan en son ${list.length} ilan. Güncellenme: ${esc(fmt(new Date()))}. İlan vermek ve tüm ilanlar için: <a href="${SITE_URL}">newhal.com</a></p>
+${items || '<p>Şu an ilan yok.</p>'}
+</body></html>`);
+});
+
 app.post('/api/ads/:id/likes', requireAuth, async (req, res) => {
   const ad = await activeAdForEngagement(req.params.id);
   if (!ad) return res.status(404).json({ error: 'İlan bulunamadı' });
