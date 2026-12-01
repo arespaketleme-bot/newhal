@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Muzbir Yönetim</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--koyu:#0e2a1c;--sari:#f7c948;--krem:#faf7ef;--yazi:#16221a;--soluk:#66736b;--cizgi:#e8e3d4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--krem);color:var(--yazi)}
+header{background:var(--koyu);color:#fff;padding:18px clamp(16px,4vw,40px);display:flex;align-items:center;gap:12px;justify-content:space-between}
+.marka{display:flex;align-items:center;gap:10px;font-family:Fraunces,serif;font-size:1.3rem}.marka img{width:34px}.marka b{color:var(--sari)}
+header button{background:none;border:1px solid #ffffff44;color:#fff;border-radius:10px;padding:8px 14px;font:inherit;cursor:pointer}
+main{max-width:1000px;margin:0 auto;padding:28px clamp(16px,4vw,40px)}
+.giris{max-width:360px;margin:12vh auto;background:#fff;border:1px solid var(--cizgi);border-radius:20px;padding:30px;text-align:center}
+.giris img{width:64px}.giris h1{font-family:Fraunces,serif;margin:10px 0 18px}
+input{width:100%;padding:13px 14px;border:1px solid var(--cizgi);border-radius:12px;font:inherit;font-size:1rem}
+.dugme{width:100%;margin-top:12px;border:0;background:var(--koyu);color:#fff;font:inherit;font-weight:600;padding:14px;border-radius:12px;cursor:pointer}
+.hata{color:#b3261e;font-size:.9rem;min-height:1.2em;margin:10px 0 0}
+.kutular{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+.kutu{background:#fff;border:1px solid var(--cizgi);border-radius:16px;padding:18px}.kutu strong{display:block;font-family:Fraunces,serif;font-size:2rem}.kutu span{color:var(--soluk);font-size:.9rem}
+.sekmeler{display:flex;gap:8px;margin-bottom:16px}
+.sekmeler button{font:inherit;padding:9px 18px;border-radius:99px;border:1px solid var(--cizgi);background:#fff;cursor:pointer}
+.sekmeler button.aktif{background:var(--koyu);color:#fff;border-color:var(--koyu)}
+.kart{background:#fff;border:1px solid var(--cizgi);border-radius:16px;padding:18px;margin-bottom:12px}
+.kart.yeni{border-left:4px solid var(--sari)}
+.ust{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.88rem;color:var(--soluk)}
+.ust b{color:var(--yazi);font-size:1rem}
+.metin{margin:10px 0 12px;white-space:pre-wrap;line-height:1.55}
+.islemler{display:flex;gap:8px;flex-wrap:wrap}
+.islemler a,.islemler button{font:inherit;font-size:.85rem;padding:7px 12px;border-radius:10px;border:1px solid var(--cizgi);background:#fff;cursor:pointer;color:var(--yazi);text-decoration:none}
+.islemler .wa{background:#25d366;border-color:#25d366;color:#fff}
+.islemler .sil{color:#b3261e}
+.bos{text-align:center;color:var(--soluk);padding:40px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;border:1px solid var(--cizgi)}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--cizgi);font-size:.92rem}th{background:#fdf3cf;font-weight:600}
+td a{color:#1f7a3f;font-weight:600;text-decoration:none}
+@media(max-width:640px){.kutular{grid-template-columns:1fr 1fr}th:nth-child(3),td:nth-child(3){display:none}}
+</style>
+</head>
+<body>
+<div id="girisEkrani" class="giris">
+  <img src="logo.svg" alt="">
+  <h1>Muzbir yönetim</h1>
+  <form id="girisForm"><input type="password" id="sifre" placeholder="Yönetici şifresi" autocomplete="current-password"><button class="dugme">Giriş</button><p class="hata" id="hata"></p></form>
+</div>
+<div id="panel" hidden>
+  <header><div class="marka"><img src="logo.svg" alt="">muz<b>bir</b> yönetim</div><button id="cikis">Çıkış</button></header>
+  <main>
+    <div class="kutular">
+      <div class="kutu"><strong id="sUye">0</strong><span>üye</span></div>
+      <div class="kutu"><strong id="sFikir">0</strong><span>fikir</span></div>
+      <div class="kutu"><strong id="sYeni">0</strong><span>okunmamış fikir</span></div>
+    </div>
+    <div class="sekmeler"><button class="aktif" data-sekme="fikirler">Fikirler</button><button data-sekme="uyeler">Üyeler</button></div>
+    <div id="fikirler"></div>
+    <div id="uyeler" hidden></div>
+  </main>
+</div>
+<script>
+let sifre = sessionStorage.getItem('muzbirYonetim') || '', veri = null;
+const kac = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const tarih = t => new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const wa = t => 'https://wa.me/' + String(t).replace(/\D/g, '');
+async function yukle() {
+  const r = await fetch('api/yonetim', { headers: { 'x-yonetici-sifre': sifre } });
+  const v = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(v.hata || 'Giriş yapılamadı.');
+  veri = v; ciz();
+  document.getElementById('girisEkrani').hidden = true; document.getElementById('panel').hidden = false;
+}
+function ciz() {
+  const { uyeler, fikirler } = veri;
+  document.getElementById('sUye').textContent = uyeler.length;
+  document.getElementById('sFikir').textContent = fikirler.length;
+  document.getElementById('sYeni').textContent = fikirler.filter(f => !f.okundu).length;
+  document.getElementById('fikirler').innerHTML = fikirler.map(f => `
+    <div class="kart ${f.okundu ? '' : 'yeni'}">
+      <div class="ust"><b>${kac(f.ad)}</b><span>${tarih(f.tarih)}</span></div>
+      <div class="metin">${kac(f.metin)}</div>
+      <div class="islemler">
+        <a class="wa" href="${wa(f.telefon)}" target="_blank" rel="noopener">WhatsApp'tan yaz</a>
+        <a href="tel:${kac(f.telefon)}">Ara</a>
+        <button data-id="${f.id}" data-islem="${f.okundu ? 'okunmadi' : 'okundu'}">${f.okundu ? 'Okunmadı yap' : 'Okundu'}</button>
+        <button class="sil" data-id="${f.id}" data-islem="sil">Sil</button>
+      </div>
+    </div>`).join('') || '<p class="bos">Henüz fikir gelmedi.</p>';
+  document.getElementById('uyeler').innerHTML = uyeler.length ? `<table><tr><th>Ad soyad</th><th>Telefon</th><th>Üyelik tarihi</th></tr>${uyeler.map(u => `<tr><td>${kac(u.ad)} ${kac(u.soyad)}</td><td><a href="${wa(u.telefon)}" target="_blank" rel="noopener">${kac(u.telefon)}</a></td><td>${tarih(u.tarih)}</td></tr>`).join('')}</table>` : '<p class="bos">Henüz üye yok.</p>';
+}
+document.getElementById('girisForm').addEventListener('submit', async e => {
+  e.preventDefault(); sifre = document.getElementById('sifre').value;
+  try { await yukle(); sessionStorage.setItem('muzbirYonetim', sifre); } catch (err) { document.getElementById('hata').textContent = err.message; }
+});
+document.getElementById('cikis').onclick = () => { sessionStorage.removeItem('muzbirYonetim'); location.reload(); };
+document.querySelector('.sekmeler').addEventListener('click', e => {
+  const b = e.target.closest('[data-sekme]'); if (!b) return;
+  document.querySelectorAll('[data-sekme]').forEach(x => x.classList.toggle('aktif', x === b));
+  document.getElementById('fikirler').hidden = b.dataset.sekme !== 'fikirler';
+  document.getElementById('uyeler').hidden = b.dataset.sekme !== 'uyeler';
+});
+document.getElementById('fikirler').addEventListener('click', async e => {
+  const b = e.target.closest('[data-islem]'); if (!b) return;
+  if (b.dataset.islem === 'sil' && !confirm('Bu fikir silinsin mi?')) return;
+  await fetch('api/yonetim/fikir', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-yonetici-sifre': sifre }, body: JSON.stringify({ id: b.dataset.id, islem: b.dataset.islem }) });
+  yukle();
+});
+if (sifre) yukle().catch(() => sessionStorage.removeItem('muzbirYonetim'));
+</script>
+</body>
+</html>

@@ -149,6 +149,46 @@ module.exports = function muzbir(app, { db, getIp }) {
     }
   });
 
+  // ---- Yönetim: üyeler ve fikirler (şifreyle) ----
+  const yoneticiSifresi = () => process.env.MUZBIR_ADMIN_SIFRE || process.env.ADMIN_PASSWORD || '';
+  function yoneticiMi(req) {
+    const beklenen = yoneticiSifresi();
+    const gelen = String(req.headers['x-yonetici-sifre'] || '');
+    if (!beklenen || !gelen) return false;
+    const a = crypto.createHash('sha256').update(gelen).digest();
+    const b = crypto.createHash('sha256').update(beklenen).digest();
+    return crypto.timingSafeEqual(a, b);
+  }
+  app.get('/muzbir/api/yonetim', async (req, res) => {
+    if (sinirAsildi('yonetim:' + getIp(req)) && !yoneticiMi(req)) return res.status(429).json({ hata: 'Çok fazla deneme. Biraz sonra tekrar deneyin.' });
+    if (!yoneticiMi(req)) return res.status(401).json({ hata: 'Şifre yanlış.' });
+    try {
+      const uyeListe = (await yukle()).map((u) => ({ id: u.id, ad: u.ad, soyad: u.soyad, telefon: u.telefon, tarih: u.tarih }));
+      const f = await db.getPrivateJson(FIKIR_DOSYA);
+      const fikirler = (Array.isArray(f) ? f : []).map(({ id, ad, telefon, metin, tarih, okundu }) => ({ id, ad, telefon, metin, tarih, okundu: !!okundu }));
+      res.json({ uyeler: uyeListe.reverse(), fikirler: fikirler.reverse() });
+    } catch (e) {
+      console.error('Muzbir yönetim hatası:', e.message);
+      res.status(500).json({ hata: 'Bilgiler okunamadı.' });
+    }
+  });
+  app.post('/muzbir/api/yonetim/fikir', express.json({ limit: '2kb' }), async (req, res) => {
+    if (!yoneticiMi(req)) return res.status(401).json({ hata: 'Şifre yanlış.' });
+    const { id, islem } = req.body || {};
+    try {
+      await (fikirKuyruk = fikirKuyruk.then(async () => {
+        const v = await db.getPrivateJson(FIKIR_DOSYA);
+        let liste = Array.isArray(v) ? v : [];
+        if (islem === 'sil') liste = liste.filter((x) => x.id !== id);
+        else { const x = liste.find((y) => y.id === id); if (x) x.okundu = islem === 'okundu'; }
+        await db.savePrivateJson(FIKIR_DOSYA, liste);
+      }));
+      res.json({ tamam: true });
+    } catch (e) {
+      res.status(500).json({ hata: 'İşlem yapılamadı.' });
+    }
+  });
+
   app.get('/muzbir', (req, res, next) => (req.originalUrl.split('?')[0] === '/muzbir' ? res.redirect(301, '/muzbir/') : next()));
   app.use('/muzbir', express.static(path.join(__dirname, 'muzbir')));
 };
