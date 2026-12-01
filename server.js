@@ -2019,10 +2019,61 @@ app.put('/api/ad-alerts', requireAuth, async (req, res) => {
 
 // Yayına giren ilanı takip kelimeleriyle karşılaştır, uyan üyelere bildirim gönder (bir ilan için bir kez)
 const adAlertSent = new Set();
+// Anında Bildirim: yayına giren ilanı WhatsApp grubuna/kişilere, WhatsApp kanalına ve Telegram'a kendiliğinden gönderir.
+// Ayarlar: ANINDA_API_KEY, ANINDA_WA_TO (virgüllü numara ya da grup kimliği), ANINDA_WA_CHANNEL (kanal bağlantısı), ANINDA_TG_TO (@kanal)
+const ANINDA_API = 'https://api.anindabildirim.com';
+async function anindaPost(path, body) {
+  const res = await fetch(ANINDA_API + path, {
+    method: 'POST', headers: { Authorization: `Bearer ${process.env.ANINDA_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body), signal: AbortSignal.timeout(20000),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || json.success === false) throw new Error(json.message || json.error || `HTTP ${res.status}`);
+  return json;
+}
+function adWhatsAppText(ad) {
+  const body = String(ad.body || '').trim();
+  return [`📢 *${String(ad.title || 'Yeni ilan').trim()}*`, body.length > 700 ? body.slice(0, 700) + '…' : body,
+    `👉 ${SITE_URL}/?ilan=${encodeURIComponent(ad.id)}`, 'NewHal · Mersin Hal Kompleksi'].filter(Boolean).join('\n\n');
+}
+async function shareAdToWhatsApp(ad) {
+  if (!process.env.ANINDA_API_KEY || ad.whatsapp_sent_at || ad.weather) return;
+  const to = String(process.env.ANINDA_WA_TO || '').split(',').map(x => x.trim()).filter(Boolean);
+  const channel = String(process.env.ANINDA_WA_CHANNEL || '').trim();
+  const tg = String(process.env.ANINDA_TG_TO || '').trim();
+  if (!to.length && !channel && !tg) return;
+  const text = adWhatsAppText(ad), image = (ad.images || [])[0];
+  let ok = false;
+  for (const t of to) {
+    try {
+      await (image ? anindaPost('/api/send-media', { to: t, mediaUrl: image, mediaType: 'image', caption: text })
+                   : anindaPost('/api/send-direct', { to: t, message: text }));
+      ok = true;
+    } catch (err) { console.error('WhatsApp ilan gönderimi başarısız:', t, err.message); }
+  }
+  if (channel || tg) {
+    try {
+      await anindaPost('/api/channels/posts', {
+        title: String(ad.title || 'Yeni ilan').slice(0, 120), content: text, ...(image ? { mediaUrl: image } : {}),
+        targetPlatforms: channel && tg ? 'both' : channel ? 'whatsapp' : 'telegram',
+        ...(channel ? { whatsappChannel: channel } : {}), ...(tg ? { telegramChannelId: tg } : {}),
+      });
+      ok = true;
+    } catch (err) { console.error('Kanal ilan paylaşımı başarısız:', err.message); }
+  }
+  if (!ok) return;
+  try {
+    const ads = await db.getAds();
+    const row = ads.find(a => a.id === ad.id);
+    if (row && !row.whatsapp_sent_at) { row.whatsapp_sent_at = new Date().toISOString(); await countWaSent(ads); await db.saveAds(ads); }
+  } catch (err) { console.error('WhatsApp gönderim işareti kaydedilemedi:', err.message); }
+}
+
 async function notifyAdAlerts(ad) {
   try {
     if (!ad || ad.active === false || ad.pending || adAlertSent.has(ad.id)) return;
     adAlertSent.add(ad.id);
+    void shareAdToWhatsApp(ad);
     const store = await getAdAlerts();
     const text = trLower(`${ad.title || ''} ${ad.body || ''}`);
     if (!text.trim()) return;
