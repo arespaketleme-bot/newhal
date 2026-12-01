@@ -61,14 +61,27 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
 .anamur-sayilar strong{display:block;font-family:Fraunces,serif;font-size:1.7rem;color:var(--koyu);line-height:1.15}
 .not{max-width:1120px;margin:0 auto;padding:0 clamp(20px,5vw,56px) 20px;color:var(--soluk);font-size:.82rem}
 @media(max-width:800px){.bolum-anamur{grid-template-columns:1fr}}
-@media(max-width:640px){.ust nav{display:none}.sayilar{gap:28px}}
+.ust nav a.uye-dugme{background:var(--sari);color:var(--koyu);font-weight:600;padding:9px 18px;border-radius:12px}
+.perde{position:fixed;inset:0;background:#0e2a1ccc;backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.perde.acik{display:flex}
+.pencere{background:#fff;border-radius:24px;padding:34px;width:100%;max-width:420px;position:relative;box-shadow:0 30px 80px #0006}
+.pencere h2{font-size:1.8rem}.pencere>p{color:var(--soluk);margin:6px 0 22px}
+.kapat{position:absolute;top:14px;right:16px;border:0;background:none;font-size:1.6rem;cursor:pointer;color:var(--soluk)}
+.alan{display:block;margin-bottom:14px;font-size:.85rem;font-weight:600;color:var(--yazi)}
+.alan input{display:block;width:100%;margin-top:6px;padding:13px 14px;border:1px solid var(--cizgi);border-radius:12px;font:inherit;font-size:1rem;background:#fdfcf8}
+.alan input:focus{outline:2px solid var(--sari);border-color:var(--sari)}
+.ikili{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gonder{width:100%;margin-top:6px;border:0;background:var(--koyu);color:#fff;font:inherit;font-weight:600;padding:15px;border-radius:14px;cursor:pointer}
+.gonder:disabled{opacity:.6}
+.mesaj{margin:12px 0 0;font-size:.9rem;min-height:1.2em}.mesaj.hata{color:#b3261e}.mesaj.ok{color:#1f7a3f}
+@media(max-width:640px){.ust nav a:not(.uye-dugme){display:none}.sayilar{gap:28px}}
 </style>
 </head>
 <body>
 <header class="hero">
   <div class="ust">
     <a class="marka" href="./"><img src="logo.svg" alt="">muz<b>bir</b></a>
-    <nav><a href="#birlikler">Birlikler</a><a href="#katil">Birliğini ekle</a></nav>
+    <nav><a href="#birlikler">Birlikler</a><a href="#katil">Birliğini ekle</a><a href="#" class="uye-dugme" data-uye>Üye ol</a></nav>
   </div>
   <div class="hero-ic">
     <span class="etiket"><i></i>Akdeniz kıyısından tek çatı</span>
@@ -101,11 +114,26 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
   </section>
   <section class="cagri" id="katil">
     <div><h2>Birliğiniz listede yok mu?</h2><p>Bize yazın, birliğinizi ücretsiz ekleyelim.</p></div>
-    <a class="dugme" href="#katil">Birliğimi ekle</a>
+    <a class="dugme" href="#" data-uye>Hemen üye ol</a>
   </section>
 </main>
 <p class="not">Muzbir bağımsız bir rehberdir. Listelenen birliklerin resmi sitesi değildir ve onlar adına konuşmaz.</p>
 <footer><span>© Muzbir</span><span>Türkiye'nin muz birlikleri</span></footer>
+<div class="perde" id="perde">
+  <form class="pencere" id="uyeForm" novalidate>
+    <button type="button" class="kapat" id="kapat" aria-label="Kapat">×</button>
+    <h2>Üye ol</h2>
+    <p>Muz üreticileri ağına katılın.</p>
+    <div class="ikili">
+      <label class="alan">Ad<input name="ad" autocomplete="given-name" required></label>
+      <label class="alan">Soyad<input name="soyad" autocomplete="family-name" required></label>
+    </div>
+    <label class="alan">Telefon<input name="telefon" type="tel" inputmode="tel" placeholder="05XX XXX XX XX" autocomplete="tel" required></label>
+    <label class="alan">Şifre<input name="sifre" type="password" minlength="6" placeholder="En az 6 karakter" autocomplete="new-password" required></label>
+    <button class="gonder" type="submit">Üye ol</button>
+    <p class="mesaj" id="mesaj"></p>
+  </form>
+</div>
 <script>
 const birlikler = [
   { ad: 'Anamur Muz Üreticileri Birliği', il: 'Mersin', ilce: 'Anamur', not: 'Türkiye\'nin en büyük muz bölgesinin üretici birliği. Anamur muzunun coğrafi işaretini tescil ettirdi.' },
@@ -130,6 +158,27 @@ function ciz() {
 document.getElementById('ara').addEventListener('input', e => { q = e.target.value; ciz(); });
 document.getElementById('sayi').textContent = birlikler.length;
 ciz();
+
+const perde = document.getElementById('perde'), form = document.getElementById('uyeForm'), mesaj = document.getElementById('mesaj');
+document.querySelectorAll('[data-uye]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); perde.classList.add('acik'); form.ad.focus(); }));
+document.getElementById('kapat').onclick = () => perde.classList.remove('acik');
+perde.addEventListener('click', e => { if (e.target === perde) perde.classList.remove('acik'); });
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = form.querySelector('.gonder');
+  mesaj.className = 'mesaj'; mesaj.textContent = '';
+  btn.disabled = true;
+  try {
+    const r = await fetch('api/uye-ol', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ad: form.ad.value, soyad: form.soyad.value, telefon: form.telefon.value, sifre: form.sifre.value }) });
+    const v = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(v.hata || 'Kayıt yapılamadı.');
+    form.reset();
+    mesaj.className = 'mesaj ok'; mesaj.textContent = `Hoş geldiniz ${v.ad}! Üyeliğiniz oluşturuldu.`;
+  } catch (err) {
+    mesaj.className = 'mesaj hata'; mesaj.textContent = err.message;
+  } finally { btn.disabled = false; }
+});
 </script>
 </body>
 </html>

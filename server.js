@@ -4182,8 +4182,7 @@ require('./projevitrini')(app, {
 });
 
 // ── Muz birlikleri sayfası (/muzbir, muzbir.com buraya yönlenir) ──
-app.get('/muzbir', (req, res, next) => (req.originalUrl.split('?')[0] === '/muzbir' ? res.redirect(301, '/muzbir/') : next()));
-app.use('/muzbir', express.static(path.join(__dirname, 'muzbir')));
+require('./muzbir')(app, { db, getIp });
 
 // ── Kripto ödeme sayfası (/payments) ──
 require('./payments')(app, { db, requireAdmin, siteUrl: SITE_URL });
