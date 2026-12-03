@@ -7,7 +7,7 @@ self.addEventListener('push', (event) => {
   try { veri = event.data ? event.data.json() : {}; } catch {}
   event.waitUntil(self.registration.showNotification(veri.title || 'Proje Vitrini', {
     body: veri.body || 'Vitrine yeni bir proje eklendi.',
-    icon: '/icons/icon-192.png',
+    icon: veri.icon || '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
     tag: veri.tag || 'proje-vitrini',
     data: { url: veri.url || self.registration.scope },

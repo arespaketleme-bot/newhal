@@ -29,7 +29,12 @@
   .hata { color: var(--kirmizi); font-size: 14px; margin-top: 10px; min-height: 1em; }
   .liste { display: grid; gap: 10px; }
   .oge { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 16px; padding: 16px; display: grid; grid-template-columns: 34px 1fr auto; gap: 14px; align-items: start; }
-  .oge .top { width: 34px; height: 34px; border-radius: 50%; }
+  .oge .top { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; }
+  .oge .top img, .logo-kutu .on img { width: 70%; height: 70%; object-fit: contain; border-radius: 22%; display: block; }
+  .logo-kutu { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--soluk); }
+  .logo-kutu .on { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 18px; color: rgba(0,0,0,.4); }
+  .logo-kutu button { background: rgba(255,255,255,.06); color: var(--yazi); padding: 8px 12px; font-size: 13px; }
+  .logo-kutu [hidden] { display: none; }
   .oge h3 { font-size: 17px; letter-spacing: -.01em; }
   .oge p { color: #c5c8d6; font-size: 14px; margin-top: 4px; line-height: 1.5; word-break: break-word; }
   .oge .ek { color: var(--soluk); font-size: 12px; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px 14px; }
@@ -89,6 +94,34 @@
 
   const kacir = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const guvenliRenk = (r) => (/^#[0-9a-f]{6}$/i.test(r) ? r : "#888888");
+  const logoHtml = (p) => (p.logo ? `<img src="${kacir(p.logo)}" alt="">` : "");
+  // Seçilen resmi en fazla 256 piksele küçültür (vitrin sayfasıyla aynı)
+  function logoKucult(dosya) {
+    return new Promise((coz, reddet) => {
+      if (!/^image\//.test(dosya.type)) return reddet(new Error("Lütfen bir resim seç."));
+      if (dosya.size > 15 * 1024 * 1024) return reddet(new Error("Resim çok büyük. 15 MB altında bir resim seç."));
+      const adres = URL.createObjectURL(dosya);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(adres);
+        const gen = img.naturalWidth || 256, yuk = img.naturalHeight || 256;
+        for (const en of [256, 192, 128]) {
+          const oran = Math.min(1, en / Math.max(gen, yuk));
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(gen * oran)); c.height = Math.max(1, Math.round(yuk * oran));
+          const ctx = c.getContext("2d");
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          for (const d of [c.toDataURL("image/webp", 0.9), c.toDataURL("image/png")]) {
+            if (/^data:image\/(webp|png);base64,/.test(d) && d.length < 190000) return coz(d);
+          }
+        }
+        reddet(new Error("Bu resim kullanılamadı. Daha sade bir resim dene."));
+      };
+      img.onerror = () => { URL.revokeObjectURL(adres); reddet(new Error("Bu resim açılamadı. PNG ya da JPG dene.")); };
+      img.src = adres;
+    });
+  }
   const tarih = (t) => new Date(t).toLocaleString("tr-TR", { dateStyle: "medium", timeStyle: "short" });
 
   async function istek(yol, yontem = "GET", govde) {
@@ -148,7 +181,7 @@
       <div class="liste" id="bekleyen">
         ${bekleyenler.length ? bekleyenler.slice().reverse().map((b) => `
           <div class="oge" data-id="${kacir(b.id)}">
-            <div class="top" style="background:${guvenliRenk(b.renk)}"></div>
+            <div class="top" style="background:${guvenliRenk(b.renk)}">${logoHtml(b)}</div>
             <div>
               <h3>${kacir(b.ad)}</h3>
               <p>${kacir(b.aciklama)}</p>
@@ -169,7 +202,7 @@
       <div class="liste" id="yayinda">
         ${yayindakiler.map((p) => `
           <div class="oge kucuk-oge" data-id="${kacir(p.id)}">
-            <div class="top" style="background:${guvenliRenk(p.renk)}"></div>
+            <div class="top" style="background:${guvenliRenk(p.renk)}">${logoHtml(p)}</div>
             <h3>${kacir(p.ad)}</h3>
             <span class="sayi">${p.goruntulenme.toLocaleString("tr-TR")} görüntülenme</span>
             <button class="kaldir duzenle-tus" data-duzenle>Düzenle</button>
@@ -197,6 +230,12 @@
           <label>Link<input name="link" maxlength="300" placeholder="ornek.com (boş bırakılabilir)" value="${p.link && p.link !== "#" ? kacir(p.link) : ""}"></label>
           <label>Etiketler<input name="etiketler" maxlength="90" placeholder="Web, Oyun" value="${kacir((p.etiketler || []).join(", "))}"></label>
           <label class="renk-satir">Top rengi<input type="color" name="renk" value="${guvenliRenk(p.renk)}"></label>
+          <div class="logo-kutu">
+            <div class="on" data-on style="background:${guvenliRenk(p.renk)}">${logoHtml(p) || "🖼"}</div>
+            <button type="button" data-logo-sec>${p.logo ? "Logoyu değiştir" : "Logo ekle"}</button>
+            <button type="button" data-logo-kaldir ${p.logo ? "" : "hidden"}>Logoyu kaldır</button>
+            <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden data-logo-dosya>
+          </div>
           <div class="hata" data-hata></div>
           <div class="tuslar">
             <button type="button" class="reddet" data-vazgec>Vazgeç</button>
@@ -205,6 +244,28 @@
         oge.appendChild(form);
         form.ad.focus();
         form.querySelector("[data-vazgec]").onclick = () => form.remove();
+        // logo: undefined = dokunma, "" = kaldır, resim = yenisini koy
+        let yeniLogo;
+        const on = form.querySelector("[data-on]");
+        const dosya = form.querySelector("[data-logo-dosya]");
+        const secTus = form.querySelector("[data-logo-sec]");
+        const kaldirTus = form.querySelector("[data-logo-kaldir]");
+        const hataYeri = form.querySelector("[data-hata]");
+        form.renk.oninput = () => (on.style.background = form.renk.value);
+        secTus.onclick = () => dosya.click();
+        kaldirTus.onclick = () => {
+          yeniLogo = ""; dosya.value = ""; on.textContent = "🖼";
+          kaldirTus.hidden = true; secTus.textContent = "Logo ekle";
+        };
+        dosya.onchange = async () => {
+          if (!dosya.files[0]) return;
+          hataYeri.textContent = "";
+          try {
+            yeniLogo = await logoKucult(dosya.files[0]);
+            on.innerHTML = `<img src="${yeniLogo}" alt="">`;
+            kaldirTus.hidden = false; secTus.textContent = "Logoyu değiştir";
+          } catch (h) { hataYeri.textContent = h.message; }
+        };
         form.onsubmit = async (e) => {
           e.preventDefault();
           const kaydetTus = form.querySelector("button[type=submit]");
@@ -212,7 +273,7 @@
           try {
             await istek(`api/admin/proje/${encodeURIComponent(p.id)}/duzenle`, "POST", {
               ad: form.ad.value, aciklama: form.aciklama.value, link: form.link.value,
-              etiketler: form.etiketler.value, renk: form.renk.value,
+              etiketler: form.etiketler.value, renk: form.renk.value, logo: yeniLogo,
             });
             yukle();
           } catch (hata) {

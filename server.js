@@ -70,7 +70,7 @@ app.use((req, res, next) => {
 });
 // Fotoğraf yükleme kendi (daha büyük) sınırıyla ayrıca okunur
 const jsonSmall = express.json();
-app.use((req, res, next) => (req.path === '/api/uploads' || req.path === '/api/collector/posts' ? next() : jsonSmall(req, res, next)));
+app.use((req, res, next) => (req.path === '/api/uploads' || req.path === '/api/collector/posts' || req.path.startsWith('/projevitrini/api/') ? next() : jsonSmall(req, res, next)));
 // "/?ilan=<kimlik>" bağlantısı paylaşılınca Facebook/WhatsApp önizlemesi ilanın kendi resmi ve başlığıyla çıksın
 const INDEX_HTML = path.join(__dirname, 'public', 'index.html');
 const escAttr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

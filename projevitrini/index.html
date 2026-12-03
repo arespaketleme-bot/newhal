@@ -84,6 +84,11 @@
   .top .ic { padding: 12%; pointer-events: none; }
   .top .ad { font-weight: 700; letter-spacing: -.02em; line-height: 1.05; }
   .top .sayi { opacity: .72; font-weight: 500; margin-top: .3em; }
+  .top .logo, .satir .nokta2 img, .kart-logo, .logo-onizleme img {
+    display: block; object-fit: contain; border-radius: 22%; pointer-events: none;
+    -webkit-user-drag: none; user-select: none;
+  }
+  .top .logo { margin: 0 auto .3em; filter: drop-shadow(0 4px 10px rgba(0,0,0,.25)); }
   .top.parla { animation: parla .9s ease-out; }
   @keyframes parla {
     0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--renk) 80%, transparent); }
@@ -123,6 +128,8 @@
     font-size: 20px; cursor: pointer; line-height: 1;
   }
   .kart .kapat:hover { background: rgba(255,255,255,.1); }
+  .kart-logo { width: 64px; height: 64px; margin-bottom: 16px; position: relative; }
+  .kart-logo[hidden], .kart .nokta[hidden] { display: none; }
   .kart .nokta { width: 14px; height: 14px; border-radius: 50%; background: var(--renk); margin-bottom: 16px; position: relative; }
   .kart h2 { font-size: 28px; letter-spacing: -.03em; position: relative; padding-right: 40px; }
   .kart .aciklama { color: #c5c8d6; margin-top: 10px; line-height: 1.55; position: relative; }
@@ -216,7 +223,9 @@
       radial-gradient(circle at 32% 28%, rgba(255,255,255,.55), rgba(255,255,255,0) 42%),
       radial-gradient(circle, var(--renk), color-mix(in srgb, var(--renk) 55%, #000));
     box-shadow: 0 8px 24px -8px var(--renk);
+    display: grid; place-items: center;
   }
+  .satir .nokta2 img { width: 66%; height: 66%; }
   .satir h3 { font-size: 17px; letter-spacing: -.01em; }
   .satir .acik { color: #a9adbd; font-size: 14px; margin-top: 3px; line-height: 1.45;
     display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
@@ -255,6 +264,22 @@
     border: 2px solid transparent; outline: 2px solid transparent; outline-offset: 2px;
   }
   .renkler button[aria-pressed="true"] { outline-color: var(--yazi); }
+  .logo-alan { display: flex; align-items: center; gap: 14px; }
+  .logo-onizleme {
+    width: 64px; height: 64px; flex: none; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.55), rgba(255,255,255,0) 42%),
+      radial-gradient(circle, var(--renk), color-mix(in srgb, var(--renk) 55%, #000));
+    color: rgba(0,0,0,.45); font-size: 22px;
+  }
+  .logo-onizleme img { width: 68%; height: 68%; }
+  .logo-alan .yazi { font-size: 13px; color: var(--soluk); display: grid; gap: 8px; justify-items: start; }
+  .logo-tuslar { display: flex; gap: 8px; flex-wrap: wrap; }
+  .logo-tuslar button {
+    font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; border-radius: 999px; padding: 8px 14px;
+    border: 1px solid var(--cizgi); background: rgba(255,255,255,.06); color: var(--yazi);
+  }
+  .logo-tuslar button:hover { background: rgba(255,255,255,.12); }
+  .logo-tuslar [hidden] { display: none; }
   .tuzak { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
   .gonder {
     font: inherit; font-weight: 700; font-size: 15px; cursor: pointer;
@@ -316,7 +341,8 @@
 <div id="perde" role="dialog" aria-modal="true" aria-labelledby="kartBaslik">
   <div class="kart" id="kart">
     <button class="kapat" id="kapat" aria-label="Kapat">×</button>
-    <div class="nokta"></div>
+    <img class="kart-logo" id="kartLogo" alt="" hidden>
+    <div class="nokta" id="kartNokta"></div>
     <h2 id="kartBaslik"></h2>
     <p class="aciklama" id="kartAciklama"></p>
     <div class="etiketler" id="kartEtiket"></div>
@@ -350,6 +376,18 @@
         <label>Link (isteğe bağlı)
           <input name="link" maxlength="300" inputmode="url" placeholder="ornek.com">
         </label>
+        <div class="logo-alan">
+          <div class="logo-onizleme" id="logoOnizleme" aria-hidden="true">🖼</div>
+          <div class="yazi">
+            Logo (isteğe bağlı)
+            <div class="logo-tuslar">
+              <button type="button" id="logoSec">Resim seç</button>
+              <button type="button" id="logoKaldir" hidden>Kaldır</button>
+            </div>
+            <small>Kare bir resim en iyi görünür. Topun içinde çıkar.</small>
+            <input type="file" id="logoDosya" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden>
+          </div>
+        </div>
         <label>Etiketler (isteğe bağlı)
           <input name="etiketler" maxlength="90" placeholder="Web, Oyun, Yapay Zeka">
           <small>Virgülle ayır, en fazla 4 tane.</small>
@@ -402,22 +440,42 @@
     const r = t.r;
     const ad = t.el.querySelector(".ad");
     const sayi = t.el.querySelector(".sayi");
+    const logo = t.el.querySelector(".logo");
     const yaziBoy = Math.max(11, Math.min(30, r * 0.22));
     ad.style.fontSize = yaziBoy + "px";
     sayi.style.fontSize = Math.max(10, yaziBoy * 0.62) + "px";
-    sayi.style.display = r < 44 ? "none" : "";
+    sayi.style.display = r < 44 || (logo && r < 70) ? "none" : "";
+    if (logo) {
+      // küçük topta yalnız logo, büyük topta logo + ad
+      const kucuk = r < 52;
+      logo.style.width = logo.style.height = (kucuk ? r * 1.15 : r * 0.72) + "px";
+      logo.style.marginBottom = kucuk ? "0" : "";
+      ad.style.display = kucuk ? "none" : "";
+    }
     t.el.style.width = t.el.style.height = r * 2 + "px";
+  }
+
+  function topIcerikYaz(t) {
+    const v = t.veri;
+    t.el.style.setProperty("--renk", v.renk || "#888");
+    t.el.setAttribute("aria-label", v.ad);
+    t.el.innerHTML = '<div class="ic"><div class="ad"></div><div class="sayi"></div></div>';
+    t.el.querySelector(".ad").textContent = v.ad;
+    if (v.logo) {
+      const img = document.createElement("img");
+      img.className = "logo"; img.alt = ""; img.draggable = false; img.decoding = "async";
+      img.src = v.logo;
+      img.onerror = () => { img.remove(); t.el.querySelector(".ad").style.display = ""; };
+      t.el.querySelector(".ic").prepend(img);
+    }
+    sayiYaz(t);
   }
 
   function topOlustur(veri, i, adet) {
     const el = document.createElement("div");
     el.className = "top";
-    el.style.setProperty("--renk", veri.renk || "#888");
     el.setAttribute("role", "button");
     el.setAttribute("tabindex", "0");
-    el.setAttribute("aria-label", veri.ad);
-    el.innerHTML = '<div class="ic"><div class="ad"></div><div class="sayi"></div></div>';
-    el.querySelector(".ad").textContent = veri.ad;
     alan.appendChild(el);
     const aci = (i / adet) * Math.PI * 2;
     const t = {
@@ -431,7 +489,7 @@
       tutulan: false,
       yeni: true,
     };
-    sayiYaz(t);
+    topIcerikYaz(t);
     surukleBagla(t);
     el.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); detayAc(t); }
@@ -471,6 +529,11 @@
         '<div><h3></h3><div class="acik"></div><div class="etk"></div></div>' +
         '<div class="deger"><b></b><small>görüntülenme</small><div class="cubuk"><i></i></div></div>';
       li.querySelector(".sira").textContent = i + 1;
+      if (v.logo) {
+        const img = document.createElement("img");
+        img.alt = ""; img.src = v.logo; img.onerror = () => img.remove();
+        li.querySelector(".nokta2").appendChild(img);
+      }
       li.querySelector("h3").textContent = v.ad;
       li.querySelector(".acik").textContent = v.aciklama || "";
       const etk = li.querySelector(".etk");
@@ -608,6 +671,10 @@
     kart.style.setProperty("--renk", v.renk || "#888");
     document.getElementById("kartBaslik").textContent = v.ad;
     document.getElementById("kartAciklama").textContent = v.aciklama || "";
+    const kartLogo = document.getElementById("kartLogo");
+    kartLogo.hidden = !v.logo;
+    document.getElementById("kartNokta").hidden = !!v.logo;
+    if (v.logo) kartLogo.src = v.logo; else kartLogo.removeAttribute("src");
     const etiket = document.getElementById("kartEtiket");
     etiket.innerHTML = "";
     (v.etiketler || []).forEach((e) => {
@@ -657,6 +724,35 @@
   const formSablon = ekleIcerik.innerHTML;
   const RENKLER = ["#ff6b4a", "#4a9dff", "#c86bff", "#2fd08a", "#ffc53d", "#ff4f8b", "#3dd6d0", "#ff9f43", "#8a7dff", "#9be15d"];
   let secilenRenk;
+  let secilenLogo = "";
+
+  // Seçilen resmi en fazla 256 piksele küçültür; sunucuya küçük bir resim gider
+  function logoKucult(dosya) {
+    return new Promise((coz, reddet) => {
+      if (!/^image\//.test(dosya.type)) return reddet(new Error("Lütfen bir resim seç."));
+      if (dosya.size > 15 * 1024 * 1024) return reddet(new Error("Resim çok büyük. 15 MB altında bir resim seç."));
+      const adres = URL.createObjectURL(dosya);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(adres);
+        const gen = img.naturalWidth || 256, yuk = img.naturalHeight || 256;
+        for (const en of [256, 192, 128]) {
+          const oran = Math.min(1, en / Math.max(gen, yuk));
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(gen * oran)); c.height = Math.max(1, Math.round(yuk * oran));
+          const ctx = c.getContext("2d");
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          for (const d of [c.toDataURL("image/webp", 0.9), c.toDataURL("image/png")]) {
+            if (/^data:image\/(webp|png);base64,/.test(d) && d.length < 190000) return coz(d);
+          }
+        }
+        reddet(new Error("Bu resim kullanılamadı. Daha sade bir resim dene."));
+      };
+      img.onerror = () => { URL.revokeObjectURL(adres); reddet(new Error("Bu resim açılamadı. PNG ya da JPG dene.")); };
+      img.src = adres;
+    });
+  }
 
   function formHazirla() {
     ekleIcerik.innerHTML = formSablon;
@@ -676,6 +772,31 @@
       };
       kutu.appendChild(b);
     });
+    secilenLogo = "";
+    const onizleme = document.getElementById("logoOnizleme");
+    const dosya = document.getElementById("logoDosya");
+    const kaldirTus = document.getElementById("logoKaldir");
+    const secTus = document.getElementById("logoSec");
+    secTus.onclick = () => dosya.click();
+    kaldirTus.onclick = () => {
+      secilenLogo = ""; dosya.value = "";
+      onizleme.textContent = "🖼"; kaldirTus.hidden = true; secTus.textContent = "Resim seç";
+    };
+    dosya.onchange = async () => {
+      const f = dosya.files[0];
+      if (!f) return;
+      const mesaj = document.getElementById("ekleMesaj");
+      mesaj.className = "mesaj"; mesaj.textContent = "";
+      try {
+        secilenLogo = await logoKucult(f);
+        onizleme.innerHTML = "";
+        const img = document.createElement("img"); img.alt = ""; img.src = secilenLogo;
+        onizleme.appendChild(img);
+        kaldirTus.hidden = false; secTus.textContent = "Değiştir";
+      } catch (h) {
+        mesaj.className = "mesaj hata"; mesaj.textContent = h.message;
+      }
+    };
     const form = document.getElementById("ekleForm");
     const harf = document.getElementById("harfSayi");
     form.aciklama.addEventListener("input", () => (harf.textContent = form.aciklama.value.length));
@@ -698,7 +819,7 @@
         body: JSON.stringify({
           ad: form.ad.value, aciklama: form.aciklama.value, link: form.link.value,
           etiketler: form.etiketler.value, iletisim: form.iletisim.value,
-          web_sitesi: form.web_sitesi.value, renk: secilenRenk,
+          web_sitesi: form.web_sitesi.value, renk: secilenRenk, logo: secilenLogo || undefined,
         }),
       });
       const sonuc = await yanit.json().catch(() => ({}));
@@ -739,9 +860,10 @@
     liste.forEach((veri, i) => {
       let t = toplar.find((x) => x.veri.id === veri.id);
       if (t) {
-        if (t.veri.goruntulenme !== veri.goruntulenme) {
-          t.veri = veri; sayiYaz(t);
-        }
+        const eski = t.veri;
+        t.veri = veri;
+        if (eski.ad !== veri.ad || eski.logo !== veri.logo || eski.renk !== veri.renk) topIcerikYaz(t);
+        else if (eski.goruntulenme !== veri.goruntulenme) sayiYaz(t);
       } else {
         toplar.push(topOlustur(veri, i, liste.length));
       }

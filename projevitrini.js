@@ -10,6 +10,8 @@ const KLASOR = path.join(__dirname, 'projevitrini');
 const DOSYA = 'projevitrini.json';
 const TEKRAR_SAYMA_MS = 30 * 60 * 1000; // aynı kişi aynı projeyi 30 dk içinde bir kez sayılır
 const BASVURU_SINIRI = 5; // bir kişi saatte en fazla 5 başvuru
+const LOGO_DOSYA = 'projevitrini-logolar.json';
+const LOGO_SINIRI = 150 * 1024; // küçültülmüş logo en fazla 150 KB
 const RENKLER = ['#ff6b4a', '#4a9dff', '#c86bff', '#2fd08a', '#ffc53d', '#ff4f8b', '#3dd6d0', '#ff9f43', '#8a7dff', '#9be15d'];
 
 module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
@@ -74,16 +76,51 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
   // ---- Durum: depodan bir kez yüklenir, değişince kısa gecikmeyle geri yazılır ----
   let durum = null;
   let yukleniyor = null;
+  // Logolar ayrı dosyada: kimlik -> "data:image/...;base64,..." (sayaç dosyası şişmesin)
+  let logolar = {};
+  const logoBilgi = new Map(); // kimlik -> { tur, veri, surum }
   async function hazirla() {
     if (durum) return durum;
     if (!yukleniyor) {
-      yukleniyor = db.getPrivateJson(DOSYA).then((v) => {
+      yukleniyor = Promise.all([db.getPrivateJson(DOSYA), db.getPrivateJson(LOGO_DOSYA)]).then(([v, l]) => {
+        logolar = l && typeof l === 'object' ? l : {};
+        logoBilgi.clear();
+        for (const [id, d] of Object.entries(logolar)) { const b = logoCoz(d); if (b) logoBilgi.set(id, b); }
         durum = { sayaclar: {}, basvurular: [], onaylananlar: [], gizlenenler: [], duzenlemeler: {}, ...(v || {}) };
         return durum;
       }).finally(() => { yukleniyor = null; });
     }
     return yukleniyor; // depo okunamazsa hata fırlatır; boş sanıp üzerine yazmayız
   }
+  // Yalnız png, jpeg ve webp kabul edilir; dosyanın ilk baytları türüyle uyuşmalı
+  function logoCoz(d) {
+    const m = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(d || ''));
+    if (!m) return null;
+    const veri = Buffer.from(m[2], 'base64');
+    if (!veri.length || veri.length > LOGO_SINIRI) return null;
+    const imza = { png: [0x89, 0x50, 0x4e, 0x47], jpeg: [0xff, 0xd8, 0xff], webp: [0x52, 0x49, 0x46, 0x46] }[m[1]];
+    if (!imza.every((b, i) => veri[i] === b)) return null;
+    if (m[1] === 'webp' && veri.toString('ascii', 8, 12) !== 'WEBP') return null;
+    return { tur: 'image/' + m[1], veri, surum: crypto.createHash('sha1').update(veri).digest('hex').slice(0, 10) };
+  }
+  let logoZamanlayici = null;
+  function logoKaydet() {
+    clearTimeout(logoZamanlayici);
+    logoZamanlayici = setTimeout(() => {
+      db.savePrivateJson(LOGO_DOSYA, logolar).catch((e) => console.error('Vitrin logoları kaydedilemedi:', e.message));
+    }, 1000);
+  }
+  function logoKoy(id, d) {
+    const b = logoCoz(d);
+    if (!b) return false;
+    logolar[id] = d; logoBilgi.set(id, b); logoKaydet();
+    return true;
+  }
+  function logoSil(id) {
+    if (!(id in logolar)) return;
+    delete logolar[id]; logoBilgi.delete(id); logoKaydet();
+  }
+  const logoAdresi = (id) => (logoBilgi.has(id) ? `api/logo/${encodeURIComponent(id)}?v=${logoBilgi.get(id).surum}` : '');
   let kayitZamanlayici = null;
   function kaydet() {
     clearTimeout(kayitZamanlayici);
@@ -159,6 +196,7 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
       .map((p) => ({ ...p, ...(durum.duzenlemeler[p.id] || {}) }))
       .map((p) => ({
         id: p.id, ad: p.ad, aciklama: p.aciklama, etiketler: p.etiketler || [], link: p.link || '#', renk: p.renk,
+        logo: logoAdresi(p.id),
         goruntulenme: (p.baslangicGoruntulenme || 0) + (durum.sayaclar[p.id] || 0),
       }));
   }
@@ -239,6 +277,8 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
   });
 
   // ---- Herkese açık ----
+  // Logo taşıyan istekler için daha geniş gövde sınırı (sitenin genel sınırı bu adreste atlanır)
+  router.use('/api', express.json({ limit: '300kb' }));
   router.use('/api', async (req, res, next) => {
     res.set('Cache-Control', 'no-store');
     try {
@@ -250,6 +290,13 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
   });
 
   router.get('/api/projeler', (req, res) => res.json(projeListesi()));
+
+  router.get('/api/logo/:id', (req, res) => {
+    const b = logoBilgi.get(req.params.id);
+    if (!b) return res.status(404).json({ hata: 'logo yok' });
+    res.set({ 'Content-Type': b.tur, 'Cache-Control': 'public, max-age=31536000, immutable', 'Content-Security-Policy': "default-src 'none'" });
+    res.send(b.veri);
+  });
 
   router.post('/api/projeler/:id/goruntule', (req, res) => {
     const id = req.params.id;
@@ -275,9 +322,12 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
     if (govde.web_sitesi) return res.json({ tamam: true }); // bot tuzağı: sessizce yut
     const { hata, veri } = basvuruDogrula(govde);
     if (hata) return res.status(400).json({ hata });
+    if (govde.logo && !logoCoz(govde.logo)) return res.status(400).json({ hata: 'Logo okunamadı. PNG ya da JPG bir resim seç.' });
     gecmis.push(Date.now());
     basvuruGecmisi.set(ip, gecmis);
-    durum.basvurular.push({ id: kimlikUret(veri.ad), ...veri, tarih: new Date().toISOString() });
+    const yeniId = kimlikUret(veri.ad);
+    if (govde.logo) logoKoy(yeniId, govde.logo);
+    durum.basvurular.push({ id: yeniId, ...veri, tarih: new Date().toISOString() });
     kaydet();
     res.json({ tamam: true });
     tgGonder('proje', [
@@ -288,6 +338,7 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
       veri.etiketler.length ? `🏷 ${tgKacir(veri.etiketler.join(', '))}` : null,
       veri.link !== '#' ? `🔗 ${tgKacir(veri.link)}` : '🔗 link yok',
       veri.iletisim ? `✉️ ${tgKacir(veri.iletisim)}` : null,
+      govde.logo ? '🖼 logo eklenmiş' : null,
       '',
       `Onaylamak için: ${SITE}/projevitrini/yonetim`,
     ].filter((s) => s !== null).join('\n'));
@@ -366,7 +417,7 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
   router.get('/api/admin/durum', async (req, res) => {
     const aboneler = await aboneHazirla().catch(() => null);
     res.json({
-      bekleyenler: durum.basvurular,
+      bekleyenler: durum.basvurular.map((b) => ({ ...b, logo: logoAdresi(b.id) })),
       aboneSayisi: aboneler ? aboneler.length : null,
       yayindakiler: projeListesi().map((p) => ({ ...p, kaynak: durum.onaylananlar.some((o) => o.id === p.id) ? 'basvuru' : 'hazir' })),
     });
@@ -376,6 +427,7 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
     const i = durum.basvurular.findIndex((b) => b.id === req.params.id);
     if (i < 0) return res.status(404).json({ hata: 'Başvuru bulunamadı.' });
     const [b] = durum.basvurular.splice(i, 1);
+    if (req.params.islem === 'reddet') logoSil(b.id);
     if (req.params.islem === 'onayla') {
       durum.onaylananlar.push({
         id: b.id, ad: b.ad, aciklama: b.aciklama, etiketler: b.etiketler, link: b.link, renk: b.renk,
@@ -390,6 +442,7 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
         body: b.aciklama,
         url: `/projevitrini/?proje=${encodeURIComponent(b.id)}`,
         tag: 'vitrin-' + b.id,
+        icon: logoBilgi.has(b.id) ? `${SITE}/projevitrini/${logoAdresi(b.id)}` : undefined,
       });
     }
   });
@@ -421,10 +474,14 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
 
   router.post('/api/admin/proje/:id/duzenle', (req, res) => {
     if (!projeListesi().some((p) => p.id === req.params.id)) return res.status(404).json({ hata: 'Proje bulunamadı.' });
-    const { hata, veri } = basvuruDogrula(req.body || {});
+    const govde = req.body || {};
+    const { hata, veri } = basvuruDogrula(govde);
     if (hata) return res.status(400).json({ hata });
+    if (govde.logo && !logoCoz(govde.logo)) return res.status(400).json({ hata: 'Logo okunamadı. PNG ya da JPG bir resim seç.' });
     const { iletisim, ...yeni } = veri;
     durum.duzenlemeler[req.params.id] = yeni;
+    if (govde.logo === '') logoSil(req.params.id); // boş: logoyu kaldır
+    else if (govde.logo) logoKoy(req.params.id, govde.logo); // yok: olduğu gibi kalsın
     kaydet();
     res.json({ tamam: true });
   });
