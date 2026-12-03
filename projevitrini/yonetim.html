@@ -73,6 +73,7 @@
   .duzen-form .hata { margin: 0; }
   .kucuk-oge .top { width: 22px; height: 22px; }
   .kucuk-oge h3 { font-size: 15px; font-weight: 500; }
+  .kucuk-oge h3 .sahip { color: var(--soluk); font-size: 12px; margin-left: 6px; }
   .kucuk-oge .sayi { color: var(--soluk); font-size: 13px; white-space: nowrap; }
   @media (max-width: 560px) {
     .oge { grid-template-columns: 28px 1fr; }
@@ -189,6 +190,7 @@
                 ${b.etiketler?.length ? `<span>${b.etiketler.map(kacir).join(" · ")}</span>` : ""}
                 ${b.link && b.link !== "#" ? `<a href="${kacir(b.link)}" target="_blank" rel="noopener noreferrer nofollow">${kacir(b.link)}</a>` : "<span>link yok</span>"}
                 ${b.iletisim ? `<span>İletişim: ${kacir(b.iletisim)}</span>` : ""}
+                ${b.sahip ? `<span>👤 Hesap: ${kacir(b.sahip)}</span>` : ""}
                 <span>${tarih(b.tarih)}</span>
               </div>
             </div>
@@ -203,7 +205,7 @@
         ${yayindakiler.map((p) => `
           <div class="oge kucuk-oge" data-id="${kacir(p.id)}">
             <div class="top" style="background:${guvenliRenk(p.renk)}">${logoHtml(p)}</div>
-            <h3>${kacir(p.ad)}</h3>
+            <h3>${kacir(p.ad)}${p.sahip ? ` <small class="sahip">👤 ${kacir(p.sahip)}</small>` : ""}</h3>
             <span class="sayi">${p.goruntulenme.toLocaleString("tr-TR")} görüntülenme</span>
             <button class="kaldir duzenle-tus" data-duzenle>Düzenle</button>
             <button class="kaldir" data-islem="kaldir">Kaldır</button>
@@ -287,7 +289,7 @@
         const oge = tus.closest(".oge");
         const id = oge.dataset.id;
         const islem = tus.dataset.islem;
-        const ad = oge.querySelector("h3").textContent;
+        const ad = oge.querySelector("h3").firstChild.textContent.trim();
         if (islem === "reddet" && !confirm(`"${ad}" başvurusu reddedilsin mi? Bu geri alınamaz.`)) return;
         if (islem === "kaldir" && !confirm(`"${ad}" vitrinden kaldırılsın mı?`)) return;
         oge.querySelectorAll("button").forEach((b) => (b.disabled = true));

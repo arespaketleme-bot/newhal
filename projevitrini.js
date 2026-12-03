@@ -11,6 +11,8 @@ const DOSYA = 'projevitrini.json';
 const TEKRAR_SAYMA_MS = 30 * 60 * 1000; // aynı kişi aynı projeyi 30 dk içinde bir kez sayılır
 const BASVURU_SINIRI = 5; // bir kişi saatte en fazla 5 başvuru
 const LOGO_DOSYA = 'projevitrini-logolar.json';
+const HESAP_DOSYA = 'projevitrini-kullanicilar.json'; // { gizli, kullanicilar: { ad: { tuz, ozet, tarih } } }
+const OTURUM_SURESI = 30 * 24 * 3600e3;
 const LOGO_SINIRI = 150 * 1024; // küçültülmüş logo en fazla 150 KB
 const RENKLER = ['#ff6b4a', '#4a9dff', '#c86bff', '#2fd08a', '#ffc53d', '#ff4f8b', '#3dd6d0', '#ff9f43', '#8a7dff', '#9be15d'];
 
@@ -82,7 +84,9 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
   async function hazirla() {
     if (durum) return durum;
     if (!yukleniyor) {
-      yukleniyor = Promise.all([db.getPrivateJson(DOSYA), db.getPrivateJson(LOGO_DOSYA)]).then(([v, l]) => {
+      yukleniyor = Promise.all([db.getPrivateJson(DOSYA), db.getPrivateJson(LOGO_DOSYA), db.getPrivateJson(HESAP_DOSYA)]).then(([v, l, h]) => {
+        hesaplar = { gizli: '', kullanicilar: {}, ...(h || {}) };
+        if (!hesaplar.gizli) { hesaplar.gizli = crypto.randomBytes(32).toString('hex'); hesapKaydet(); }
         logolar = l && typeof l === 'object' ? l : {};
         logoBilgi.clear();
         for (const [id, d] of Object.entries(logolar)) { const b = logoCoz(d); if (b) logoBilgi.set(id, b); }
@@ -119,6 +123,81 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
   function logoSil(id) {
     if (!(id in logolar)) return;
     delete logolar[id]; logoBilgi.delete(id); logoKaydet();
+  }
+  // ---- Proje sahibi hesapları ----
+  let hesaplar = { gizli: '', kullanicilar: {} };
+  let hesapZamanlayici = null;
+  function hesapKaydet() {
+    clearTimeout(hesapZamanlayici);
+    hesapZamanlayici = setTimeout(() => {
+      db.savePrivateJson(HESAP_DOSYA, hesaplar).catch((e) => console.error('Vitrin hesapları kaydedilemedi:', e.message));
+    }, 500);
+  }
+  const kullaniciAdiTemizle = (v) => String(v || '').trim().toLocaleLowerCase('tr-TR').replace(/^@/, '');
+  const kullaniciAdiGecerli = (k) => /^[a-z0-9_.]{3,24}$/.test(k);
+  const sifreOzeti = (sifre, tuz) => new Promise((coz, reddet) =>
+    crypto.scrypt(String(sifre), tuz, 32, (h, o) => (h ? reddet(h) : coz(o.toString('hex')))));
+  async function sifreDogru(kayit, sifre) {
+    const a = Buffer.from(await sifreOzeti(sifre, kayit.tuz), 'hex');
+    const b = Buffer.from(kayit.ozet, 'hex');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+  async function hesapAc(k, sifre) {
+    const tuz = crypto.randomBytes(16).toString('hex');
+    hesaplar.kullanicilar[k] = { tuz, ozet: await sifreOzeti(sifre, tuz), tarih: new Date().toISOString() };
+    hesapKaydet();
+  }
+  const imzala = (metin) => crypto.createHmac('sha256', hesaplar.gizli).update(metin).digest('base64url');
+  function oturumUret(k) {
+    const govde = Buffer.from(`${k}|${Date.now() + OTURUM_SURESI}`).toString('base64url');
+    return govde + '.' + imzala(govde);
+  }
+  function oturumCoz(req) {
+    const [govde, imza] = String(req.headers['x-oturum'] || '').split('.');
+    if (!govde || !imza || !hesaplar.gizli) return '';
+    const a = Buffer.from(imza), b = Buffer.from(imzala(govde));
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return '';
+    const [k, bitis] = Buffer.from(govde, 'base64url').toString().split('|');
+    return Number(bitis) > Date.now() && hesaplar.kullanicilar[k] ? k : '';
+  }
+  // Şifre denemesi: bir kişi 15 dakikada en fazla 10 kez yanlış girebilir
+  const yanlisGirisler = new Map();
+  const girisKilitli = (ip) => (yanlisGirisler.get(ip) || []).filter((t) => Date.now() - t < 15 * 60e3).length >= 10;
+  const yanlisGirisYaz = (ip) => yanlisGirisler.set(ip, [...(yanlisGirisler.get(ip) || []).filter((t) => Date.now() - t < 15 * 60e3), Date.now()]);
+  // Başvuruda yazılan kullanıcı adı ve şifre: yeni ise hesap açılır, varsa şifresi doğru olmalı
+  async function basvuruHesabi(req, govde) {
+    const oturum = oturumCoz(req);
+    if (oturum) return { kullanici: oturum };
+    if (!govde.kullanici && !govde.sifre) return {};
+    const k = kullaniciAdiTemizle(govde.kullanici);
+    const sifre = String(govde.sifre || '');
+    if (!kullaniciAdiGecerli(k)) return { hata: 'Kullanıcı adı 3 ile 24 karakter olmalı. Harf, rakam, nokta ve alt çizgi kullanılabilir.' };
+    if (sifre.length < 6 || sifre.length > 100) return { hata: 'Şifre en az 6 karakter olmalı.' };
+    const ip = istemciIp(req);
+    if (girisKilitli(ip)) return { hata: 'Çok fazla yanlış deneme oldu. 15 dakika sonra tekrar dene.', kod: 429 };
+    const kayit = hesaplar.kullanicilar[k];
+    if (kayit) {
+      if (!(await sifreDogru(kayit, sifre))) {
+        yanlisGirisYaz(ip);
+        return { hata: 'Bu kullanıcı adı alınmış. Senin hesabınsa şifreni doğru yaz, değilse başka bir ad seç.' };
+      }
+      return { kullanici: k };
+    }
+    await hesapAc(k, sifre);
+    return { kullanici: k, yeni: true };
+  }
+  // Bir kullanıcının projeleri: onay bekleyen, vitrinde ve kaldırılan
+  function sahipProjeleri(k) {
+    const gizli = new Set(durum.gizlenenler);
+    const yayinda = new Map(projeListesi().map((p) => [p.id, p]));
+    const bekleyen = durum.basvurular.filter((b) => b.sahip === k).map((b) => ({
+      id: b.id, ad: b.ad, aciklama: b.aciklama, etiketler: b.etiketler || [], link: b.link, renk: b.renk,
+      logo: logoAdresi(b.id), durum: 'bekliyor', goruntulenme: 0,
+    }));
+    const onayli = durum.onaylananlar.filter((o) => o.sahip === k).map((o) => (gizli.has(o.id) || !yayinda.has(o.id)
+      ? { id: o.id, ad: o.ad, aciklama: o.aciklama, etiketler: o.etiketler || [], link: o.link, renk: o.renk, logo: logoAdresi(o.id), durum: 'kaldirildi', goruntulenme: 0 }
+      : { ...yayinda.get(o.id), durum: 'yayinda' }));
+    return [...bekleyen, ...onayli];
   }
   const logoAdresi = (id) => (logoBilgi.has(id) ? `api/logo/${encodeURIComponent(id)}?v=${logoBilgi.get(id).surum}` : '');
   let kayitZamanlayici = null;
@@ -314,7 +393,7 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
     res.json({ id, goruntulenme: proje.goruntulenme + (sayildi ? 1 : 0), sayildi });
   });
 
-  router.post('/api/basvuru', (req, res) => {
+  router.post('/api/basvuru', async (req, res) => {
     const ip = istemciIp(req);
     const gecmis = (basvuruGecmisi.get(ip) || []).filter((t) => Date.now() - t < 3600e3);
     if (gecmis.length >= BASVURU_SINIRI) return res.status(429).json({ hata: 'Çok fazla başvuru yaptın. Biraz sonra tekrar dene.' });
@@ -323,13 +402,16 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
     const { hata, veri } = basvuruDogrula(govde);
     if (hata) return res.status(400).json({ hata });
     if (govde.logo && !logoCoz(govde.logo)) return res.status(400).json({ hata: 'Logo okunamadı. PNG ya da JPG bir resim seç.' });
+    let hesap;
+    try { hesap = await basvuruHesabi(req, govde); } catch { return res.status(500).json({ hata: 'Hesap açılamadı, tekrar dene.' }); }
+    if (hesap.hata) return res.status(hesap.kod || 400).json({ hata: hesap.hata });
     gecmis.push(Date.now());
     basvuruGecmisi.set(ip, gecmis);
     const yeniId = kimlikUret(veri.ad);
     if (govde.logo) logoKoy(yeniId, govde.logo);
-    durum.basvurular.push({ id: yeniId, ...veri, tarih: new Date().toISOString() });
+    durum.basvurular.push({ id: yeniId, ...veri, ...(hesap.kullanici ? { sahip: hesap.kullanici } : {}), tarih: new Date().toISOString() });
     kaydet();
-    res.json({ tamam: true });
+    res.json(hesap.kullanici ? { tamam: true, kullanici: hesap.kullanici, oturum: oturumUret(hesap.kullanici) } : { tamam: true });
     tgGonder('proje', [
       '🆕 <b>Vitrine yeni proje geldi</b>',
       '',
@@ -339,9 +421,63 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
       veri.link !== '#' ? `🔗 ${tgKacir(veri.link)}` : '🔗 link yok',
       veri.iletisim ? `✉️ ${tgKacir(veri.iletisim)}` : null,
       govde.logo ? '🖼 logo eklenmiş' : null,
+      hesap.kullanici ? `👤 hesap: ${tgKacir(hesap.kullanici)}${hesap.yeni ? ' (yeni)' : ''}` : null,
       '',
       `Onaylamak için: ${SITE}/projevitrini/yonetim`,
     ].filter((s) => s !== null).join('\n'));
+  });
+
+  // ---- Proje sahibi girişi ve kendi projesini düzenleme ----
+  router.post('/api/giris', async (req, res) => {
+    const ip = istemciIp(req);
+    if (girisKilitli(ip)) return res.status(429).json({ hata: 'Çok fazla yanlış deneme oldu. 15 dakika sonra tekrar dene.' });
+    const k = kullaniciAdiTemizle((req.body || {}).kullanici);
+    const sifre = String((req.body || {}).sifre || '');
+    const kayit = hesaplar.kullanicilar[k];
+    try {
+      if (!kayit || !sifre || !(await sifreDogru(kayit, sifre))) {
+        yanlisGirisYaz(ip);
+        return res.status(401).json({ hata: 'Kullanıcı adı ya da şifre yanlış.' });
+      }
+    } catch { return res.status(500).json({ hata: 'Giriş yapılamadı, tekrar dene.' }); }
+    yanlisGirisler.delete(ip);
+    res.json({ kullanici: k, oturum: oturumUret(k) });
+  });
+  router.get('/api/hesap', (req, res) => {
+    const k = oturumCoz(req);
+    if (!k) return res.status(401).json({ hata: 'Oturumun kapanmış. Tekrar giriş yap.' });
+    res.json({ kullanici: k, projeler: sahipProjeleri(k) });
+  });
+  router.post('/api/hesap/proje/:id/duzenle', (req, res) => {
+    const k = oturumCoz(req);
+    if (!k) return res.status(401).json({ hata: 'Oturumun kapanmış. Tekrar giriş yap.' });
+    const id = req.params.id;
+    const proje = sahipProjeleri(k).find((p) => p.id === id);
+    if (!proje) return res.status(404).json({ hata: 'Bu proje senin hesabında değil.' });
+    if (proje.durum === 'kaldirildi') return res.status(400).json({ hata: 'Bu proje vitrinden kaldırıldı, düzenlenemez.' });
+    const govde = req.body || {};
+    const { hata, veri } = basvuruDogrula(govde);
+    if (hata) return res.status(400).json({ hata });
+    if (govde.logo && !logoCoz(govde.logo)) return res.status(400).json({ hata: 'Logo okunamadı. PNG ya da JPG bir resim seç.' });
+    const { iletisim, ...yeni } = veri;
+    if (proje.durum === 'bekliyor') Object.assign(durum.basvurular.find((b) => b.id === id), yeni);
+    else durum.duzenlemeler[id] = yeni;
+    if (govde.logo === '') logoSil(id);
+    else if (govde.logo) logoKoy(id, govde.logo);
+    kaydet();
+    res.json({ tamam: true });
+    if (proje.durum === 'yayinda') {
+      tgGonder('proje', [
+        '✏️ <b>Vitrindeki bir proje güncellendi</b>',
+        '',
+        `<b>${tgKacir(yeni.ad)}</b>${proje.ad !== yeni.ad ? ` (önceki adı: ${tgKacir(proje.ad)})` : ''}`,
+        tgKacir(yeni.aciklama),
+        yeni.link !== '#' ? `🔗 ${tgKacir(yeni.link)}` : '🔗 link yok',
+        `👤 ${tgKacir(k)}`,
+        '',
+        `Gerekirse düzeltmek için: ${SITE}/projevitrini/yonetim`,
+      ].join('\n'));
+    }
   });
 
   // Sayfa açılınca tarayıcı bildirir; aynı kişi 24 saatte bir kez sayılır
@@ -405,6 +541,7 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
   setInterval(() => {
     const simdi = Date.now();
     for (const [k, t] of ziyaretciler) if (simdi - t > 24 * 3600e3) ziyaretciler.delete(k);
+    for (const [k, z] of yanlisGirisler) if (!z.some((t) => simdi - t < 15 * 60e3)) yanlisGirisler.delete(k);
   }, 3600e3).unref();
 
   // ---- Yönetici ----
@@ -419,7 +556,10 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
     res.json({
       bekleyenler: durum.basvurular.map((b) => ({ ...b, logo: logoAdresi(b.id) })),
       aboneSayisi: aboneler ? aboneler.length : null,
-      yayindakiler: projeListesi().map((p) => ({ ...p, kaynak: durum.onaylananlar.some((o) => o.id === p.id) ? 'basvuru' : 'hazir' })),
+      yayindakiler: projeListesi().map((p) => {
+        const o = durum.onaylananlar.find((x) => x.id === p.id);
+        return { ...p, kaynak: o ? 'basvuru' : 'hazir', sahip: o?.sahip || '' };
+      }),
     });
   });
 
@@ -431,7 +571,7 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
     if (req.params.islem === 'onayla') {
       durum.onaylananlar.push({
         id: b.id, ad: b.ad, aciklama: b.aciklama, etiketler: b.etiketler, link: b.link, renk: b.renk,
-        iletisim: b.iletisim, baslangicGoruntulenme: 0, onayTarihi: new Date().toISOString(),
+        iletisim: b.iletisim, ...(b.sahip ? { sahip: b.sahip } : {}), baslangicGoruntulenme: 0, onayTarihi: new Date().toISOString(),
       });
     }
     kaydet();

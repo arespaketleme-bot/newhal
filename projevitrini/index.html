@@ -280,6 +280,43 @@
   }
   .logo-tuslar button:hover { background: rgba(255,255,255,.12); }
   .logo-tuslar [hidden] { display: none; }
+  .ust-tuslar { display: flex; gap: 8px; pointer-events: auto; }
+  .hesap-tus {
+    font: inherit; font-weight: 500; font-size: 14px; cursor: pointer; pointer-events: auto;
+    padding: 10px 14px; border-radius: 999px; border: 1px solid var(--cizgi);
+    background: rgba(14,16,23,.75); backdrop-filter: blur(10px); color: var(--yazi);
+    max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .hesap-tus:hover { background: rgba(255,255,255,.1); }
+  .hesap-alan { display: grid; gap: 8px; padding: 14px; border-radius: 14px; border: 1px dashed var(--cizgi); }
+  .hesap-alan .baslik-k { font-size: 14px; color: var(--yazi); }
+  .hesap-alan .baslik-k span { color: var(--soluk); font-size: 13px; }
+  .hesap-alan .iki { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .hesap-bilgi { font-size: 14px; color: #c5c8d6; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--cizgi); }
+  .hesap-bilgi[hidden], .hesap-alan[hidden] { display: none; }
+  #hesapKart { max-height: calc(100vh - 32px); overflow-y: auto; width: min(560px, 100%); }
+  .hesap-ust { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: relative; padding-right: 44px; }
+  .hesap-ust .kim { color: var(--soluk); font-size: 14px; margin-top: 4px; }
+  .ince-tus {
+    font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; border-radius: 999px; padding: 8px 14px;
+    border: 1px solid var(--cizgi); background: rgba(255,255,255,.06); color: var(--yazi); white-space: nowrap;
+  }
+  .ince-tus:hover { background: rgba(255,255,255,.12); }
+  .projelerim { display: grid; gap: 10px; margin-top: 18px; position: relative; }
+  .benim { border: 1px solid var(--cizgi); border-radius: 16px; padding: 12px 14px; background: rgba(255,255,255,.03); }
+  .benim .ust { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; }
+  .benim .mini {
+    width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.55), rgba(255,255,255,0) 42%),
+      radial-gradient(circle, var(--renk), color-mix(in srgb, var(--renk) 55%, #000));
+  }
+  .benim .mini img { width: 68%; height: 68%; object-fit: contain; border-radius: 22%; }
+  .benim h3 { font-size: 16px; }
+  .benim .durum { font-size: 12px; color: var(--soluk); margin-top: 3px; }
+  .benim .durum.bekliyor { color: #ffc53d; }
+  .benim .durum.yayinda { color: #2fd08a; }
+  .benim .durum.kaldirildi { color: #ff8a8a; }
+  .benim .form { margin-top: 14px; }
   .tuzak { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
   .gonder {
     font: inherit; font-weight: 700; font-size: 15px; cursor: pointer;
@@ -325,7 +362,10 @@
     </div>
     <div class="sag">
       <div class="toplam">toplam görüntülenme<b id="toplam">0</b></div>
-      <button class="ekle-tus" id="ekleAc">+ Proje ekle</button>
+      <div class="ust-tuslar">
+        <button class="hesap-tus" id="hesapAc" type="button">Giriş</button>
+        <button class="ekle-tus" id="ekleAc">+ Proje ekle</button>
+      </div>
     </div>
   </header>
   <div id="ipucu">Bir topa dokun, incele. Sürükleyip fırlatabilirsin.</div>
@@ -355,6 +395,13 @@
       <div class="goz">görüntülenme<b id="kartSayi">0</b></div>
       <a class="git" id="kartLink" target="_blank" rel="noopener">Projeye git →</a>
     </div>
+  </div>
+</div>
+
+<div id="hesapPerde" class="perde" role="dialog" aria-modal="true" aria-label="Hesabım">
+  <div class="kart" id="hesapKart" style="--renk:#8a7dff">
+    <button class="kapat" id="hesapKapat" aria-label="Kapat">×</button>
+    <div id="hesapIcerik"></div>
   </div>
 </div>
 
@@ -395,6 +442,15 @@
         <label>Sana nasıl ulaşalım? (isteğe bağlı, vitrinde görünmez)
           <input name="iletisim" maxlength="100" placeholder="e posta ya da sosyal medya">
         </label>
+        <div class="hesap-alan" id="hesapAlan">
+          <div class="baslik-k">Projeni sonra düzenlemek ister misin? <span>(isteğe bağlı)</span></div>
+          <small>Bir kullanıcı adı ve şifre belirle. Sonra "Giriş" düğmesinden girip projeni değiştirebilirsin.</small>
+          <div class="iki">
+            <input name="kullanici" maxlength="24" placeholder="Kullanıcı adı" autocomplete="username" autocapitalize="off" spellcheck="false">
+            <input name="sifre" type="password" maxlength="100" placeholder="Şifre (en az 6)" autocomplete="new-password">
+          </div>
+        </div>
+        <div class="hesap-bilgi" id="hesapBilgi" hidden></div>
         <div class="tuzak" aria-hidden="true"><input name="web_sitesi" tabindex="-1" autocomplete="off"></div>
         <div>
           <div style="font-size:13px;color:var(--soluk);margin-bottom:8px">Top rengi</div>
@@ -797,6 +853,13 @@
         mesaj.className = "mesaj hata"; mesaj.textContent = h.message;
       }
     };
+    const hesapBilgi = document.getElementById("hesapBilgi");
+    document.getElementById("hesapAlan").hidden = !!oturum;
+    hesapBilgi.hidden = !oturum;
+    if (oturum) {
+      hesapBilgi.textContent = "";
+      hesapBilgi.append("Bu proje ", Object.assign(document.createElement("b"), { textContent: oturum.kullanici }), " hesabına eklenecek. Sonra buradan düzenleyebilirsin.");
+    }
     const form = document.getElementById("ekleForm");
     const harf = document.getElementById("harfSayi");
     form.aciklama.addEventListener("input", () => (harf.textContent = form.aciklama.value.length));
@@ -811,22 +874,32 @@
     mesaj.className = "mesaj"; mesaj.textContent = "";
     if (form.ad.value.trim().length < 2) { mesaj.className = "mesaj hata"; mesaj.textContent = "Proje adını yaz."; form.ad.focus(); return; }
     if (form.aciklama.value.trim().length < 10) { mesaj.className = "mesaj hata"; mesaj.textContent = "Açıklama en az 10 harf olsun."; form.aciklama.focus(); return; }
+    const kullanici = oturum ? "" : form.kullanici.value.trim();
+    const sifre = oturum ? "" : form.sifre.value;
+    if (kullanici && !sifre) { mesaj.className = "mesaj hata"; mesaj.textContent = "Bir şifre de belirle."; form.sifre.focus(); return; }
+    if (sifre && !kullanici) { mesaj.className = "mesaj hata"; mesaj.textContent = "Bir kullanıcı adı da yaz."; form.kullanici.focus(); return; }
+    if (sifre && sifre.length < 6) { mesaj.className = "mesaj hata"; mesaj.textContent = "Şifre en az 6 karakter olsun."; form.sifre.focus(); return; }
     tus.disabled = true; tus.textContent = "Gönderiliyor...";
     try {
+      const basliklar = { "Content-Type": "application/json" };
+      if (oturum) basliklar["x-oturum"] = oturum.anahtar;
       const yanit = await fetch("api/basvuru", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: basliklar,
         body: JSON.stringify({
           ad: form.ad.value, aciklama: form.aciklama.value, link: form.link.value,
           etiketler: form.etiketler.value, iletisim: form.iletisim.value,
           web_sitesi: form.web_sitesi.value, renk: secilenRenk, logo: secilenLogo || undefined,
+          kullanici: kullanici || undefined, sifre: sifre || undefined,
         }),
       });
       const sonuc = await yanit.json().catch(() => ({}));
       if (!yanit.ok) throw new Error(sonuc.hata || "Gönderilemedi, tekrar dene.");
+      if (sonuc.oturum) oturumKaydet({ kullanici: sonuc.kullanici, anahtar: sonuc.oturum });
       ekleIcerik.innerHTML =
         '<div class="tesekkur"><div class="buyuk">🎉</div><h2>Teşekkürler!</h2>' +
         "<p>Projen onaya gönderildi. Onaylanınca vitrinde top olarak görünecek.</p>" +
+        (sonuc.kullanici ? '<p>Projeni üstteki hesap düğmesinden istediğin zaman düzenleyebilirsin.</p>' : "") +
         '<button class="gonder" style="margin-top:20px" id="tamamTus">Tamam</button></div>';
       document.getElementById("tamamTus").onclick = ekleKapat;
     } catch (hata) {
@@ -848,6 +921,201 @@
   document.getElementById("ekleKapat").addEventListener("click", ekleKapat);
   eklePerde.addEventListener("click", (e) => { if (e.target === eklePerde) ekleKapat(); });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && eklePerde.classList.contains("acik")) ekleKapat(); });
+
+  // ---- Hesap: giriş ve kendi projelerini düzenleme ----
+  const hesapPerde = document.getElementById("hesapPerde");
+  const hesapIcerik = document.getElementById("hesapIcerik");
+  const hesapTus = document.getElementById("hesapAc");
+  let oturum = null; // { kullanici, anahtar }
+  try { oturum = JSON.parse(localStorage.getItem("vitrinOturum") || "null"); } catch {}
+  function oturumKaydet(o) {
+    oturum = o;
+    try { o ? localStorage.setItem("vitrinOturum", JSON.stringify(o)) : localStorage.removeItem("vitrinOturum"); } catch {}
+    hesapTus.textContent = o ? "👤 " + o.kullanici : "Giriş";
+  }
+  oturumKaydet(oturum);
+
+  async function hesapIstek(yol, govde) {
+    const basliklar = { "x-oturum": oturum ? oturum.anahtar : "" };
+    if (govde) basliklar["Content-Type"] = "application/json";
+    const y = await fetch(yol, { method: govde ? "POST" : "GET", headers: basliklar, body: govde ? JSON.stringify(govde) : undefined, cache: "no-store" });
+    const v = await y.json().catch(() => ({}));
+    if (y.status === 401) { oturumKaydet(null); girisCiz(v.hata); throw new Error("401"); }
+    if (!y.ok) throw new Error(v.hata || "Bir sorun çıktı, tekrar dene.");
+    return v;
+  }
+
+  function girisCiz(hata = "") {
+    hesapIcerik.innerHTML = `
+      <div class="nokta"></div>
+      <h2>Giriş yap</h2>
+      <p class="aciklama">Proje eklerken belirlediğin kullanıcı adı ve şifreyle gir, projeni düzenle.</p>
+      <form class="form" id="girisForm" novalidate>
+        <label>Kullanıcı adı<input name="kullanici" maxlength="24" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+        <label>Şifre<input name="sifre" type="password" maxlength="100" autocomplete="current-password"></label>
+        <div class="mesaj hata" id="girisMesaj"></div>
+        <button class="gonder" type="submit">Giriş yap</button>
+        <small>Hesabın yok mu? "Proje ekle" formunda bir kullanıcı adı ve şifre belirlemen yeterli.</small>
+      </form>`;
+    document.getElementById("girisMesaj").textContent = hata;
+    const form = document.getElementById("girisForm");
+    setTimeout(() => form.kullanici.focus(), 50);
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const mesaj = document.getElementById("girisMesaj");
+      const tus = form.querySelector("button[type=submit]");
+      mesaj.textContent = "";
+      if (!form.kullanici.value.trim() || !form.sifre.value) { mesaj.textContent = "Kullanıcı adını ve şifreni yaz."; return; }
+      tus.disabled = true; tus.textContent = "Giriliyor...";
+      try {
+        const y = await fetch("api/giris", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kullanici: form.kullanici.value, sifre: form.sifre.value }) });
+        const v = await y.json().catch(() => ({}));
+        if (!y.ok) throw new Error(v.hata || "Giriş yapılamadı.");
+        oturumKaydet({ kullanici: v.kullanici, anahtar: v.oturum });
+        projelerimCiz();
+      } catch (h) {
+        mesaj.textContent = h.message; tus.disabled = false; tus.textContent = "Giriş yap";
+      }
+    };
+  }
+
+  const DURUM_YAZI = { bekliyor: "Onay bekliyor", yayinda: "Vitrinde", kaldirildi: "Vitrinden kaldırıldı" };
+  async function projelerimCiz() {
+    hesapIcerik.innerHTML = '<p class="aciklama">Yükleniyor...</p>';
+    let veri;
+    try { veri = await hesapIstek("api/hesap"); }
+    catch (h) { if (h.message !== "401") hesapIcerik.innerHTML = '<p class="mesaj hata"></p>', hesapIcerik.firstChild.textContent = h.message; return; }
+    hesapIcerik.innerHTML = `
+      <div class="hesap-ust">
+        <div><h2>Projelerim</h2><div class="kim"></div></div>
+        <button type="button" class="ince-tus" id="cikisTus">Çıkış</button>
+      </div>
+      <div class="projelerim" id="projelerim"></div>`;
+    hesapIcerik.querySelector(".kim").textContent = "👤 " + veri.kullanici;
+    document.getElementById("cikisTus").onclick = () => { oturumKaydet(null); girisCiz(); };
+    const kutu = document.getElementById("projelerim");
+    if (!veri.projeler.length) {
+      kutu.innerHTML = '<p class="aciklama">Bu hesapta henüz proje yok. "Proje ekle" ile ilk projeni gönder.</p>';
+      return;
+    }
+    veri.projeler.forEach((p) => {
+      const oge = document.createElement("div");
+      oge.className = "benim";
+      oge.style.setProperty("--renk", p.renk || "#888");
+      oge.innerHTML = `<div class="ust"><div class="mini"></div><div><h3></h3><div class="durum"></div></div><div></div></div>`;
+      if (p.logo) oge.querySelector(".mini").appendChild(Object.assign(document.createElement("img"), { src: p.logo, alt: "" }));
+      oge.querySelector("h3").textContent = p.ad;
+      const durum = oge.querySelector(".durum");
+      durum.classList.add(p.durum);
+      durum.textContent = DURUM_YAZI[p.durum] + (p.durum === "yayinda" ? " · " + bicim(p.goruntulenme) + " görüntülenme" : "");
+      if (p.durum !== "kaldirildi") {
+        const tus = Object.assign(document.createElement("button"), { type: "button", className: "ince-tus", textContent: "Düzenle" });
+        tus.onclick = () => duzenFormu(oge, p, tus);
+        oge.querySelector(".ust").lastElementChild.appendChild(tus);
+      }
+      kutu.appendChild(oge);
+    });
+  }
+
+  function duzenFormu(oge, p, tus) {
+    const acik = oge.querySelector("form");
+    hesapIcerik.querySelectorAll(".benim form").forEach((f) => f.remove());
+    if (acik) return;
+    let renk = /^#[0-9a-f]{6}$/i.test(p.renk) ? p.renk.toLowerCase() : RENKLER[0];
+    let yeniLogo; // undefined: dokunma, "": kaldır, resim: yenisi
+    const form = document.createElement("form");
+    form.className = "form"; form.noValidate = true;
+    form.innerHTML = `
+      <label>Proje adı<input name="ad" maxlength="40"></label>
+      <label>Kısa açıklama<textarea name="aciklama" maxlength="280"></textarea></label>
+      <label>Link<input name="link" maxlength="300" inputmode="url" placeholder="ornek.com"></label>
+      <div class="logo-alan">
+        <div class="logo-onizleme" aria-hidden="true">🖼</div>
+        <div class="yazi">Logo
+          <div class="logo-tuslar"><button type="button" data-sec>Resim seç</button><button type="button" data-kaldir hidden>Kaldır</button></div>
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden>
+        </div>
+      </div>
+      <label>Etiketler<input name="etiketler" maxlength="90" placeholder="Web, Oyun, Yapay Zeka"></label>
+      <div><div style="font-size:13px;color:var(--soluk);margin-bottom:8px">Top rengi</div><div class="renkler"></div></div>
+      ${p.durum === "yayinda" ? '<small>Kaydedince değişiklik hemen vitrinde görünür.</small>' : ""}
+      <div class="mesaj hata" data-mesaj></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button type="button" class="ince-tus" data-vazgec>Vazgeç</button>
+        <button type="submit" class="gonder">Kaydet</button>
+      </div>`;
+    form.ad.value = p.ad; form.aciklama.value = p.aciklama || "";
+    form.link.value = p.link && p.link !== "#" ? p.link : "";
+    form.etiketler.value = (p.etiketler || []).join(", ");
+    const onizleme = form.querySelector(".logo-onizleme");
+    const secTus = form.querySelector("[data-sec]"), kaldirTus = form.querySelector("[data-kaldir]");
+    const dosya = form.querySelector("input[type=file]");
+    const mesaj = form.querySelector("[data-mesaj]");
+    function logoGoster(adres) {
+      onizleme.textContent = "";
+      if (adres) onizleme.appendChild(Object.assign(document.createElement("img"), { src: adres, alt: "" }));
+      else onizleme.textContent = "🖼";
+      kaldirTus.hidden = !adres; secTus.textContent = adres ? "Değiştir" : "Resim seç";
+    }
+    logoGoster(p.logo);
+    secTus.onclick = () => dosya.click();
+    kaldirTus.onclick = () => { yeniLogo = ""; dosya.value = ""; logoGoster(""); };
+    dosya.onchange = async () => {
+      if (!dosya.files[0]) return;
+      mesaj.textContent = "";
+      try { yeniLogo = await logoKucult(dosya.files[0]); logoGoster(yeniLogo); } catch (h) { mesaj.textContent = h.message; }
+    };
+    const renkKutu = form.querySelector(".renkler");
+    const renkler = RENKLER.includes(renk) ? RENKLER : [renk, ...RENKLER];
+    function renkSec(r) {
+      renk = r;
+      oge.style.setProperty("--renk", r);
+      renkKutu.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.renk === r));
+    }
+    renkler.forEach((r) => {
+      const b = Object.assign(document.createElement("button"), { type: "button" });
+      b.style.background = r; b.dataset.renk = r; b.setAttribute("aria-label", "Renk " + r);
+      b.onclick = () => renkSec(r);
+      renkKutu.appendChild(b);
+    });
+    renkSec(renk);
+    form.querySelector("[data-vazgec]").onclick = () => { form.remove(); oge.style.setProperty("--renk", p.renk || "#888"); };
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      mesaj.textContent = "";
+      if (form.ad.value.trim().length < 2) { mesaj.textContent = "Proje adını yaz."; return; }
+      if (form.aciklama.value.trim().length < 10) { mesaj.textContent = "Açıklama en az 10 harf olsun."; return; }
+      const kaydet = form.querySelector("button[type=submit]");
+      kaydet.disabled = true; kaydet.textContent = "Kaydediliyor...";
+      try {
+        await hesapIstek(`api/hesap/proje/${encodeURIComponent(p.id)}/duzenle`, {
+          ad: form.ad.value, aciklama: form.aciklama.value, link: form.link.value,
+          etiketler: form.etiketler.value, renk, logo: yeniLogo,
+        });
+        await projelerimCiz();
+        yukle().catch(() => {});
+      } catch (h) {
+        if (h.message !== "401") { mesaj.textContent = h.message; kaydet.disabled = false; kaydet.textContent = "Kaydet"; }
+      }
+    };
+    oge.appendChild(form);
+    form.ad.focus();
+  }
+
+  function hesapAcFn() {
+    oturum ? projelerimCiz() : girisCiz();
+    hesapPerde.classList.add("acik");
+  }
+  function hesapKapat() {
+    hesapPerde.classList.remove("acik");
+    hesapTus.focus({ preventScroll: true });
+  }
+  hesapTus.addEventListener("click", hesapAcFn);
+  document.getElementById("hesapKapat").addEventListener("click", hesapKapat);
+  hesapPerde.addEventListener("click", (e) => { if (e.target === hesapPerde) hesapKapat(); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && hesapPerde.classList.contains("acik")) hesapKapat(); });
+  // Süresi dolmuş oturum kalmasın
+  if (oturum) hesapIstek("api/hesap").catch(() => {});
 
   // Veri
   async function yukle() {
