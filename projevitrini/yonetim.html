@@ -73,6 +73,14 @@
   .duzen-form .hata { margin: 0; }
   .kucuk-oge .top { width: 22px; height: 22px; }
   .kucuk-oge h3 { font-size: 15px; font-weight: 500; }
+  .anahtar-satir { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 15px; cursor: pointer; }
+  .anahtar-satir input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .anahtar { width: 46px; height: 26px; border-radius: 999px; background: rgba(255,255,255,.12); position: relative; flex: none; transition: background .2s; }
+  .anahtar::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .anahtar-satir input:checked + .anahtar { background: var(--yesil); }
+  .anahtar-satir input:checked + .anahtar::after { transform: translateX(20px); }
+  .anahtar-satir input:focus-visible + .anahtar { outline: 2px solid #4a9dff; outline-offset: 2px; }
+  .anahtar-satir input:disabled + .anahtar { opacity: .5; }
   .hesap-oge { grid-template-columns: 34px 1fr auto; align-items: center; padding: 12px 14px; }
   .hesap-oge .ikon-k { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.06); }
   .hesap-oge h3 { font-size: 15px; font-weight: 500; }
@@ -182,6 +190,15 @@
         </div>
         <div id="pushMesaj"></div>
       </div>
+      <div class="tg" id="otoKutu">
+        <div class="tg-bas"><span class="tg-ikon">⚡</span><b>Otomatik onay</b><span class="rozet ${veri.otomatikOnay ? "acik" : ""}" id="otoRozet">${veri.otomatikOnay ? "Açık" : "Kapalı"}</span></div>
+        <label class="anahtar-satir">
+          <input type="checkbox" id="otoOnay" ${veri.otomatikOnay ? "checked" : ""}>
+          <span class="anahtar" aria-hidden="true"></span>
+          <span>Yeni projeleri beklemeden vitrine al</span>
+        </label>
+        <p class="tg-not" id="otoNot"></p>
+      </div>
       <div class="tg" id="tgKutu"></div>
       <h2>Onay bekleyenler <span class="rozet ${bekleyenler.length ? "dolu" : ""}">${bekleyenler.length}</span></h2>
       <div class="liste" id="bekleyen">
@@ -221,6 +238,7 @@
 
     document.getElementById("cikisTus").onclick = () => cikis("");
     document.getElementById("pushDene").onclick = pushDene;
+    otoKur(bekleyenler.length);
     telegramGoster();
     hesaplarGoster(hesapMesaji);
 
@@ -315,6 +333,35 @@
   }
 
   // ---- Telegram bildirimleri ----
+  // Otomatik onay anahtarı
+  function otoKur(bekleyenSayisi) {
+    const kutu = document.getElementById("otoOnay");
+    const not = document.getElementById("otoNot");
+    const rozet = document.getElementById("otoRozet");
+    const yaz = () => {
+      not.textContent = kutu.checked
+        ? "Açık: gelen projeler onay beklemeden vitrine girer ve herkese bildirim gider. İstemediğini aşağıdan Kaldır ile çıkarabilirsin."
+          + (bekleyenSayisi ? ` Önceden gelen ${bekleyenSayisi} proje hala onayını bekliyor.` : "")
+        : "Kapalı: gelen projeler önce burada onayını bekler.";
+      rozet.textContent = kutu.checked ? "Açık" : "Kapalı";
+      rozet.classList.toggle("acik", kutu.checked);
+    };
+    yaz();
+    kutu.onchange = async () => {
+      kutu.disabled = true;
+      try {
+        const v = await istek("api/admin/ayar", "POST", { otomatikOnay: kutu.checked });
+        kutu.checked = v.otomatikOnay;
+      } catch (e) {
+        if (e.message === "401") return;
+        kutu.checked = !kutu.checked;
+        alert(e.message);
+      }
+      kutu.disabled = false;
+      yaz();
+    };
+  }
+
   // Proje sahibi hesapları: kullanıcı adı ve şifre değiştirme
   async function hesaplarGoster(mesaj = "") {
     const kutu = document.getElementById("hesaplar");

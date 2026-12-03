@@ -411,11 +411,14 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
     basvuruGecmisi.set(ip, gecmis);
     const yeniId = kimlikUret(veri.ad);
     if (govde.logo) logoKoy(yeniId, govde.logo);
-    durum.basvurular.push({ id: yeniId, ...veri, ...(hesap.kullanici ? { sahip: hesap.kullanici } : {}), tarih: new Date().toISOString() });
+    const basvuru = { id: yeniId, ...veri, ...(hesap.kullanici ? { sahip: hesap.kullanici } : {}), tarih: new Date().toISOString() };
+    const otomatik = durum.otomatikOnay === true;
+    if (otomatik) vitrineAl(basvuru); else durum.basvurular.push(basvuru);
     kaydet();
-    res.json(hesap.kullanici ? { tamam: true, kullanici: hesap.kullanici, oturum: oturumUret(hesap.kullanici) } : { tamam: true });
+    res.json({ tamam: true, otomatik, ...(hesap.kullanici ? { kullanici: hesap.kullanici, oturum: oturumUret(hesap.kullanici) } : {}) });
+    if (otomatik) yeniProjeyiDuyur(basvuru);
     tgGonder('proje', [
-      '🆕 <b>Vitrine yeni proje geldi</b>',
+      otomatik ? '✅ <b>Vitrine yeni proje eklendi (otomatik onay)</b>' : '🆕 <b>Vitrine yeni proje geldi</b>',
       '',
       `<b>${tgKacir(veri.ad)}</b>`,
       tgKacir(veri.aciklama),
@@ -425,7 +428,7 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
       govde.logo ? '🖼 logo eklenmiş' : null,
       hesap.kullanici ? `👤 hesap: ${tgKacir(hesap.kullanici)}${hesap.yeni ? ' (yeni)' : ''}` : null,
       '',
-      `Onaylamak için: ${SITE}/projevitrini/yonetim`,
+      otomatik ? `Gerekirse kaldırmak için: ${SITE}/projevitrini/yonetim` : `Onaylamak için: ${SITE}/projevitrini/yonetim`,
     ].filter((s) => s !== null).join('\n'));
   });
 
@@ -558,6 +561,7 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
     res.json({
       bekleyenler: durum.basvurular.map((b) => ({ ...b, logo: logoAdresi(b.id) })),
       aboneSayisi: aboneler ? aboneler.length : null,
+      otomatikOnay: durum.otomatikOnay === true,
       yayindakiler: projeListesi().map((p) => {
         const o = durum.onaylananlar.find((x) => x.id === p.id);
         return { ...p, kaynak: o ? 'basvuru' : 'hazir', sahip: o?.sahip || '' };
@@ -565,28 +569,38 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
     });
   });
 
+  function vitrineAl(b) {
+    durum.onaylananlar.push({
+      id: b.id, ad: b.ad, aciklama: b.aciklama, etiketler: b.etiketler, link: b.link, renk: b.renk,
+      iletisim: b.iletisim, ...(b.sahip ? { sahip: b.sahip } : {}), baslangicGoruntulenme: 0, onayTarihi: new Date().toISOString(),
+    });
+  }
+  function yeniProjeyiDuyur(b) {
+    herkeseBildir({
+      title: `Vitrine yeni proje: ${b.ad}`,
+      body: b.aciklama,
+      url: `/projevitrini/?proje=${encodeURIComponent(b.id)}`,
+      tag: 'vitrin-' + b.id,
+      icon: logoBilgi.has(b.id) ? `${SITE}/projevitrini/${logoAdresi(b.id)}` : undefined,
+    });
+  }
   router.post('/api/admin/basvuru/:id/:islem(onayla|reddet)', (req, res) => {
     const i = durum.basvurular.findIndex((b) => b.id === req.params.id);
     if (i < 0) return res.status(404).json({ hata: 'Başvuru bulunamadı.' });
     const [b] = durum.basvurular.splice(i, 1);
     if (req.params.islem === 'reddet') logoSil(b.id);
-    if (req.params.islem === 'onayla') {
-      durum.onaylananlar.push({
-        id: b.id, ad: b.ad, aciklama: b.aciklama, etiketler: b.etiketler, link: b.link, renk: b.renk,
-        iletisim: b.iletisim, ...(b.sahip ? { sahip: b.sahip } : {}), baslangicGoruntulenme: 0, onayTarihi: new Date().toISOString(),
-      });
-    }
+    if (req.params.islem === 'onayla') vitrineAl(b);
     kaydet();
     res.json({ tamam: true });
-    if (req.params.islem === 'onayla') {
-      herkeseBildir({
-        title: `Vitrine yeni proje: ${b.ad}`,
-        body: b.aciklama,
-        url: `/projevitrini/?proje=${encodeURIComponent(b.id)}`,
-        tag: 'vitrin-' + b.id,
-        icon: logoBilgi.has(b.id) ? `${SITE}/projevitrini/${logoAdresi(b.id)}` : undefined,
-      });
-    }
+    if (req.params.islem === 'onayla') yeniProjeyiDuyur(b);
+  });
+  // Otomatik onay: açıkken yeni gelen projeler beklemeden vitrine girer
+  router.post('/api/admin/ayar', (req, res) => {
+    const b = req.body || {};
+    if (typeof b.otomatikOnay !== 'boolean') return res.status(400).json({ hata: 'Geçersiz ayar.' });
+    durum.otomatikOnay = b.otomatikOnay;
+    kaydet();
+    res.json({ otomatikOnay: durum.otomatikOnay });
   });
 
   // Yöneticinin kendi cihazına deneme bildirimi (cihaz abone listesine de eklenir)

@@ -897,9 +897,12 @@
       const sonuc = await yanit.json().catch(() => ({}));
       if (!yanit.ok) throw new Error(sonuc.hata || "Gönderilemedi, tekrar dene.");
       if (sonuc.oturum) oturumKaydet({ kullanici: sonuc.kullanici, anahtar: sonuc.oturum });
+      if (sonuc.otomatik) yukle().catch(() => {});
       ekleIcerik.innerHTML =
         '<div class="tesekkur"><div class="buyuk">🎉</div><h2>Teşekkürler!</h2>' +
-        "<p>Projen onaya gönderildi. Onaylanınca vitrinde top olarak görünecek.</p>" +
+        (sonuc.otomatik
+          ? "<p>Projen vitrine eklendi. Topunu hemen görebilirsin.</p>"
+          : "<p>Projen onaya gönderildi. Onaylanınca vitrinde top olarak görünecek.</p>") +
         (sonuc.kullanici ? '<p>Projeni üstteki hesap düğmesinden istediğin zaman düzenleyebilirsin.</p>' : "") +
         '<button class="gonder" style="margin-top:20px" id="tamamTus">Tamam</button></div>';
       document.getElementById("tamamTus").onclick = ekleKapat;
