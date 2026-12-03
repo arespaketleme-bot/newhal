@@ -37,6 +37,8 @@ input{width:100%;padding:13px 14px;border:1px solid var(--cizgi);border-radius:1
 table{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;border:1px solid var(--cizgi)}
 th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--cizgi);font-size:.92rem}th{background:#fdf3cf;font-weight:600}
 td a{color:#1f7a3f;font-weight:600;text-decoration:none}
+.rozet{display:inline-block;background:#dcf8e6;color:#1f6b33;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:99px;margin-left:6px}
+.davetli{color:var(--soluk)}
 .no{display:inline-block;background:#fdf3cf;color:#8a6414;font-weight:700;border-radius:8px;padding:2px 8px;font-size:.85rem}
 .duzenle{font:inherit;font-size:.85rem;padding:6px 12px;border-radius:10px;border:1px solid var(--cizgi);background:#fff;cursor:pointer}
 .duzenle:hover{background:var(--koyu);color:#fff}
@@ -113,7 +115,7 @@ function ciz() {
         <button class="sil" data-id="${f.id}" data-islem="sil">Sil</button>
       </div>
     </div>`).join('') || '<p class="bos">Henüz fikir gelmedi.</p>';
-  document.getElementById('uyeler').innerHTML = uyeler.length ? `<input class="uye-ara" id="uyeAra" placeholder="Ad, telefon ya da # numara ara…"><table><tr><th>#</th><th>Ad soyad</th><th>Telefon</th><th>Üyelik tarihi</th><th></th></tr>${uyeler.map(u => `<tr data-ara="${kac((u.no + ' #' + u.no + ' ' + u.ad + ' ' + u.soyad + ' ' + u.telefon).toLocaleLowerCase('tr'))}"><td><span class="no">#${u.no}</span></td><td>${kac(u.ad)} ${kac(u.soyad)}</td><td><a href="${wa(u.telefon)}" target="_blank" rel="noopener">${kac(u.telefon)}</a></td><td>${tarih(u.tarih)}</td><td><button class="duzenle" data-duzenle="${u.id}">Düzenle</button></td></tr>`).join('')}</table>` : '<p class="bos">Henüz üye yok.</p>';
+  document.getElementById('uyeler').innerHTML = uyeler.length ? `<input class="uye-ara" id="uyeAra" placeholder="Ad, telefon ya da # numara ara…"><table><tr><th>#</th><th>Ad soyad</th><th>Telefon</th><th>Üyelik tarihi</th><th></th></tr>${uyeler.map(u => `<tr data-ara="${kac((u.no + ' #' + u.no + ' ' + u.ad + ' ' + u.soyad + ' ' + u.telefon).toLocaleLowerCase('tr'))}"><td><span class="no">#${u.no}</span></td><td>${kac(u.ad)} ${kac(u.soyad)}${u.davetSayisi ? ` <span class="rozet">📨 ${u.davetSayisi} davet</span>` : ""}${u.davetEden ? `<br><small class="davetli">#${u.davetEden} davet etti</small>` : ""}</td><td><a href="${wa(u.telefon)}" target="_blank" rel="noopener">${kac(u.telefon)}</a></td><td>${tarih(u.tarih)}</td><td><button class="duzenle" data-duzenle="${u.id}">Düzenle</button></td></tr>`).join('')}</table>` : '<p class="bos">Henüz üye yok.</p>';
   const ara = document.getElementById('uyeAra');
   if (ara) ara.oninput = () => { const q = ara.value.toLocaleLowerCase('tr').trim(); document.querySelectorAll('#uyeler tr[data-ara]').forEach(tr => tr.hidden = q && !tr.dataset.ara.includes(q)); };
 }

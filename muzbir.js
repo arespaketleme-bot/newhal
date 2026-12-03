@@ -57,7 +57,8 @@ module.exports = function muzbir(app, { db, getIp }) {
       const sonuc = await (kuyruk = kuyruk.then(async () => {
         const liste = await yukle();
         if (liste.some((u) => u.telefon === telefon)) return 'var';
-        liste.push({ id: crypto.randomUUID(), no: yeniNo(liste), ad, soyad, telefon, sifre: `${tuz}:${karma}`, tarih: new Date().toISOString() });
+        const davetNo = Number(req.body?.davet); const davetEden = Number.isInteger(davetNo) ? liste.find((x) => x.no === davetNo)?.id : undefined;
+        liste.push({ id: crypto.randomUUID(), no: yeniNo(liste), ad, soyad, telefon, sifre: `${tuz}:${karma}`, tarih: new Date().toISOString(), davetEden });
         await db.savePrivateJson(DOSYA, liste);
         return 'tamam';
       }).catch((e) => { uyeler = null; throw e; }));
@@ -196,7 +197,7 @@ module.exports = function muzbir(app, { db, getIp }) {
     if (sinirAsildi('yonetim:' + getIp(req)) && !yoneticiMi(req)) return res.status(429).json({ hata: 'Çok fazla deneme. Biraz sonra tekrar deneyin.' });
     if (!yoneticiMi(req)) return res.status(401).json({ hata: 'Şifre yanlış.' });
     try {
-      const uyeListe = (await yukle()).map((u) => ({ id: u.id, no: u.no, ad: u.ad, soyad: u.soyad, telefon: u.telefon, tarih: u.tarih })).sort((a, b) => a.no - b.no);
+      const hepsi = await yukle(); const uyeListe = hepsi.map((u) => ({ id: u.id, no: u.no, ad: u.ad, soyad: u.soyad, telefon: u.telefon, tarih: u.tarih, davetEden: hepsi.find((x) => x.id === u.davetEden)?.no, davetSayisi: hepsi.filter((x) => x.davetEden === u.id).length })).sort((a, b) => a.no - b.no);
       const f = await db.getPrivateJson(FIKIR_DOSYA);
       const fikirler = (Array.isArray(f) ? f : []).map(({ id, ad, telefon, metin, tarih, okundu }) => ({ id, ad, telefon, metin, tarih, okundu: !!okundu }));
       res.json({ uyeler: uyeListe.reverse(), fikirler: fikirler.reverse() });
