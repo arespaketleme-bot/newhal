@@ -754,9 +754,10 @@
       const yanit = await fetch(`api/projeler/${encodeURIComponent(v.id)}/goruntule`, { method: "POST" });
       const sonuc = await yanit.json();
       if (typeof sonuc.goruntulenme === "number") {
-        v.goruntulenme = sonuc.goruntulenme;
+        // arada liste yenilenmiş olabilir: güncel kayda yaz
+        t.veri.goruntulenme = Math.max(t.veri.goruntulenme, sonuc.goruntulenme);
         sayiYaz(t); toplamYaz(); hedefYaricaplariHesapla();
-        if (acikTop === t) document.getElementById("kartSayi").textContent = bicim(v.goruntulenme);
+        if (acikTop === t) document.getElementById("kartSayi").textContent = bicim(t.veri.goruntulenme);
         if (sonuc.sayildi) {
           t.el.classList.remove("parla"); void t.el.offsetWidth; t.el.classList.add("parla");
         }
