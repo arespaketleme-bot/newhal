@@ -149,7 +149,8 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
   }
   const imzala = (metin) => crypto.createHmac('sha256', hesaplar.gizli).update(metin).digest('base64url');
   function oturumUret(k) {
-    const govde = Buffer.from(`${k}|${Date.now() + OTURUM_SURESI}`).toString('base64url');
+    // sürüm: şifre değişince eski oturumlar kapansın diye
+    const govde = Buffer.from(`${k}|${Date.now() + OTURUM_SURESI}|${hesaplar.kullanicilar[k].os || 0}`).toString('base64url');
     return govde + '.' + imzala(govde);
   }
   function oturumCoz(req) {
@@ -157,8 +158,9 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
     if (!govde || !imza || !hesaplar.gizli) return '';
     const a = Buffer.from(imza), b = Buffer.from(imzala(govde));
     if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return '';
-    const [k, bitis] = Buffer.from(govde, 'base64url').toString().split('|');
-    return Number(bitis) > Date.now() && hesaplar.kullanicilar[k] ? k : '';
+    const [k, bitis, surum = '0'] = Buffer.from(govde, 'base64url').toString().split('|');
+    const kayit = Object.hasOwn(hesaplar.kullanicilar, k) ? hesaplar.kullanicilar[k] : null;
+    return Number(bitis) > Date.now() && kayit && String(kayit.os || 0) === surum ? k : '';
   }
   // Şifre denemesi: bir kişi 15 dakikada en fazla 10 kez yanlış girebilir
   const yanlisGirisler = new Map();
@@ -175,7 +177,7 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
     if (sifre.length < 6 || sifre.length > 100) return { hata: 'Şifre en az 6 karakter olmalı.' };
     const ip = istemciIp(req);
     if (girisKilitli(ip)) return { hata: 'Çok fazla yanlış deneme oldu. 15 dakika sonra tekrar dene.', kod: 429 };
-    const kayit = hesaplar.kullanicilar[k];
+    const kayit = Object.hasOwn(hesaplar.kullanicilar, k) ? hesaplar.kullanicilar[k] : null;
     if (kayit) {
       if (!(await sifreDogru(kayit, sifre))) {
         yanlisGirisYaz(ip);
@@ -433,7 +435,7 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
     if (girisKilitli(ip)) return res.status(429).json({ hata: 'Çok fazla yanlış deneme oldu. 15 dakika sonra tekrar dene.' });
     const k = kullaniciAdiTemizle((req.body || {}).kullanici);
     const sifre = String((req.body || {}).sifre || '');
-    const kayit = hesaplar.kullanicilar[k];
+    const kayit = Object.hasOwn(hesaplar.kullanicilar, k) ? hesaplar.kullanicilar[k] : null;
     try {
       if (!kayit || !sifre || !(await sifreDogru(kayit, sifre))) {
         yanlisGirisYaz(ip);
@@ -610,6 +612,39 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
       const kod = e.statusCode;
       res.status(502).json({ hata: kod === 404 || kod === 410 ? 'Bu cihazın aboneliği geçersiz olmuş. Sayfayı yenileyip tekrar dene.' : 'Bildirim gönderilemedi' + (kod ? ` (kod ${kod})` : '') + '.' });
     }
+  });
+
+  // Proje sahibi hesapları: liste, kullanıcı adı ve şifre değiştirme
+  router.get('/api/admin/hesaplar', (req, res) => {
+    const sayi = {};
+    for (const p of [...durum.basvurular, ...durum.onaylananlar]) if (p.sahip) sayi[p.sahip] = (sayi[p.sahip] || 0) + 1;
+    res.json(Object.entries(hesaplar.kullanicilar)
+      .map(([k, h]) => ({ kullanici: k, tarih: h.tarih, projeSayisi: sayi[k] || 0 }))
+      .sort((a, b) => String(b.tarih).localeCompare(String(a.tarih))));
+  });
+  router.post('/api/admin/hesap/:ad/duzenle', async (req, res) => {
+    const eski = req.params.ad;
+    if (!Object.hasOwn(hesaplar.kullanicilar, eski)) return res.status(404).json({ hata: 'Hesap bulunamadı.' });
+    const govde = req.body || {};
+    const yeniAd = govde.kullanici == null ? eski : kullaniciAdiTemizle(govde.kullanici);
+    const yeniSifre = String(govde.sifre || '');
+    if (!kullaniciAdiGecerli(yeniAd)) return res.status(400).json({ hata: 'Kullanıcı adı 3 ile 24 karakter olmalı. Harf, rakam, nokta ve alt çizgi kullanılabilir.' });
+    if (yeniAd !== eski && Object.hasOwn(hesaplar.kullanicilar, yeniAd)) return res.status(400).json({ hata: 'Bu kullanıcı adı başka bir hesapta var.' });
+    if (yeniSifre && (yeniSifre.length < 6 || yeniSifre.length > 100)) return res.status(400).json({ hata: 'Şifre en az 6 karakter olmalı.' });
+    const kayit = hesaplar.kullanicilar[eski];
+    if (yeniSifre) {
+      kayit.tuz = crypto.randomBytes(16).toString('hex');
+      kayit.ozet = await sifreOzeti(yeniSifre, kayit.tuz);
+      kayit.os = (kayit.os || 0) + 1; // eski oturumlar kapanır
+    }
+    if (yeniAd !== eski) {
+      delete hesaplar.kullanicilar[eski];
+      hesaplar.kullanicilar[yeniAd] = kayit;
+      for (const p of [...durum.basvurular, ...durum.onaylananlar]) if (p.sahip === eski) p.sahip = yeniAd;
+      kaydet();
+    }
+    hesapKaydet();
+    res.json({ tamam: true, kullanici: yeniAd });
   });
 
   router.post('/api/admin/proje/:id/duzenle', (req, res) => {

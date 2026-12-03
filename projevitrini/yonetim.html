@@ -73,6 +73,11 @@
   .duzen-form .hata { margin: 0; }
   .kucuk-oge .top { width: 22px; height: 22px; }
   .kucuk-oge h3 { font-size: 15px; font-weight: 500; }
+  .hesap-oge { grid-template-columns: 34px 1fr auto; align-items: center; padding: 12px 14px; }
+  .hesap-oge .ikon-k { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.06); }
+  .hesap-oge h3 { font-size: 15px; font-weight: 500; }
+  .hesap-oge .ek { margin-top: 4px; }
+  #hesaplar .bilgi { margin: 0 0 4px; }
   .kucuk-oge h3 .sahip { color: var(--soluk); font-size: 12px; margin-left: 6px; }
   .kucuk-oge .sayi { color: var(--soluk); font-size: 13px; white-space: nowrap; }
   @media (max-width: 560px) {
@@ -158,7 +163,7 @@
     girisGoster(hata);
   }
 
-  async function yukle() {
+  async function yukle(hesapMesaji = "") {
     let veri;
     try { veri = await istek("api/admin/durum"); }
     catch (e) { if (e.message !== "401") girisGoster(e.message); return; }
@@ -210,11 +215,14 @@
             <button class="kaldir duzenle-tus" data-duzenle>Düzenle</button>
             <button class="kaldir" data-islem="kaldir">Kaldır</button>
           </div>`).join("")}
-      </div>`;
+      </div>
+      <h2>Hesaplar <span class="rozet" id="hesapSayi">…</span></h2>
+      <div class="liste" id="hesaplar"></div>`;
 
     document.getElementById("cikisTus").onclick = () => cikis("");
     document.getElementById("pushDene").onclick = pushDene;
     telegramGoster();
+    hesaplarGoster(hesapMesaji);
 
     // Düzenleme formu: satırın altında açılır
     kok.querySelectorAll("button[data-duzenle]").forEach((tus) => {
@@ -307,6 +315,65 @@
   }
 
   // ---- Telegram bildirimleri ----
+  // Proje sahibi hesapları: kullanıcı adı ve şifre değiştirme
+  async function hesaplarGoster(mesaj = "") {
+    const kutu = document.getElementById("hesaplar");
+    if (!kutu) return;
+    let liste;
+    try { liste = await istek("api/admin/hesaplar"); }
+    catch (e) { if (e.message !== "401") kutu.innerHTML = `<div class="bos">${kacir(e.message)}</div>`; return; }
+    document.getElementById("hesapSayi").textContent = liste.length;
+    kutu.innerHTML = (mesaj ? `<div class="bilgi">${kacir(mesaj)}</div>` : "") + (liste.length ? liste.map((h) => `
+      <div class="oge hesap-oge" data-ad="${kacir(h.kullanici)}">
+        <div class="ikon-k">👤</div>
+        <div><h3>${kacir(h.kullanici)}</h3><div class="ek"><span>${h.projeSayisi} proje</span>${h.tarih ? `<span>Açılış: ${tarih(h.tarih)}</span>` : ""}</div></div>
+        <button class="kaldir duzenle-tus" data-hesap-duzenle>Düzenle</button>
+      </div>`).join("") : `<div class="bos">Henüz hesap açılmamış. Proje ekleyen biri kullanıcı adı ve şifre belirleyince burada görünür.</div>`);
+    kutu.querySelectorAll("[data-hesap-duzenle]").forEach((tus) => {
+      tus.onclick = () => {
+        const oge = tus.closest(".oge");
+        const acik = oge.querySelector(".duzen-form");
+        kutu.querySelectorAll(".duzen-form").forEach((f) => f.remove());
+        if (acik) return;
+        const eski = oge.dataset.ad;
+        const form = document.createElement("form");
+        form.className = "duzen-form";
+        form.innerHTML = `
+          <label>Kullanıcı adı<input name="kullanici" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+          <label>Yeni şifre<input name="sifre" maxlength="100" autocomplete="off" placeholder="Değiştirmeyeceksen boş bırak"></label>
+          <p class="tg-not" style="margin:0">Şifreyi değiştirince bu kişinin açık oturumları kapanır. Yeni bilgileri ona sen iletmelisin.</p>
+          <div class="hata" data-hata></div>
+          <div class="tuslar">
+            <button type="button" class="reddet" data-vazgec>Vazgeç</button>
+            <button type="submit" class="onayla">Kaydet</button>
+          </div>`;
+        form.kullanici.value = eski;
+        oge.appendChild(form);
+        form.kullanici.focus();
+        form.querySelector("[data-vazgec]").onclick = () => form.remove();
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          const hata = form.querySelector("[data-hata]");
+          const yeniAd = form.kullanici.value.trim();
+          const yeniSifre = form.sifre.value;
+          hata.textContent = "";
+          if (yeniSifre && yeniSifre.length < 6) { hata.textContent = "Şifre en az 6 karakter olmalı."; return; }
+          if (yeniAd.toLocaleLowerCase("tr-TR") === eski && !yeniSifre) { form.remove(); return; }
+          const kaydetTus = form.querySelector("button[type=submit]");
+          kaydetTus.disabled = true;
+          try {
+            const v = await istek(`api/admin/hesap/${encodeURIComponent(eski)}/duzenle`, "POST", { kullanici: yeniAd, sifre: yeniSifre || undefined });
+            const degisen = [v.kullanici !== eski ? `kullanıcı adı "${v.kullanici}" oldu` : "", yeniSifre ? "şifre değişti" : ""].filter(Boolean).join(", ");
+            // ad değişince proje satırlarındaki sahip adı da yenilensin
+            if (v.kullanici !== eski) yukle(`${eski}: ${degisen}.`); else hesaplarGoster(`${eski}: ${degisen}.`);
+          } catch (h) {
+            if (h.message !== "401") { hata.textContent = h.message; kaydetTus.disabled = false; }
+          }
+        };
+      };
+    });
+  }
+
   async function telegramGoster(mesaj = "", hataMi = false) {
     const kutu = document.getElementById("tgKutu");
     if (!kutu) return;
