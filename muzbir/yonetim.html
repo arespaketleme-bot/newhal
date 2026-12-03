@@ -37,7 +37,21 @@ input{width:100%;padding:13px 14px;border:1px solid var(--cizgi);border-radius:1
 table{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;border:1px solid var(--cizgi)}
 th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--cizgi);font-size:.92rem}th{background:#fdf3cf;font-weight:600}
 td a{color:#1f7a3f;font-weight:600;text-decoration:none}
-@media(max-width:640px){.kutular{grid-template-columns:1fr 1fr}th:nth-child(3),td:nth-child(3){display:none}}
+.no{display:inline-block;background:#fdf3cf;color:#8a6414;font-weight:700;border-radius:8px;padding:2px 8px;font-size:.85rem}
+.duzenle{font:inherit;font-size:.85rem;padding:6px 12px;border-radius:10px;border:1px solid var(--cizgi);background:#fff;cursor:pointer}
+.duzenle:hover{background:var(--koyu);color:#fff}
+.uye-ara{margin-bottom:12px}
+.perde{position:fixed;inset:0;background:#0e2a1ccc;display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
+.perde[hidden]{display:none}
+.duzen{background:#fff;border-radius:20px;padding:28px;width:100%;max-width:440px}
+.duzen h2{font-family:Fraunces,serif;margin:0 0 16px}
+.duzen label{display:block;font-size:.85rem;font-weight:600;margin-bottom:12px}.duzen label input{margin-top:6px}.duzen small{font-weight:400;color:var(--soluk)}
+.ikili{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dugmeler{display:flex;gap:8px;align-items:center}.dugmeler span{flex:1}
+.dugmeler button{font:inherit;padding:11px 16px;border-radius:12px;border:1px solid var(--cizgi);background:#fff;cursor:pointer}
+.dugmeler .kaydet{background:var(--koyu);color:#fff;border-color:var(--koyu);font-weight:600}
+.dugmeler .sil-dugme{color:#b3261e;border-color:#f3c9c5}
+@media(max-width:640px){.kutular{grid-template-columns:1fr 1fr}th:nth-child(4),td:nth-child(4){display:none}}
 </style>
 </head>
 <body>
@@ -58,6 +72,18 @@ td a{color:#1f7a3f;font-weight:600;text-decoration:none}
     <div id="fikirler"></div>
     <div id="uyeler" hidden></div>
   </main>
+</div>
+<div class="perde" id="duzenPerde" hidden>
+  <form class="duzen" id="duzenForm" novalidate>
+    <h2 id="duzenBaslik">Üye düzenle</h2>
+    <input type="hidden" name="uyeid">
+    <label>Üye no<input name="no" type="number" min="1" required></label>
+    <div class="ikili"><label>Ad<input name="ad" required></label><label>Soyad<input name="soyad" required></label></div>
+    <label>Telefon<input name="telefon" type="tel" required></label>
+    <label>Yeni şifre <small>(boş bırakırsanız değişmez)</small><input name="sifre" type="text" autocomplete="off" placeholder="En az 6 karakter"></label>
+    <p class="hata" id="duzenMesaj"></p>
+    <div class="dugmeler"><button type="button" class="sil-dugme" id="duzenSil">Üyeyi sil</button><span></span><button type="button" id="duzenKapat">Vazgeç</button><button class="kaydet">Kaydet</button></div>
+  </form>
 </div>
 <script>
 let sifre = sessionStorage.getItem('muzbirYonetim') || '', veri = null;
@@ -87,7 +113,9 @@ function ciz() {
         <button class="sil" data-id="${f.id}" data-islem="sil">Sil</button>
       </div>
     </div>`).join('') || '<p class="bos">Henüz fikir gelmedi.</p>';
-  document.getElementById('uyeler').innerHTML = uyeler.length ? `<table><tr><th>Ad soyad</th><th>Telefon</th><th>Üyelik tarihi</th></tr>${uyeler.map(u => `<tr><td>${kac(u.ad)} ${kac(u.soyad)}</td><td><a href="${wa(u.telefon)}" target="_blank" rel="noopener">${kac(u.telefon)}</a></td><td>${tarih(u.tarih)}</td></tr>`).join('')}</table>` : '<p class="bos">Henüz üye yok.</p>';
+  document.getElementById('uyeler').innerHTML = uyeler.length ? `<input class="uye-ara" id="uyeAra" placeholder="Ad, telefon ya da # numara ara…"><table><tr><th>#</th><th>Ad soyad</th><th>Telefon</th><th>Üyelik tarihi</th><th></th></tr>${uyeler.map(u => `<tr data-ara="${kac((u.no + ' #' + u.no + ' ' + u.ad + ' ' + u.soyad + ' ' + u.telefon).toLocaleLowerCase('tr'))}"><td><span class="no">#${u.no}</span></td><td>${kac(u.ad)} ${kac(u.soyad)}</td><td><a href="${wa(u.telefon)}" target="_blank" rel="noopener">${kac(u.telefon)}</a></td><td>${tarih(u.tarih)}</td><td><button class="duzenle" data-duzenle="${u.id}">Düzenle</button></td></tr>`).join('')}</table>` : '<p class="bos">Henüz üye yok.</p>';
+  const ara = document.getElementById('uyeAra');
+  if (ara) ara.oninput = () => { const q = ara.value.toLocaleLowerCase('tr').trim(); document.querySelectorAll('#uyeler tr[data-ara]').forEach(tr => tr.hidden = q && !tr.dataset.ara.includes(q)); };
 }
 document.getElementById('girisForm').addEventListener('submit', async e => {
   e.preventDefault(); sifre = document.getElementById('sifre').value;
@@ -106,6 +134,31 @@ document.getElementById('fikirler').addEventListener('click', async e => {
   await fetch('api/yonetim/fikir', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-yonetici-sifre': sifre }, body: JSON.stringify({ id: b.dataset.id, islem: b.dataset.islem }) });
   yukle();
 });
+const perde = document.getElementById('duzenPerde'), df = document.getElementById('duzenForm'), dm = document.getElementById('duzenMesaj');
+document.getElementById('uyeler').addEventListener('click', e => {
+  const b = e.target.closest('[data-duzenle]'); if (!b) return;
+  const u = veri.uyeler.find(x => x.id === b.dataset.duzenle); if (!u) return;
+  df.uyeid.value = u.id; df.no.value = u.no; df.ad.value = u.ad; df.soyad.value = u.soyad; df.telefon.value = u.telefon.replace(/^\+90/, '0'); df.sifre.value = '';
+  document.getElementById('duzenBaslik').textContent = `Üye #${u.no} düzenle`;
+  dm.textContent = ''; perde.hidden = false;
+});
+const kapat = () => perde.hidden = true;
+document.getElementById('duzenKapat').onclick = kapat;
+perde.addEventListener('click', e => { if (e.target === perde) kapat(); });
+async function uyeIslem(govde) {
+  const r = await fetch('api/yonetim/uye', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-yonetici-sifre': sifre }, body: JSON.stringify(govde) });
+  const v = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(v.hata || 'İşlem yapılamadı.');
+}
+df.addEventListener('submit', async e => {
+  e.preventDefault(); dm.textContent = '';
+  try { await uyeIslem({ id: df.uyeid.value, islem: 'guncelle', no: Number(df.no.value), ad: df.ad.value, soyad: df.soyad.value, telefon: df.telefon.value, sifre: df.sifre.value }); kapat(); await yukle(); }
+  catch (err) { dm.textContent = err.message; }
+});
+document.getElementById('duzenSil').onclick = async () => {
+  if (!confirm(`${df.ad.value} ${df.soyad.value} üyeliği silinsin mi? Bu geri alınamaz.`)) return;
+  try { await uyeIslem({ id: df.uyeid.value, islem: 'sil' }); kapat(); await yukle(); } catch (err) { dm.textContent = err.message; }
+};
 if (sifre) yukle().catch(() => sessionStorage.removeItem('muzbirYonetim'));
 </script>
 </body>

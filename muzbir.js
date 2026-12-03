@@ -14,9 +14,13 @@ module.exports = function muzbir(app, { db, getIp }) {
     if (!uyeler) {
       const v = await db.getPrivateJson(DOSYA);
       uyeler = Array.isArray(v) ? v : [];
+      // Numarası olmayan eski üyelere kayıt sırasına göre numara ver
+      let enBuyuk = uyeler.reduce((m, u) => Math.max(m, Number(u.no) || 0), 0);
+      [...uyeler].sort((a, b) => String(a.tarih).localeCompare(String(b.tarih))).forEach((u) => { if (!u.no) u.no = ++enBuyuk; });
     }
     return uyeler;
   }
+  const yeniNo = (liste) => liste.reduce((m, u) => Math.max(m, Number(u.no) || 0), 0) + 1;
 
   const denemeler = new Map();
   function sinirAsildi(ip) {
@@ -53,7 +57,7 @@ module.exports = function muzbir(app, { db, getIp }) {
       const sonuc = await (kuyruk = kuyruk.then(async () => {
         const liste = await yukle();
         if (liste.some((u) => u.telefon === telefon)) return 'var';
-        liste.push({ id: crypto.randomUUID(), ad, soyad, telefon, sifre: `${tuz}:${karma}`, tarih: new Date().toISOString() });
+        liste.push({ id: crypto.randomUUID(), no: yeniNo(liste), ad, soyad, telefon, sifre: `${tuz}:${karma}`, tarih: new Date().toISOString() });
         await db.savePrivateJson(DOSYA, liste);
         return 'tamam';
       }).catch((e) => { uyeler = null; throw e; }));
@@ -92,7 +96,7 @@ module.exports = function muzbir(app, { db, getIp }) {
     const k = tokenKarma(t);
     return (await yukle()).find((u) => (u.oturumlar || []).includes(k)) || null;
   }
-  const disaAcik = (u) => ({ ad: u.ad, soyad: u.soyad, whatsapp: WHATSAPP_LINK() });
+  const disaAcik = (u) => ({ no: u.no, ad: u.ad, soyad: u.soyad, whatsapp: WHATSAPP_LINK() });
 
   app.post('/muzbir/api/giris', express.json({ limit: '5kb' }), async (req, res) => {
     try {
@@ -192,7 +196,7 @@ module.exports = function muzbir(app, { db, getIp }) {
     if (sinirAsildi('yonetim:' + getIp(req)) && !yoneticiMi(req)) return res.status(429).json({ hata: 'Çok fazla deneme. Biraz sonra tekrar deneyin.' });
     if (!yoneticiMi(req)) return res.status(401).json({ hata: 'Şifre yanlış.' });
     try {
-      const uyeListe = (await yukle()).map((u) => ({ id: u.id, ad: u.ad, soyad: u.soyad, telefon: u.telefon, tarih: u.tarih }));
+      const uyeListe = (await yukle()).map((u) => ({ id: u.id, no: u.no, ad: u.ad, soyad: u.soyad, telefon: u.telefon, tarih: u.tarih })).sort((a, b) => a.no - b.no);
       const f = await db.getPrivateJson(FIKIR_DOSYA);
       const fikirler = (Array.isArray(f) ? f : []).map(({ id, ad, telefon, metin, tarih, okundu }) => ({ id, ad, telefon, metin, tarih, okundu: !!okundu }));
       res.json({ uyeler: uyeListe.reverse(), fikirler: fikirler.reverse() });
@@ -201,6 +205,47 @@ module.exports = function muzbir(app, { db, getIp }) {
       res.status(500).json({ hata: 'Bilgiler okunamadı.' });
     }
   });
+  // Üye düzenle / sil (yönetici)
+  app.post('/muzbir/api/yonetim/uye', express.json({ limit: '4kb' }), async (req, res) => {
+    if (!yoneticiMi(req)) return res.status(401).json({ hata: 'Şifre yanlış.' });
+    const { id, islem } = req.body || {};
+    try {
+      const sonuc = await (kuyruk = kuyruk.then(async () => {
+        const liste = await yukle();
+        const i = liste.findIndex((u) => u.id === id);
+        if (i < 0) return { kod: 404, hata: 'Üye bulunamadı.' };
+        if (islem === 'sil') {
+          liste.splice(i, 1);
+        } else {
+          const u = liste[i];
+          const ad = temizAd(req.body.ad), soyad = temizAd(req.body.soyad);
+          const telefon = temizTelefon(req.body.telefon);
+          const no = Number(req.body.no);
+          const sifre = String(req.body.sifre || '');
+          if (ad.length < 2 || ad.length > 50 || soyad.length < 2 || soyad.length > 50) return { kod: 400, hata: 'Ad ve soyad 2–50 harf olmalı.' };
+          if (!telefon) return { kod: 400, hata: 'Telefon 05XX XXX XX XX biçiminde olmalı.' };
+          if (liste.some((x) => x.id !== id && x.telefon === telefon)) return { kod: 409, hata: 'Bu telefon başka bir üyede kayıtlı.' };
+          if (!Number.isInteger(no) || no < 1 || no > 999999) return { kod: 400, hata: 'Üye numarası pozitif bir sayı olmalı.' };
+          if (liste.some((x) => x.id !== id && x.no === no)) return { kod: 409, hata: `#${no} numarası başka bir üyede.` };
+          if (sifre && (sifre.length < 6 || sifre.length > 100)) return { kod: 400, hata: 'Yeni şifre en az 6 karakter olmalı.' };
+          Object.assign(u, { ad, soyad, telefon, no });
+          if (sifre) {
+            const tuz = crypto.randomBytes(16).toString('hex');
+            u.sifre = `${tuz}:${crypto.scryptSync(sifre, tuz, 64).toString('hex')}`;
+            u.oturumlar = [];
+          }
+        }
+        await db.savePrivateJson(DOSYA, liste);
+        return { kod: 200 };
+      }).catch((e) => { uyeler = null; throw e; }));
+      if (sonuc.kod !== 200) return res.status(sonuc.kod).json({ hata: sonuc.hata });
+      res.json({ tamam: true });
+    } catch (e) {
+      console.error('Muzbir üye düzenleme hatası:', e.message);
+      res.status(500).json({ hata: 'İşlem yapılamadı.' });
+    }
+  });
+
   app.post('/muzbir/api/yonetim/fikir', express.json({ limit: '2kb' }), async (req, res) => {
     if (!yoneticiMi(req)) return res.status(401).json({ hata: 'Şifre yanlış.' });
     const { id, islem } = req.body || {};

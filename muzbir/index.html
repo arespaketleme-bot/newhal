@@ -82,6 +82,7 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
 .pencere>p a,.geri{color:var(--yesil);font-weight:600}
 .geri{display:inline-block;margin-top:10px;font-size:.9rem;text-decoration:none}
 .alan textarea{display:block;width:100%;margin-top:6px;padding:13px 14px;border:1px solid var(--cizgi);border-radius:12px;font:inherit;background:#fdfcf8;resize:vertical}
+.uye-no{display:inline-block;background:#fdf3cf;color:#8a6414;font-weight:700;font-size:.8rem;padding:4px 10px;border-radius:99px;margin-bottom:8px}
 .secimler{display:grid;gap:12px}
 .secim{display:grid;grid-template-columns:48px 1fr;grid-template-rows:auto auto;column-gap:14px;align-items:center;text-align:left;padding:18px;border:1px solid var(--cizgi);border-radius:18px;background:#fff;font:inherit;cursor:pointer;text-decoration:none;color:var(--yazi);transition:.2s}
 .secim:hover{border-color:var(--sari);box-shadow:0 10px 24px -12px #0e2a1c55;transform:translateY(-2px)}
@@ -252,7 +253,7 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
     <p class="mesaj"></p>
   </form>
   <div class="pencere" data-ekran="panel">
-    <h2 id="selam">Hoş geldiniz</h2>
+    <span class="uye-no" id="uyeNo"></span><h2 id="selam">Hoş geldiniz</h2>
     <p>Ne yapmak istersiniz?</p>
     <div class="secimler">
       <button type="button" class="secim" data-git="fikir"><span>💡</span><b>Bir fikrim var</b><small>Önerinizi bize iletin</small></button>
@@ -308,7 +309,7 @@ function uyeGuncelle(u) {
   document.getElementById('girisLink').textContent = u ? 'Çıkış yap' : 'Giriş yap';
   document.getElementById('uyeLink').textContent = u ? 'Hesabım' : 'Üye ol';
   if (!u) return;
-  document.getElementById('selam').textContent = `Hoş geldiniz, ${u.ad}`;
+  document.getElementById('selam').textContent = `Hoş geldiniz, ${u.ad}`; document.getElementById('uyeNo').textContent = u.no ? `Üye no #${u.no}` : '';
   const wa = document.getElementById('waLink');
   if (u.whatsapp) { wa.href = u.whatsapp; wa.classList.remove('pasif'); document.getElementById('waNot').textContent = 'Üreticilerle sohbete katılın'; }
   else { wa.removeAttribute('href'); wa.classList.add('pasif'); document.getElementById('waNot').textContent = 'Grup bağlantısı yakında eklenecek'; }
