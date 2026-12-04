@@ -70,7 +70,7 @@ app.use((req, res, next) => {
 });
 // Fotoğraf yükleme kendi (daha büyük) sınırıyla ayrıca okunur
 const jsonSmall = express.json();
-app.use((req, res, next) => (req.path === '/api/uploads' || req.path === '/api/collector/posts' || req.path.startsWith('/projevitrini/api/') ? next() : jsonSmall(req, res, next)));
+app.use((req, res, next) => (req.path === '/api/uploads' || req.path === '/api/collector/posts' || req.path.startsWith('/projevitrini/api/') || req.hostname === 'www.projevitrini.com.tr' ? next() : jsonSmall(req, res, next)));
 // "/?ilan=<kimlik>" bağlantısı paylaşılınca Facebook/WhatsApp önizlemesi ilanın kendi resmi ve başlığıyla çıksın
 const INDEX_HTML = path.join(__dirname, 'public', 'index.html');
 const escAttr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -86,6 +86,14 @@ app.use((req, res, next) => {
   if (req.hostname === 'muzbir.com') {
     if (req.path === '/muzbir' || req.path.startsWith('/muzbir/')) return res.redirect(301, req.originalUrl.replace(/^\/muzbir/, '') || '/');
     req.url = '/muzbir' + req.url;
+  }
+  // projevitrini.com.tr: adres çubuğu www.projevitrini.com.tr kalır, içerik /projevitrini bölümünden sunulur
+  if (req.hostname === 'projevitrini.com.tr') return res.redirect(301, 'https://www.projevitrini.com.tr' + req.originalUrl);
+  if (req.hostname === 'www.projevitrini.com.tr') {
+    if (req.method === 'GET' && (req.path === '/projevitrini' || req.path.startsWith('/projevitrini/'))) {
+      return res.redirect(301, req.originalUrl.replace(/^\/projevitrini/, '') || '/');
+    }
+    if (!req.path.startsWith('/icons/')) req.url = '/projevitrini' + req.url; // simgeler sitenin ortak klasöründen gelir
   }
   next();
 });
