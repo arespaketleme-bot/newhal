@@ -371,6 +371,7 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
   });
 
   router.get('/api/projeler', (req, res) => res.json(projeListesi()));
+  router.get('/api/ayarlar', (req, res) => res.json({ whatsapp: durum.whatsapp || '' }));
 
   router.get('/api/logo/:id', (req, res) => {
     const b = logoBilgi.get(req.params.id);
@@ -415,7 +416,7 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
     const otomatik = durum.otomatikOnay === true;
     if (otomatik) vitrineAl(basvuru); else durum.basvurular.push(basvuru);
     kaydet();
-    res.json({ tamam: true, otomatik, ...(hesap.kullanici ? { kullanici: hesap.kullanici, oturum: oturumUret(hesap.kullanici) } : {}) });
+    res.json({ tamam: true, otomatik, id: yeniId, ...(hesap.kullanici ? { kullanici: hesap.kullanici, oturum: oturumUret(hesap.kullanici) } : {}) });
     if (otomatik) yeniProjeyiDuyur(basvuru);
     tgGonder('proje', [
       otomatik ? '✅ <b>Vitrine yeni proje eklendi (otomatik onay)</b>' : '🆕 <b>Vitrine yeni proje geldi</b>',
@@ -562,12 +563,23 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
       bekleyenler: durum.basvurular.map((b) => ({ ...b, logo: logoAdresi(b.id) })),
       aboneSayisi: aboneler ? aboneler.length : null,
       otomatikOnay: durum.otomatikOnay === true,
+      whatsapp: durum.whatsapp || '',
       yayindakiler: projeListesi().map((p) => {
         const o = durum.onaylananlar.find((x) => x.id === p.id);
         return { ...p, kaynak: o ? 'basvuru' : 'hazir', sahip: o?.sahip || '' };
       }),
     });
   });
+
+  // WhatsApp numarası: rakamlara indirilir, Türkiye numarası 90 ile başlatılır. "" = kapalı, null = geçersiz
+  function whatsappTemizle(s) {
+    let r = String(s == null ? "" : s).replace(/\D/g, "");
+    if (!r) return String(s == null ? "" : s).trim() ? null : "";
+    if (r.startsWith("00")) r = r.slice(2);
+    else if (r.startsWith("0")) r = "90" + r.slice(1);
+    else if (r.length === 10 && r.startsWith("5")) r = "90" + r;
+    return /^[1-9]\d{9,14}$/.test(r) ? r : null;
+  }
 
   function vitrineAl(b) {
     durum.onaylananlar.push({
@@ -597,10 +609,18 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
   // Otomatik onay: açıkken yeni gelen projeler beklemeden vitrine girer
   router.post('/api/admin/ayar', (req, res) => {
     const b = req.body || {};
-    if (typeof b.otomatikOnay !== 'boolean') return res.status(400).json({ hata: 'Geçersiz ayar.' });
-    durum.otomatikOnay = b.otomatikOnay;
+    const oto = b.otomatikOnay, wa = b.whatsapp;
+    if (oto === undefined && wa === undefined) return res.status(400).json({ hata: 'Geçersiz ayar.' });
+    if (oto !== undefined && typeof oto !== 'boolean') return res.status(400).json({ hata: 'Geçersiz ayar.' });
+    let waTemiz;
+    if (wa !== undefined) {
+      waTemiz = typeof wa === 'string' && wa.length <= 40 ? whatsappTemizle(wa) : null;
+      if (waTemiz === null) return res.status(400).json({ hata: 'Numara geçersiz. Örnek: 0532 123 45 67' });
+    }
+    if (oto !== undefined) durum.otomatikOnay = oto;
+    if (waTemiz !== undefined) durum.whatsapp = waTemiz;
     kaydet();
-    res.json({ otomatikOnay: durum.otomatikOnay });
+    res.json({ otomatikOnay: durum.otomatikOnay === true, whatsapp: durum.whatsapp || '' });
   });
 
   // Yöneticinin kendi cihazına deneme bildirimi (cihaz abone listesine de eklenir)

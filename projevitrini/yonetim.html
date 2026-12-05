@@ -199,6 +199,15 @@
         </label>
         <p class="tg-not" id="otoNot"></p>
       </div>
+      <div class="tg" id="waKutu">
+        <div class="tg-bas"><span class="tg-ikon">💬</span><b>WhatsApp sohbet düğmesi</b><span class="rozet ${veri.whatsapp ? "acik" : ""}" id="waRozet">${veri.whatsapp ? "Açık" : "Kapalı"}</span></div>
+        <p class="tg-not">Vitrinin sağ alt köşesinde WhatsApp düğmesi çıkar. Ziyaretçi mesajını yazar, mesaj bu numaraya WhatsApp'tan gelir. Numarayı silip kaydedersen düğme kalkar.</p>
+        <form class="tg-form" id="waForm">
+          <input name="numara" type="tel" inputmode="tel" maxlength="40" placeholder="Örnek: 0532 123 45 67" value="${kacir(waGoster(veri.whatsapp))}" autocomplete="off">
+          <button class="onayla" type="submit">Kaydet</button>
+        </form>
+        <p class="tg-not" id="waNot"></p>
+      </div>
       <div class="tg" id="tgKutu"></div>
       <h2>Onay bekleyenler <span class="rozet ${bekleyenler.length ? "dolu" : ""}">${bekleyenler.length}</span></h2>
       <div class="liste" id="bekleyen">
@@ -239,6 +248,7 @@
     document.getElementById("cikisTus").onclick = () => cikis("");
     document.getElementById("pushDene").onclick = pushDene;
     otoKur(bekleyenler.length);
+    waKur();
     telegramGoster();
     hesaplarGoster(hesapMesaji);
 
@@ -359,6 +369,36 @@
       }
       kutu.disabled = false;
       yaz();
+    };
+  }
+
+  // WhatsApp numarası: 905321234567 -> +90 532 123 45 67
+  function waGoster(n) {
+    const m = /^90(\d{3})(\d{3})(\d{2})(\d{2})$/.exec(n || "");
+    return m ? `+90 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : (n ? "+" + n : "");
+  }
+  function waKur() {
+    const form = document.getElementById("waForm");
+    const not = document.getElementById("waNot");
+    const rozet = document.getElementById("waRozet");
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const tus = form.querySelector("button");
+      tus.disabled = true;
+      not.className = "tg-not";
+      not.textContent = "";
+      try {
+        const v = await istek("api/admin/ayar", "POST", { whatsapp: form.numara.value });
+        form.numara.value = waGoster(v.whatsapp);
+        rozet.textContent = v.whatsapp ? "Açık" : "Kapalı";
+        rozet.classList.toggle("acik", !!v.whatsapp);
+        not.textContent = v.whatsapp ? "Kaydedildi. Düğme vitrinde görünüyor." : "Numara silindi. Düğme vitrinden kalktı.";
+      } catch (e) {
+        if (e.message === "401") return;
+        not.className = "tg-not hata";
+        not.textContent = e.message;
+      }
+      tus.disabled = false;
     };
   }
 

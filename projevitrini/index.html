@@ -208,6 +208,31 @@
     @keyframes seritGel { from { opacity: 0; transform: translateY(12px); } }
     #bildirimSerit .metin { font-size: 13px; flex: 1; }
   }
+  .liste-ara {
+    position: sticky; top: 0; z-index: 2; max-width: 860px; margin: 0 auto 12px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 14px; border-radius: 16px; border: 1px solid var(--cizgi);
+    background: #12141d;
+    /* kayan satırlar aramanın üstündeki boşlukta görünmesin */
+    box-shadow: 0 -60px 0 40px var(--alan);
+  }
+  .liste-ara:focus-within { border-color: rgba(255,255,255,.28); }
+  .liste-ara .buyutec { color: var(--soluk); font-size: 15px; }
+  .liste-ara input {
+    flex: 1; min-width: 0; font: inherit; font-size: 15px; color: var(--yazi);
+    background: transparent; border: 0; outline: none; padding: 13px 0;
+  }
+  .liste-ara input::placeholder { color: var(--soluk); }
+  .liste-ara input::-webkit-search-cancel-button { display: none; }
+  .liste-ara .ara-sayi { color: var(--soluk); font-size: 12px; white-space: nowrap; }
+  .liste-ara .ara-temizle {
+    font: inherit; font-size: 18px; line-height: 1; cursor: pointer; width: 30px; height: 30px; flex: none;
+    border: 0; border-radius: 50%; background: transparent; color: var(--soluk);
+  }
+  .liste-ara .ara-temizle:hover { color: var(--yazi); background: rgba(255,255,255,.06); }
+  .liste-ara .ara-temizle[hidden] { display: none; }
+  .liste-bos { max-width: 860px; margin: 28px auto; text-align: center; color: var(--soluk); font-size: 15px; }
+  .liste-bos[hidden] { display: none; }
   #listeIc { list-style: none; max-width: 860px; margin: 0 auto; display: grid; gap: 10px; }
   .satir {
     display: grid; grid-template-columns: 34px 46px 1fr auto; gap: 14px; align-items: center;
@@ -328,6 +353,24 @@
   .tesekkur { text-align: center; padding: 20px 0 6px; position: relative; }
   .tesekkur .buyuk { font-size: 44px; }
   .tesekkur p { color: #c5c8d6; margin-top: 8px; line-height: 1.5; }
+  .paylas-sor {
+    margin-top: 20px; padding: 16px; border-radius: 18px;
+    background: rgba(37,211,102,.08); border: 1px solid rgba(37,211,102,.25);
+  }
+  .tesekkur .paylas-soru { margin: 0 0 12px; color: var(--yazi); font-weight: 500; }
+  .paylas-tuslar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .paylas-evet {
+    font: inherit; font-weight: 700; font-size: 15px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 18px; border-radius: 999px; border: 0; background: #25d366; color: #0b2e18;
+  }
+  .paylas-evet:hover { background: #2fe072; }
+  .paylas-evet svg { width: 20px; height: 20px; }
+  .paylas-hayir {
+    font: inherit; font-size: 14px; cursor: pointer; padding: 11px 18px; border-radius: 999px;
+    border: 1px solid var(--cizgi); background: transparent; color: var(--soluk);
+  }
+  .paylas-hayir:hover { color: var(--yazi); background: rgba(255,255,255,.05); }
   #ekleKart { max-height: calc(100vh - 32px); overflow-y: auto; }
 
   @media (max-width: 600px) {
@@ -344,8 +387,76 @@
     #alan { border-radius: 20px; }
     #ipucu { font-size: 12px; }
   }
+  /* WhatsApp sohbet kutusu (sağ alt) */
+  #wa { position: fixed; right: calc(var(--bosluk) + 16px); bottom: calc(var(--bosluk) + 16px); z-index: 5; }
+  #wa[hidden] { display: none; }
+  #waTus {
+    width: 58px; height: 58px; border-radius: 50%; border: 0; cursor: pointer;
+    background: #25d366; color: #fff; display: grid; place-items: center;
+    box-shadow: 0 10px 30px -8px rgba(37,211,102,.7), 0 4px 12px rgba(0,0,0,.35);
+    transition: transform .2s, background .2s;
+  }
+  #waTus:hover { transform: scale(1.06); }
+  #waTus:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  #waTus svg { width: 32px; height: 32px; }
+  #waTus .kapat-ikon { font-size: 30px; line-height: 1; display: none; }
+  #wa.acik #waTus { background: #1faa52; }
+  #wa.acik #waTus svg { display: none; }
+  #wa.acik #waTus .kapat-ikon { display: block; }
+  #waKutu {
+    position: absolute; right: 0; bottom: 74px; width: min(340px, calc(100vw - 32px));
+    border-radius: 18px; overflow: hidden; background: #efeae2; color: #111b21;
+    box-shadow: 0 24px 60px -12px rgba(0,0,0,.65);
+    transform-origin: bottom right; transform: scale(.9) translateY(8px); opacity: 0; pointer-events: none;
+    transition: transform .2s cubic-bezier(.2,.9,.3,1.2), opacity .15s;
+  }
+  #wa.acik #waKutu { transform: none; opacity: 1; pointer-events: auto; }
+  .wa-bas { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #008069; color: #fff; }
+  .wa-avatar {
+    width: 40px; height: 40px; border-radius: 50%; flex: none; display: grid; place-items: center;
+    background: #fff; color: #008069; font-weight: 700; font-size: 14px;
+  }
+  .wa-bas b { display: block; font-size: 16px; }
+  .wa-bas small { display: block; font-size: 12px; opacity: .85; margin-top: 2px; }
+  .wa-govde {
+    padding: 18px 14px; min-height: 120px;
+    background-color: #efeae2;
+    background-image: radial-gradient(rgba(0,0,0,.05) 1px, transparent 1px);
+    background-size: 14px 14px;
+  }
+  .wa-balon {
+    position: relative; max-width: 88%; background: #fff; border-radius: 0 10px 10px 10px;
+    padding: 8px 10px 18px; font-size: 14px; line-height: 1.45; box-shadow: 0 1px 1px rgba(0,0,0,.12);
+    white-space: pre-line;
+  }
+  .wa-balon::before {
+    content: ""; position: absolute; left: -7px; top: 0;
+    border-top: 0 solid transparent; border-right: 8px solid #fff; border-bottom: 10px solid transparent;
+  }
+  .wa-balon .saat { position: absolute; right: 8px; bottom: 4px; font-size: 11px; color: #667781; }
+  .wa-alt { display: flex; align-items: flex-end; gap: 8px; padding: 10px; background: #f0f2f5; }
+  .wa-alt textarea {
+    flex: 1; min-width: 0; resize: none; font: inherit; font-size: 14px; line-height: 1.4; color: #111b21;
+    border: 0; border-radius: 20px; padding: 10px 14px; background: #fff; outline: none; max-height: 110px;
+  }
+  .wa-alt textarea::placeholder { color: #8696a0; }
+  .wa-gonder {
+    width: 42px; height: 42px; border-radius: 50%; border: 0; cursor: pointer; flex: none;
+    background: #008069; color: #fff; display: grid; place-items: center;
+  }
+  .wa-gonder:hover { background: #017561; }
+  .wa-gonder svg { width: 20px; height: 20px; margin-left: 2px; }
+  .wa-not { padding: 0 14px 10px; background: #f0f2f5; font-size: 11px; color: #667781; text-align: center; }
+  body.wa-var #liste { padding-bottom: 110px; }
+  @media (max-width: 600px) {
+    #wa { right: calc(var(--bosluk) + 10px); bottom: calc(var(--bosluk) + 10px); }
+    #waTus { width: 54px; height: 54px; }
+    body.wa-var #bildirimSerit { right: 80px; }
+    body.wa-var #ipucu { display: none; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .kart { transition: none; }
+    #waKutu, #waTus { transition: none; }
   }
 </style>
 </head>
@@ -375,8 +486,43 @@
     <button type="button" id="bildirimAc">Bildirimleri aç</button>
     <button type="button" id="bildirimKapat" class="kapat-k" aria-label="Şimdi değil">×</button>
   </div>
-  <div id="liste" aria-label="Proje listesi"><ol id="listeIc"></ol></div>
+  <div id="liste" aria-label="Proje listesi">
+    <div class="liste-ara" role="search">
+      <span class="buyutec" aria-hidden="true">🔍</span>
+      <input type="search" id="listeAra" placeholder="Proje ara: ad, açıklama ya da etiket" aria-label="Proje ara" autocomplete="off" enterkeyhint="search">
+      <span class="ara-sayi" id="araSayi" aria-live="polite"></span>
+      <button type="button" class="ara-temizle" id="araTemizle" aria-label="Aramayı temizle" hidden>×</button>
+    </div>
+    <ol id="listeIc"></ol>
+    <p class="liste-bos" id="listeBos" hidden></p>
+  </div>
 </main>
+<div id="wa" hidden>
+  <div id="waKutu" role="dialog" aria-label="WhatsApp ile yaz" aria-hidden="true">
+    <div class="wa-bas">
+      <div class="wa-avatar" aria-hidden="true">PV</div>
+      <div><b>Proje Vitrini</b><small>Genelde hızlı yanıt verir</small></div>
+    </div>
+    <div class="wa-govde">
+      <div class="wa-balon">Merhaba 👋
+Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz.<span class="saat" id="waSaat"></span></div>
+    </div>
+    <form class="wa-alt" id="waForm">
+      <textarea id="waMesaj" rows="1" maxlength="1000" placeholder="Mesajını yaz" aria-label="Mesaj" tabindex="-1"></textarea>
+      <button class="wa-gonder" type="submit" aria-label="WhatsApp'ta gönder" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 20.6 21.5 12 2.5 3.4l.01 6.7L16 12 2.51 13.9z"/></svg>
+      </button>
+    </form>
+    <div class="wa-not">Gönder'e basınca WhatsApp açılır.</div>
+  </div>
+  <button id="waTus" type="button" aria-label="WhatsApp ile yaz" aria-expanded="false" aria-controls="waKutu">
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <path fill="currentColor" d="M16 3C8.8 3 3 8.7 3 15.8c0 2.5.7 4.9 2 6.9L3 29l6.5-2c1.9 1 4.1 1.6 6.5 1.6 7.2 0 13-5.7 13-12.8S23.2 3 16 3zm0 23.3c-2.1 0-4.1-.6-5.8-1.7l-.4-.2-3.9 1.2 1.2-3.7-.3-.4a10.4 10.4 0 0 1-1.4-5.2C5.4 10 10.2 5.3 16 5.3S26.6 10 26.6 15.8 21.8 26.3 16 26.3z"/>
+      <path fill="currentColor" d="M21.9 18.6c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.3-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8 0 1.6 1.2 3.2 1.4 3.4.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/>
+    </svg>
+    <span class="kapat-ikon" aria-hidden="true">×</span>
+  </button>
+</div>
 
 <div id="perde" role="dialog" aria-modal="true" aria-labelledby="kartBaslik">
   <div class="kart" id="kart">
@@ -569,11 +715,30 @@
   let gorunum = "balon";
   try { if (localStorage.getItem("vitrinGorunum") === "liste") gorunum = "liste"; } catch {}
 
+  // Liste araması: büyük/küçük harf ve Türkçe harf farkı gözetmez (görsel = gorsel)
+  const araKutu = document.getElementById("listeAra");
+  const araSayi = document.getElementById("araSayi");
+  const araTemizle = document.getElementById("araTemizle");
+  const listeBos = document.getElementById("listeBos");
+  const HARF = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u", â: "a", î: "i", û: "u" };
+  const sade = (s) => String(s || "").toLocaleLowerCase("tr").replace(/[çğıöşüâîû]/g, (h) => HARF[h]);
+  function eslesir(v, kelimeler) {
+    const metin = sade([v.ad, v.aciklama, ...(v.etiketler || [])].join(" "));
+    return kelimeler.every((k) => metin.includes(k));
+  }
+
   function listeCiz() {
     const sirali = [...toplar].sort((a, b) => b.veri.goruntulenme - a.veri.goruntulenme);
     const enCok = Math.max(1, ...sirali.map((t) => t.veri.goruntulenme));
+    const aranan = araKutu.value.trim();
+    const kelimeler = sade(aranan).split(/\s+/).filter(Boolean);
+    const gorunen = sirali.map((t, i) => [t, i]).filter(([t]) => !kelimeler.length || eslesir(t.veri, kelimeler));
+    araTemizle.hidden = !aranan;
+    araSayi.textContent = kelimeler.length ? `${gorunen.length} / ${sirali.length}` : "";
+    listeBos.hidden = gorunen.length > 0 || !kelimeler.length;
+    listeBos.textContent = `"${aranan}" ile eşleşen proje yok.`;
     listeIc.innerHTML = "";
-    sirali.forEach((t, i) => {
+    gorunen.forEach(([t, i]) => {
       const v = t.veri;
       const li = document.createElement("li");
       li.className = "satir";
@@ -610,6 +775,12 @@
     if (yeni === "liste") { listeKutu.style.paddingTop = baslik.offsetHeight + 8 + "px"; listeCiz(); }
   }
   document.querySelectorAll(".gorunum button").forEach((b) => (b.onclick = () => gorunumAyarla(b.dataset.gorunum)));
+  araKutu.addEventListener("input", () => { listeKutu.scrollTop = 0; listeCiz(); });
+  araKutu.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && araKutu.value) { e.stopPropagation(); araKutu.value = ""; listeCiz(); }
+    if (e.key === "Enter") { e.preventDefault(); const ilk = listeIc.querySelector(".satir"); if (ilk) ilk.focus(); }
+  });
+  araTemizle.onclick = () => { araKutu.value = ""; listeCiz(); araKutu.focus(); };
 
   // Sürükle, fırlat, tıkla
   function surukleBagla(t) {
@@ -867,6 +1038,27 @@
     form.addEventListener("submit", gonder);
   }
 
+  // WhatsApp paylaşım metni. *yıldız* WhatsApp'ta kalın, _alt çizgi_ eğik yazar.
+  function paylasimSablonu(p) {
+    const tek = (s) => String(s || "").replace(/\s+/g, " ").replace(/[*_~`]/g, "").trim();
+    const vitrin = new URL("./", location.href).href;
+    const adres = p.id ? `${vitrin}?proje=${encodeURIComponent(p.id)}` : vitrin;
+    const etiketler = String(p.etiketler || "").split(",").map(tek).filter(Boolean).slice(0, 4);
+    let link = tek(p.link);
+    if (link && !/^https?:\/\//i.test(link)) link = "https://" + link;
+    return [
+      p.id ? `🚀 *${tek(p.ad)}* artık Proje Vitrini'nde!` : `🚀 Yeni projem *${tek(p.ad)}* Proje Vitrini'ne geliyor!`,
+      "",
+      `_${tek(p.aciklama)}_`,
+      "",
+      ...(etiketler.length ? [`🏷️ ${etiketler.join(" · ")}`] : []),
+      ...(link ? [`🔗 ${link}`] : []),
+      ...(etiketler.length || link ? [""] : []),
+      p.id ? "👉 Vitrinde topuna dokun, büyümesine yardım et:" : "👉 Vitrine göz at, onaylanınca topum orada olacak:",
+      adres,
+    ].join("\n");
+  }
+
   async function gonder(e) {
     e.preventDefault();
     const form = e.target;
@@ -904,8 +1096,25 @@
           ? "<p>Projen vitrine eklendi. Topunu hemen görebilirsin.</p>"
           : "<p>Projen onaya gönderildi. Onaylanınca vitrinde top olarak görünecek.</p>") +
         (sonuc.kullanici ? '<p>Projeni üstteki hesap düğmesinden istediğin zaman düzenleyebilirsin.</p>' : "") +
+        '<div class="paylas-sor" id="paylasSor"><p class="paylas-soru">Projeni WhatsApp\'ta paylaşmak ister misin?</p>' +
+        '<div class="paylas-tuslar"><button type="button" class="paylas-evet" id="paylasEvet">' +
+        document.querySelector("#waTus svg").outerHTML + 'Evet, paylaş</button>' +
+        '<button type="button" class="paylas-hayir" id="paylasHayir">Hayır</button></div></div>' +
         '<button class="gonder" style="margin-top:20px" id="tamamTus">Tamam</button></div>';
       document.getElementById("tamamTus").onclick = ekleKapat;
+      const paylasMetni = paylasimSablonu({
+        ad: form.ad.value, aciklama: form.aciklama.value, link: form.link.value,
+        etiketler: form.etiketler.value, id: sonuc.otomatik ? sonuc.id : "",
+      });
+      const paylasSor = document.getElementById("paylasSor");
+      document.getElementById("paylasHayir").onclick = () => paylasSor.remove();
+      document.getElementById("paylasEvet").onclick = () => {
+        window.open("https://wa.me/?text=" + encodeURIComponent(paylasMetni), "_blank", "noopener");
+        paylasSor.innerHTML = '<p class="paylas-soru">WhatsApp açıldı. Paylaşmak istediğin kişiyi ya da grubu seç.</p>' +
+          '<button type="button" class="paylas-hayir" id="paylasTekrar">WhatsApp açılmadıysa tekrar dene</button>';
+        document.getElementById("paylasTekrar").onclick = () =>
+          window.open("https://wa.me/?text=" + encodeURIComponent(paylasMetni), "_blank", "noopener");
+      };
     } catch (hata) {
       mesaj.className = "mesaj hata"; mesaj.textContent = hata.message;
       tus.disabled = false; tus.textContent = "Onaya gönder";
@@ -1248,6 +1457,46 @@
     try { localStorage.setItem(SERIT_ANAHTAR, String(Date.now() + 7 * 864e5)); } catch {}
   };
   bildirimKur();
+
+  // WhatsApp sohbet kutusu: numara yönetim sayfasından girilir, yoksa düğme hiç çıkmaz
+  const wa = document.getElementById("wa");
+  const waTus = document.getElementById("waTus");
+  const waKutuEl = document.getElementById("waKutu");
+  const waMesaj = document.getElementById("waMesaj");
+  let waNumara = "";
+  function waAcKapa(ac) {
+    wa.classList.toggle("acik", ac);
+    waTus.setAttribute("aria-expanded", ac);
+    waTus.setAttribute("aria-label", ac ? "Sohbeti kapat" : "WhatsApp ile yaz");
+    waKutuEl.setAttribute("aria-hidden", !ac);
+    waKutuEl.querySelectorAll("textarea, button").forEach((e) => (e.tabIndex = ac ? 0 : -1));
+    if (ac) {
+      document.getElementById("waSaat").textContent = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+      setTimeout(() => waMesaj.focus(), 150);
+    }
+  }
+  waTus.onclick = () => waAcKapa(!wa.classList.contains("acik"));
+  waMesaj.addEventListener("input", () => { waMesaj.style.height = "auto"; waMesaj.style.height = waMesaj.scrollHeight + "px"; });
+  waMesaj.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); document.getElementById("waForm").requestSubmit(); }
+  });
+  document.getElementById("waForm").onsubmit = (e) => {
+    e.preventDefault();
+    const metin = waMesaj.value.trim() || "Merhaba, Proje Vitrini'den yazıyorum.";
+    window.open(`https://wa.me/${waNumara}?text=${encodeURIComponent(metin)}`, "_blank", "noopener");
+    waMesaj.value = "";
+    waMesaj.style.height = "";
+    waAcKapa(false);
+  };
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && wa.classList.contains("acik")) { waAcKapa(false); waTus.focus(); }
+  });
+  fetch("api/ayarlar", { cache: "no-store" }).then((y) => (y.ok ? y.json() : {})).then((a) => {
+    if (!/^[1-9]\d{9,14}$/.test(a.whatsapp || "")) return;
+    waNumara = a.whatsapp;
+    wa.hidden = false;
+    document.body.classList.add("wa-var");
+  }).catch(() => {});
 
   setInterval(() => { if (!document.hidden) yukle().catch(() => {}); }, 15000);
 })();
