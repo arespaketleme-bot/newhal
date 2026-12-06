@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NewHal: Facebook ilan toplayıcı
 // @namespace    https://newhal.com/
-// @version      2.2.1
+// @version      2.3.0
 // @description  Facebook'ta gezerken hal ilanlarını Apify'sız toplar: gönderilere "NewHal'e Gönder" düğmesi ekler, toplama modu açıkken gruplarda ekrandan geçen uygun gönderileri NewHal ilan ajanına yollar.
 // @author       NewHal
 // @match        https://facebook.com/*
@@ -369,15 +369,19 @@
       : { background: '#0b1220', color: '#fff' });
   }
 
+  // Yazıların üstünü kapatmasın diye yalnız küçük bir nokta; rengi durumu gösterir, üzerine gelince ne yaptığı yazar
+  const DOT = { idle: '#10b981', busy: '#f59e0b', ok: '#2563eb', fail: '#dc2626' };
+  const setDot = (btn, k, tip) => { btn.style.background = DOT[k]; btn.title = tip; };
+
   function makeButton(onClick) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'newhal-send-btn';
-    b.textContent = '🟢 NewHal\'e Gönder';
+    b.title = 'NewHal\'e Gönder';
+    b.setAttribute('aria-label', 'NewHal\'e Gönder');
     Object.assign(b.style, {
-      position: 'absolute', top: '10px', right: '96px', zIndex: 5, padding: '6px 12px', border: '0', borderRadius: '999px',
-      background: 'linear-gradient(135deg,#34d399,#10b981)', color: '#04130b', font: '800 12.5px system-ui, sans-serif',
-      cursor: 'pointer', boxShadow: '0 4px 14px rgba(16,185,129,.45)',
+      position: 'absolute', top: '12px', right: '96px', zIndex: 5, width: '16px', height: '16px', padding: '0',
+      border: '2px solid #fff', borderRadius: '50%', background: DOT.idle, cursor: 'pointer', boxShadow: '0 1px 5px rgba(0,0,0,.35)',
     });
     b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); onClick(b); });
     return b;
@@ -386,21 +390,21 @@
   // Elle gönderme: kelime ve yapay zeka elemesi olmadan onay bekleyen ilan olur
   async function sendOne(article, btn) {
     if (!state.key && !askKey()) return;
-    btn.textContent = '⏳ Okunuyor...';
+    setDot(btn, 'busy', 'Okunuyor...');
     btn.disabled = true;
     try {
       const post = await extract(article, { expandText: true });
       if (!post.text && !post.images.length) throw new Error('Bu gönderide yazı ya da fotoğraf bulunamadı');
-      btn.textContent = '⏳ Gönderiliyor...';
+      setDot(btn, 'busy', 'Gönderiliyor...');
       const r = await request('POST', '/api/collector/posts', { mode: 'manual', pageUrl: location.href, posts: [post] });
       state.sentKeys.add(postKey(post));
-      btn.textContent = r.added ? '✅ Eklendi' : '☑️ Zaten var';
+      setDot(btn, 'ok', r.added ? 'Eklendi' : 'Zaten var');
       toast(r.message || '✅ Gönderildi');
     } catch (err) {
-      btn.textContent = '⚠️ Olmadı';
+      setDot(btn, 'fail', 'Olmadı');
       toast(err.message);
     }
-    setTimeout(() => { btn.textContent = '🟢 NewHal\'e Gönder'; btn.disabled = false; }, 3000);
+    setTimeout(() => { setDot(btn, 'idle', 'NewHal\'e Gönder'); btn.disabled = false; }, 3000);
   }
 
   function scan() {
