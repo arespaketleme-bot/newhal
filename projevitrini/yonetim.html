@@ -209,6 +209,7 @@
         <p class="tg-not" id="waNot"></p>
       </div>
       <div class="tg" id="tgKutu"></div>
+      <div class="tg" id="dopKutu"></div>
       <h2>Onay bekleyenler <span class="rozet ${bekleyenler.length ? "dolu" : ""}">${bekleyenler.length}</span></h2>
       <div class="liste" id="bekleyen">
         ${bekleyenler.length ? bekleyenler.slice().reverse().map((b) => `
@@ -250,6 +251,7 @@
     otoKur(bekleyenler.length);
     waKur();
     telegramGoster();
+    dopingGoster();
     hesaplarGoster(hesapMesaji);
 
     // Düzenleme formu: satırın altında açılır
@@ -519,6 +521,62 @@
       if (!confirm("Telegram bildirimleri kapatılsın mı?")) return;
       try { await istek("api/admin/telegram/kaldir", "POST"); telegramGoster("Bağlantı kaldırıldı."); }
       catch (h) { if (h.message !== "401") telegramGoster(h.message, true); }
+    };
+  }
+
+  // ---- Doping ödemeleri (Telegram Yıldızı) ----
+  async function dopingGoster(mesaj = "", hataMi = false) {
+    const kutu = document.getElementById("dopKutu");
+    if (!kutu) return;
+    let d;
+    try { d = await istek("api/admin/odeme"); } catch (e) { if (e.message !== "401") kutu.innerHTML = `<div class="hata">${kacir(e.message)}</div>`; return; }
+    const not = mesaj ? `<div class="${hataMi ? "hata" : "bilgi"}">${kacir(mesaj)}</div>` : "";
+    const paketAdi = Object.fromEntries((d.paketler || []).map((p) => [p.id, p]));
+    const paketler = `<p class="tg-not">Fiyatlar: ${(d.paketler || []).map((p) => `${p.ikon} ${kacir(p.ad)} <b>${p.yildiz} ⭐</b> (${p.gun} gün)`).join(" · ")}</p>`;
+    const gunKaldi = (b) => Math.max(1, Math.ceil((new Date(b) - Date.now()) / 864e5));
+    const aktifler = (d.aktifler || []).length
+      ? `<p class="tg-not"><b>Şu an öne çıkanlar:</b> ${d.aktifler.map((a) => `${["", "🔥", "🚀", "👑"][a.seviye] || "⭐"} ${kacir(a.ad)} (${gunKaldi(a.bitis)} gün)`).join(" · ")}</p>`
+      : `<p class="tg-not">Şu an dopingli proje yok.</p>`;
+    const bas = (rozet) => `<div class="tg-bas"><span class="tg-ikon">🚀</span><b>Doping ödemeleri</b>${rozet}</div>`;
+    if (d.yerel) {
+      kutu.innerHTML = bas(`<span class="rozet">deneme</span>`) + `
+        <p class="tg-not">Burada ödeme alınmaz, doping deneme olarak hemen açılır. Gerçek ödeme bağlantısı yalnız canlı sitede kurulur.</p>${paketler}${aktifler}`;
+      return;
+    }
+    if (!d.bagli) {
+      kutu.innerHTML = bas(`<span class="rozet">kapalı</span>`) + `
+        <p class="tg-not">Proje sahipleri Telegram Yıldızı ile ödeme yapıp projelerini öne çıkarır. Yıldızlar botunun hesabında birikir.</p>
+        <ol class="tg-adim">
+          <li>Telegram'da <a href="https://t.me/BotFather" target="_blank" rel="noopener">BotFather</a>'ı aç, <b>/newbot</b> yaz, ödeme için <b>yeni</b> bir bot aç.</li>
+          <li>BotFather'ın verdiği uzun kodu aşağıya yapıştır.</li>
+          <li><b>Bağla</b>'ya bas.</li>
+        </ol>
+        <p class="tg-not">Bildirim botunu burada kullanma. Ödeme için ayrı bir bot gerekir.</p>
+        <form class="tg-form" id="dopForm">
+          <input name="token" type="password" placeholder="Bot kodu (ör. 123456:ABC...)" autocomplete="off">
+          <button class="onayla" type="submit">Bağla</button>
+        </form>${paketler}${not}`;
+      document.getElementById("dopForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const t = e.target.querySelector("button"); t.disabled = true; t.textContent = "Bağlanıyor...";
+        try { await istek("api/admin/odeme/bagla", "POST", { token: e.target.token.value }); dopingGoster("Bağlandı. Vitrinde Dopingle düğmesi açıldı."); }
+        catch (h) { if (h.message !== "401") dopingGoster(h.message, true); }
+      };
+      return;
+    }
+    const satislar = (d.satislar || []).length
+      ? `<div class="tg-not"><b>Son satışlar</b><br>${d.satislar.map((x) => `${tarih(x.tarih)} · ${kacir(x.projeAdi || "")} · ${paketAdi[x.paket] ? paketAdi[x.paket].ikon + " " + kacir(paketAdi[x.paket].ad) : kacir(x.paket)} · <b>${x.yildiz} ⭐</b>${x.kim ? " · " + kacir(x.kim) : ""}`).join("<br>")}</div>`
+      : `<p class="tg-not">Henüz satış yok.</p>`;
+    kutu.innerHTML = bas(`<span class="rozet acik">açık</span>`) + `
+      <p class="tg-not">Ödemeler <b>@${kacir(d.botAdi)}</b> botuyla alınıyor. Toplam <b>${Number(d.toplamYildiz || 0).toLocaleString("tr-TR")} ⭐</b>, <b>${d.satisSayisi || 0}</b> satış.</p>
+      ${paketler}${aktifler}${satislar}
+      <div class="tuslar" style="justify-content:flex-start">
+        <button class="kaldir" id="dopKaldir">Ödemeyi kapat</button>
+      </div>${not}`;
+    document.getElementById("dopKaldir").onclick = async () => {
+      if (!confirm("Doping ödemeleri kapatılsın mı? Vitrindeki Dopingle düğmesi kalkar. Süresi dolmamış dopingler devam eder.")) return;
+      try { await istek("api/admin/odeme/kaldir", "POST"); dopingGoster("Ödeme kapatıldı."); }
+      catch (h) { if (h.message !== "401") dopingGoster(h.message, true); }
     };
   }
 

@@ -14,6 +14,13 @@ const LOGO_DOSYA = 'projevitrini-logolar.json';
 const HESAP_DOSYA = 'projevitrini-kullanicilar.json'; // { gizli, kullanicilar: { ad: { tuz, ozet, tarih } } }
 const OTURUM_SURESI = 30 * 24 * 3600e3;
 const LOGO_SINIRI = 150 * 1024; // küçültülmüş logo en fazla 150 KB
+// Doping paketleri: Telegram Yıldızı (XTR) ile ödenir. kat: topun büyüme oranı
+const DOPING_PAKETLERI = {
+  mini: { ad: 'Mini Doping', ikon: '🔥', yildiz: 50, gun: 1, seviye: 1 },
+  super: { ad: 'Süper Doping', ikon: '🚀', yildiz: 150, gun: 3, seviye: 2 },
+  mega: { ad: 'Mega Doping', ikon: '👑', yildiz: 350, gun: 7, seviye: 3 },
+};
+const ODEME_DOSYA = 'projevitrini-odeme.json'; // { token, botAdi, gizli }
 const RENKLER = ['#ff6b4a', '#4a9dff', '#c86bff', '#2fd08a', '#ffc53d', '#ff4f8b', '#3dd6d0', '#ff9f43', '#8a7dff', '#9be15d'];
 
 module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
@@ -90,7 +97,9 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
         logolar = l && typeof l === 'object' ? l : {};
         logoBilgi.clear();
         for (const [id, d] of Object.entries(logolar)) { const b = logoCoz(d); if (b) logoBilgi.set(id, b); }
-        durum = { sayaclar: {}, basvurular: [], onaylananlar: [], gizlenenler: [], duzenlemeler: {}, ...(v || {}) };
+        durum = { sayaclar: {}, basvurular: [], onaylananlar: [], gizlenenler: [], duzenlemeler: {}, dopingler: {}, odemeler: [], ...(v || {}) };
+        if (!durum.dopingler || typeof durum.dopingler !== 'object') durum.dopingler = {};
+        if (!Array.isArray(durum.odemeler)) durum.odemeler = [];
         return durum;
       }).finally(() => { yukleniyor = null; });
     }
@@ -279,7 +288,13 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
         id: p.id, ad: p.ad, aciklama: p.aciklama, etiketler: p.etiketler || [], link: p.link || '#', renk: p.renk,
         logo: logoAdresi(p.id),
         goruntulenme: (p.baslangicGoruntulenme || 0) + (durum.sayaclar[p.id] || 0),
+        ...(dopingDurumu(p.id) ? { doping: dopingDurumu(p.id) } : {}),
       }));
+  }
+  // Süresi dolmamış doping: { seviye, bitis }
+  function dopingDurumu(id) {
+    const d = Object.hasOwn(durum.dopingler, id) ? durum.dopingler[id] : null;
+    return d && d.bitis > Date.now() ? { seviye: d.seviye, bitis: new Date(d.bitis).toISOString() } : null;
   }
 
   // ---- Yardımcılar ----
@@ -371,7 +386,10 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
   });
 
   router.get('/api/projeler', (req, res) => res.json(projeListesi()));
-  router.get('/api/ayarlar', (req, res) => res.json({ whatsapp: durum.whatsapp || '' }));
+  router.get('/api/ayarlar', async (req, res) => {
+    const ayar = await odemeHazirla().catch(() => null);
+    res.json({ whatsapp: durum.whatsapp || '', doping: ayar ? { bot: ayar.botAdi, paketler: paketListesi() } : null });
+  });
 
   router.get('/api/logo/:id', (req, res) => {
     const b = logoBilgi.get(req.params.id);
@@ -745,6 +763,188 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
     if (!(await db.deletePrivateJson(TG_DOSYA))) return res.status(500).json({ hata: 'Kaldırılamadı.' });
     tg = null; tgYuklendi = !(process.env.VITRIN_TELEGRAM_TOKEN && process.env.VITRIN_TELEGRAM_SOHBET);
     res.json({ bagli: false });
+  });
+
+  // ---- Doping: Telegram Yıldızı ile projeyi öne çıkarma ----
+  // Ayrı bir ödeme botu kullanılır. Bot Telegram'dan gelenleri bu adrese iletir (webhook).
+  const VITRIN_ADRES = (process.env.VITRIN_ADRES || 'https://www.projevitrini.com.tr').replace(/\/$/, '');
+  const ODEME_ADRESI = SITE + '/projevitrini/api/telegram/odeme';
+  let odeme = null;
+  let odemeYuklendi = false;
+  async function odemeHazirla() {
+    if (odemeYuklendi) return odeme;
+    const v = await db.getPrivateJson(ODEME_DOSYA);
+    odeme = v && v.token && v.gizli ? v : null;
+    odemeYuklendi = true;
+    return odeme;
+  }
+  const paketListesi = () => Object.entries(DOPING_PAKETLERI).map(([id, p]) => ({ id, ad: p.ad, ikon: p.ikon, yildiz: p.yildiz, gun: p.gun, seviye: p.seviye }));
+  function dopingUygula(id, paket) {
+    const simdi = Date.now();
+    const eski = Object.hasOwn(durum.dopingler, id) ? durum.dopingler[id] : null;
+    const aktif = eski && eski.bitis > simdi;
+    durum.dopingler[id] = {
+      bitis: (aktif ? eski.bitis : simdi) + paket.gun * 864e5, // üst üste alınırsa süre eklenir
+      seviye: Math.max(paket.seviye, aktif ? eski.seviye : 0),
+    };
+  }
+  // Fatura içeriği: "dop:<proje>:<paket>"
+  function faturaCoz(yuk) {
+    const m = /^dop:([\w-]{1,60}):(\w+)$/.exec(String(yuk || ''));
+    if (!m || !Object.hasOwn(DOPING_PAKETLERI, m[2])) return null;
+    const proje = projeListesi().find((x) => x.id === m[1]);
+    return proje ? { proje, paketId: m[2], paket: DOPING_PAKETLERI[m[2]] } : null;
+  }
+  // Ziyaretçi başına saatte en fazla 20 ödeme bağlantısı
+  const faturaIstekleri = new Map();
+  router.post('/api/doping/:id/:paket', async (req, res) => {
+    const ayar = await odemeHazirla().catch(() => null);
+    if (!ayar) return res.status(503).json({ hata: 'Doping şu an kapalı.' });
+    const f = faturaCoz(`dop:${req.params.id}:${req.params.paket}`);
+    if (!f) return res.status(404).json({ hata: 'Proje ya da paket bulunamadı.' });
+    const ip = istemciIp(req);
+    const son = (faturaIstekleri.get(ip) || []).filter((t) => Date.now() - t < 3600e3);
+    if (son.length >= 20) return res.status(429).json({ hata: 'Çok fazla deneme oldu. Biraz sonra tekrar dene.' });
+    faturaIstekleri.set(ip, [...son, Date.now()]);
+    try {
+      const link = await tgCagir(ayar.token, 'createInvoiceLink', {
+        title: `${f.paket.ikon} ${f.paket.ad}`.slice(0, 32),
+        description: `"${f.proje.ad}" ${f.paket.gun} gün boyunca Proje Vitrini'nde en üst sıraya çıkar, topu büyür ve parlar.`.slice(0, 255),
+        payload: `dop:${f.proje.id}:${f.paketId}`,
+        provider_token: '',
+        currency: 'XTR',
+        prices: [{ label: f.paket.ad, amount: f.paket.yildiz }],
+      });
+      res.json({ link, bot: ayar.botAdi });
+    } catch (e) {
+      console.error('Doping faturası açılamadı:', e.message);
+      res.status(502).json({ hata: 'Ödeme sayfası açılamadı, biraz sonra tekrar dene.' });
+    }
+  });
+
+  // Telegram'dan gelenler: ödeme onayı, tamamlanan ödeme ve bot komutları
+  router.post('/api/telegram/odeme', async (req, res) => {
+    const ayar = await odemeHazirla().catch(() => null);
+    const a = Buffer.from(String(req.headers['x-telegram-bot-api-secret-token'] || ''));
+    const b = Buffer.from(ayar ? ayar.gizli : '');
+    if (!ayar || a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(401).end();
+    const g = req.body || {};
+
+    // 1) Ödemeden hemen önce: proje ve tutar hala geçerli mi? (10 saniye içinde cevap gerekir)
+    if (g.pre_checkout_query) {
+      const q = g.pre_checkout_query;
+      const f = faturaCoz(q.invoice_payload);
+      const tamam = !!f && q.currency === 'XTR' && q.total_amount === f.paket.yildiz;
+      return res.json({
+        method: 'answerPreCheckoutQuery', pre_checkout_query_id: q.id, ok: tamam,
+        ...(tamam ? {} : { error_message: 'Bu proje artık vitrinde değil ya da paket değişti. Ücret alınmadı.' }),
+      });
+    }
+
+    const m = g.message;
+    if (!m || !m.chat) return res.json({});
+    const yaz = (metin) => res.json({ method: 'sendMessage', chat_id: m.chat.id, text: metin, parse_mode: 'HTML', disable_web_page_preview: true });
+
+    // 2) Ödeme tamamlandı: dopingi başlat
+    if (m.successful_payment) {
+      const sp = m.successful_payment;
+      const kimlik = String(sp.telegram_payment_charge_id || '');
+      if (kimlik && durum.odemeler.some((o) => o.kimlik === kimlik)) return res.json({}); // aynı ödeme iki kez gelirse
+      const f = faturaCoz(sp.invoice_payload);
+      const kim = m.from ? (m.from.username ? '@' + m.from.username : [m.from.first_name, m.from.last_name].filter(Boolean).join(' ')) : '';
+      if (!f || sp.currency !== 'XTR' || sp.total_amount !== f.paket.yildiz) {
+        console.error('Doping ödemesi eşleşmedi:', sp.invoice_payload, sp.total_amount);
+        tgGonder('proje', `⚠️ <b>Doping ödemesi eşleşmedi</b>\n${tgKacir(sp.invoice_payload)} · ${sp.total_amount} ⭐ · ${tgKacir(kim)}\nGerekirse iade et.`);
+        return yaz('Ödemen alındı ama proje bulunamadı. Yöneticiye haber verdik, en kısa sürede dönüş yapılacak.');
+      }
+      dopingUygula(f.proje.id, f.paket);
+      durum.odemeler.push({ kimlik, tarih: new Date().toISOString(), proje: f.proje.id, projeAdi: f.proje.ad, paket: f.paketId, yildiz: sp.total_amount, kim, tgKullanici: m.from ? m.from.id : null });
+      if (durum.odemeler.length > 1000) durum.odemeler = durum.odemeler.slice(-1000);
+      kaydet();
+      const bitis = new Date(durum.dopingler[f.proje.id].bitis).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'long', timeStyle: 'short' });
+      tgGonder('proje', [
+        `💰 <b>Doping satıldı: ${sp.total_amount} ⭐</b>`,
+        `${f.paket.ikon} ${tgKacir(f.paket.ad)} · ${tgKacir(f.proje.ad)}`,
+        kim ? `Alan: ${tgKacir(kim)}` : '',
+        `Bitiş: ${bitis}`,
+      ].filter(Boolean).join('\n'));
+      return yaz([
+        `✅ <b>Doping başladı!</b>`,
+        ``,
+        `${f.paket.ikon} <b>${tgKacir(f.proje.ad)}</b> şimdi vitrinin en üstünde, topu büyüdü ve parlıyor.`,
+        `⏳ Bitiş: ${bitis}`,
+        ``,
+        `👉 ${VITRIN_ADRES}/?proje=${encodeURIComponent(f.proje.id)}`,
+      ].join('\n'));
+    }
+
+    // 3) Komutlar
+    const komut = String(m.text || '').trim().split(/[\s@]/)[0].toLowerCase();
+    if (komut === '/paysupport') {
+      return yaz('💬 Ödemeyle ilgili bir sorun mu var? Bu sohbete yaz, ödeme tarihini ve proje adını ekle. Yönetici en kısa sürede dönüş yapar. Hatalı ödemelerde yıldızlar iade edilir.');
+    }
+    if (komut === '/terms') {
+      return yaz('📄 <b>Doping koşulları</b>\n\nDoping, seçtiğin projeyi Proje Vitrini\'nde paket süresi boyunca en üst sıraya çıkarır ve topunu büyütür. Süre ödeme anında başlar. Üst üste alınan paketlerin süreleri toplanır. Proje kurallara aykırı olduğu için vitrinden kaldırılırsa kalan süre için iade yapılmaz.');
+    }
+    if (komut === '/start') {
+      return yaz([
+        '👋 <b>Proje Vitrini doping botu</b>',
+        '',
+        'Vitrinde bir projeye dokun, "Dopingle" düğmesine bas ve paketini seç. Ödeme ekranı burada açılır.',
+        '',
+        ...paketListesi().map((p) => `${p.ikon} ${p.ad}: ${p.gun} gün, ${p.yildiz} ⭐`),
+        '',
+        `👉 ${VITRIN_ADRES}`,
+      ].join('\n'));
+    }
+    if (m.chat.type === 'private' && m.text) {
+      // Kullanıcının yazdığı mesaj yöneticiye iletilir (destek için)
+      tgGonder('proje', `💬 <b>Doping botuna mesaj</b>\n${tgKacir(m.from && (m.from.username ? '@' + m.from.username : m.from.first_name))}: ${tgKacir(String(m.text).slice(0, 500))}`);
+      return yaz('Mesajın yöneticiye iletildi. Teşekkürler!');
+    }
+    res.json({});
+  });
+
+  // Yönetim: ödeme botunu bağla, durumunu gör, kaldır
+  function odemeOzeti(ayar) {
+    const satislar = durum.odemeler.slice(-20).reverse().map(({ tarih, projeAdi, paket, yildiz, kim }) => ({ tarih, projeAdi, paket, yildiz, kim }));
+    return {
+      bagli: !!ayar, botAdi: ayar ? ayar.botAdi : '',
+      toplamYildiz: durum.odemeler.reduce((t, o) => t + (o.yildiz || 0), 0),
+      satisSayisi: durum.odemeler.length,
+      satislar, paketler: paketListesi(),
+      aktifler: projeListesi().filter((p) => p.doping).map((p) => ({ id: p.id, ad: p.ad, ...p.doping })),
+    };
+  }
+  router.get('/api/admin/odeme', async (req, res) => {
+    try { res.json(odemeOzeti(await odemeHazirla())); } catch { res.status(503).json({ hata: 'Ayar okunamadı.' }); }
+  });
+  router.post('/api/admin/odeme/bagla', async (req, res) => {
+    const token = String((req.body || {}).token || '').trim();
+    if (!/^\d{5,}:[\w-]{20,}$/.test(token)) return res.status(400).json({ hata: 'Bu bir bot anahtarına benzemiyor. BotFather\'ın verdiği uzun kodu olduğu gibi yapıştır.' });
+    try {
+      const bot = await tgCagir(token, 'getMe');
+      const gizli = crypto.randomBytes(24).toString('hex');
+      await tgCagir(token, 'setWebhook', { url: ODEME_ADRESI, secret_token: gizli, allowed_updates: ['message', 'pre_checkout_query'] });
+      await tgCagir(token, 'setMyCommands', { commands: [
+        { command: 'start', description: 'Doping paketleri' },
+        { command: 'paysupport', description: 'Ödeme desteği' },
+        { command: 'terms', description: 'Koşullar' },
+      ] }).catch(() => {});
+      const yeni = { token, botAdi: bot.username, gizli };
+      if (!(await db.savePrivateJson(ODEME_DOSYA, yeni))) return res.status(500).json({ hata: 'Ayar kaydedilemedi, tekrar dene.' });
+      odeme = yeni; odemeYuklendi = true;
+      res.json(odemeOzeti(odeme));
+    } catch (e) {
+      res.status(400).json({ hata: /Unauthorized|Not Found/i.test(e.message) ? 'Bot anahtarı geçersiz. BotFather\'dan doğru kodu kopyaladığına bak.' : 'Telegram\'a ulaşılamadı: ' + e.message });
+    }
+  });
+  router.post('/api/admin/odeme/kaldir', async (req, res) => {
+    const ayar = await odemeHazirla().catch(() => null);
+    if (ayar) await tgCagir(ayar.token, 'deleteWebhook', {}).catch(() => {});
+    if (!(await db.deletePrivateJson(ODEME_DOSYA))) return res.status(500).json({ hata: 'Kaldırılamadı.' });
+    odeme = null; odemeYuklendi = true;
+    res.json(odemeOzeti(null));
   });
 
   router.post('/api/admin/proje/:id/kaldir', (req, res) => {

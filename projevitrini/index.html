@@ -90,6 +90,22 @@
   }
   .top .logo { margin: 0 auto .3em; filter: drop-shadow(0 4px 10px rgba(0,0,0,.25)); }
   .top.parla { animation: parla .9s ease-out; }
+  /* Dopingli top: dönen ışık halkası ve köşede rozet */
+  .top[data-doping]::before {
+    content: ""; position: absolute; inset: -7px; border-radius: 50%; pointer-events: none;
+    background: conic-gradient(from var(--aci, 0deg), transparent 0 55%, #ffd54a 70%, #fff 75%, #ff8a3d 82%, transparent 92%);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+            mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+    animation: halka 2.4s linear infinite;
+  }
+  .top[data-doping="3"]::before { inset: -9px; animation-duration: 1.6s; }
+  .top[data-doping]::after {
+    content: attr(data-ikon); position: absolute; left: 50%; top: 0; transform: translate(-50%, -62%) rotate(-8deg); pointer-events: none;
+    font-size: clamp(20px, calc(var(--r, 40px) * .38), 44px); line-height: 1;
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,.45));
+  }
+  @property --aci { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+  @keyframes halka { to { --aci: 360deg; } }
   @keyframes parla {
     0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--renk) 80%, transparent); }
     100% { box-shadow: 0 0 0 40px transparent; }
@@ -153,6 +169,53 @@
   .link-kutu a:hover { text-decoration: underline; }
   .link-kutu #kartLinkYok { color: var(--soluk); }
   .link-kutu [hidden] { display: none; }
+  .doping-tus {
+    position: relative; width: 100%; margin-top: 14px; cursor: pointer;
+    font: inherit; font-weight: 700; font-size: 15px; color: #1d1300;
+    padding: 13px 18px; border-radius: 16px; border: 0;
+    background: linear-gradient(100deg, #ffd54a, #ff9a3d 55%, #ff6b8b);
+    box-shadow: 0 10px 30px -10px rgba(255,154,61,.7);
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .doping-tus:hover { filter: brightness(1.06); }
+  .doping-tus[hidden], .doping-bilgi[hidden] { display: none; }
+  .doping-tus small { font-weight: 500; opacity: .75; }
+  .doping-bilgi {
+    position: relative; margin-top: 14px; padding: 10px 14px; border-radius: 14px; font-size: 14px;
+    background: rgba(255,197,61,.1); border: 1px solid rgba(255,197,61,.3); color: #ffe2a3;
+  }
+  #dopingKart { --renk: #ffb23d; max-height: calc(100vh - 32px); overflow-y: auto; }
+  #dopingKart h2 { font-size: 24px; }
+  .paketler { display: grid; gap: 10px; margin-top: 18px; position: relative; }
+  .paket {
+    display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; cursor: pointer;
+    padding: 14px; border-radius: 16px; border: 1px solid var(--cizgi); background: rgba(255,255,255,.03);
+    transition: border-color .15s, background .15s; position: relative;
+  }
+  .paket:hover { background: rgba(255,255,255,.06); }
+  .paket:has(input:checked) { border-color: #ffb23d; background: rgba(255,178,61,.1); }
+  .paket:has(input:focus-visible) { outline: 2px solid #ffb23d; outline-offset: 2px; }
+  .paket input { position: absolute; opacity: 0; pointer-events: none; }
+  .paket .p-ikon { font-size: 28px; text-align: center; }
+  .paket b { display: block; font-size: 16px; }
+  .paket .p-fayda { display: block; color: var(--soluk); font-size: 13px; margin-top: 2px; line-height: 1.4; }
+  .paket .p-fiyat { text-align: right; white-space: nowrap; font-weight: 700; font-size: 16px; }
+  .paket .p-fiyat small { display: block; font-weight: 400; color: var(--soluk); font-size: 12px; }
+  .paket .p-rozet {
+    position: absolute; right: 12px; top: -9px; font-size: 11px; font-weight: 700;
+    padding: 2px 8px; border-radius: 999px; background: #ffb23d; color: #1d1300;
+  }
+  .doping-not { color: var(--soluk); font-size: 13px; margin-top: 12px; line-height: 1.5; position: relative; text-align: center; }
+  #dopingOde { width: 100%; margin-top: 16px; }
+  .doping-durum { position: relative; text-align: center; padding: 10px 0 4px; }
+  .doping-durum .buyuk { font-size: 44px; }
+  .doping-durum p { color: #c5c8d6; margin-top: 8px; line-height: 1.5; }
+  .doping-durum a { color: #ffd27a; }
+  .satir .dop-etiket {
+    display: inline-block; vertical-align: 2px; margin-left: 8px; font-size: 11px; font-weight: 700;
+    padding: 2px 8px; border-radius: 999px; background: linear-gradient(100deg, #ffd54a, #ff9a3d); color: #1d1300;
+  }
+  .satir.dopingli { border-color: rgba(255,178,61,.45); background: rgba(255,178,61,.06); }
 
   header { display: grid; grid-template-columns: 1fr auto 1fr; }
   header .sag { justify-self: end; }
@@ -541,6 +604,15 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
       <div class="goz">görüntülenme<b id="kartSayi">0</b></div>
       <a class="git" id="kartLink" target="_blank" rel="noopener">Projeye git →</a>
     </div>
+    <div class="doping-bilgi" id="kartDopingBilgi" hidden></div>
+    <button type="button" class="doping-tus" id="kartDoping" hidden>🚀 Dopingle <small>en üste çık, topun büyüsün</small></button>
+  </div>
+</div>
+
+<div id="dopingPerde" class="perde" role="dialog" aria-modal="true" aria-labelledby="dopingBaslik">
+  <div class="kart" id="dopingKart">
+    <button class="kapat" id="dopingKapat" aria-label="Kapat">×</button>
+    <div id="dopingIcerik"></div>
   </div>
 </div>
 
@@ -621,6 +693,25 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
 
   const bicim = (n) => n.toLocaleString("tr-TR");
 
+  // Doping seviyesine göre top büyüme oranı (1: Mini, 2: Süper, 3: Mega)
+  const DOPING_KAT = { 1: 1.35, 2: 1.7, 3: 2.1 };
+  const DOPING_IKON = { 1: "🔥", 2: "🚀", 3: "👑" };
+  const dopingAktif = (v) => !!(v.doping && Date.parse(v.doping.bitis) > Date.now());
+  function dopingIsaretle(t) {
+    if (dopingAktif(t.veri)) {
+      t.el.dataset.doping = t.veri.doping.seviye;
+      t.el.dataset.ikon = DOPING_IKON[t.veri.doping.seviye] || "🚀";
+    } else {
+      delete t.el.dataset.doping; delete t.el.dataset.ikon;
+    }
+  }
+  function kalanYaz(bitis) {
+    const dk = Math.max(1, Math.round((Date.parse(bitis) - Date.now()) / 60000));
+    const gun = Math.floor(dk / 1440), saat = Math.floor((dk % 1440) / 60);
+    if (gun) return `${gun} gün${saat ? " " + saat + " saat" : ""}`;
+    return saat ? `${saat} saat ${dk % 60} dakika` : `${dk} dakika`;
+  }
+
   // Topların kaplayacağı alan, görüntülenmeye göre paylaştırılır.
   function hedefYaricaplariHesapla() {
     if (!toplar.length) return;
@@ -633,8 +724,9 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
     const enKucuk = dar ? Math.max(26, kisa * 0.07) : Math.max(34, kisa * 0.06);
     const enBuyuk = kisa * 0.36;
     toplar.forEach((t, i) => {
-      const r = Math.sqrt((kullanilabilir * agirliklar[i]) / (toplamA * Math.PI));
-      t.hedefR = Math.min(enBuyuk, Math.max(enKucuk, r));
+      const kat = DOPING_KAT[t.veri.doping ? t.veri.doping.seviye : 0] || 1;
+      const r = Math.sqrt((kullanilabilir * agirliklar[i]) / (toplamA * Math.PI)) * kat;
+      t.hedefR = Math.min(enBuyuk * (kat > 1 ? 1.15 : 1), Math.max(enKucuk * kat, r));
     });
   }
 
@@ -655,6 +747,7 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
       ad.style.display = kucuk ? "none" : "";
     }
     t.el.style.width = t.el.style.height = r * 2 + "px";
+    if (t.el.dataset.doping) t.el.style.setProperty("--r", r + "px");
   }
 
   function topIcerikYaz(t) {
@@ -662,6 +755,7 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
     t.el.style.setProperty("--renk", v.renk || "#888");
     t.el.setAttribute("aria-label", v.ad);
     t.el.innerHTML = '<div class="ic"><div class="ad"></div><div class="sayi"></div></div>';
+    dopingIsaretle(t);
     t.el.querySelector(".ad").textContent = v.ad;
     if (v.logo) {
       const img = document.createElement("img");
@@ -728,7 +822,8 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
   }
 
   function listeCiz() {
-    const sirali = [...toplar].sort((a, b) => b.veri.goruntulenme - a.veri.goruntulenme);
+    const seviye = (t) => (dopingAktif(t.veri) ? t.veri.doping.seviye : 0);
+    const sirali = [...toplar].sort((a, b) => seviye(b) - seviye(a) || b.veri.goruntulenme - a.veri.goruntulenme);
     const enCok = Math.max(1, ...sirali.map((t) => t.veri.goruntulenme));
     const aranan = araKutu.value.trim();
     const kelimeler = sade(aranan).split(/\s+/).filter(Boolean);
@@ -756,6 +851,12 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
         li.querySelector(".nokta2").appendChild(img);
       }
       li.querySelector("h3").textContent = v.ad;
+      if (dopingAktif(v)) {
+        li.classList.add("dopingli");
+        const e = document.createElement("span");
+        e.className = "dop-etiket"; e.textContent = (DOPING_IKON[v.doping.seviye] || "🚀") + " Öne çıkan";
+        li.querySelector("h3").appendChild(e);
+      }
       li.querySelector(".acik").textContent = v.aciklama || "";
       const etk = li.querySelector(".etk");
       (v.etiketler || []).forEach((e) => { const s = document.createElement("span"); s.textContent = e; etk.appendChild(s); });
@@ -892,6 +993,120 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
   const kart = document.getElementById("kart");
   let acikTop = null;
 
+  // ---- Doping: Telegram Yıldızı ile öne çık ----
+  let dopingAyar = null; // { bot, paketler: [{ id, ad, ikon, yildiz, gun, seviye }] }
+  const FAYDA = {
+    1: "Listede en üst sıra · Top 1,3 kat büyür · Işık halkası",
+    2: "Listede en üst sıra · Top 1,7 kat büyür · Işık halkası",
+    3: "En üstte sabit · Top 2 kat büyür · Hızlı halka ve taç rozeti",
+  };
+  const dopingPerde = document.getElementById("dopingPerde");
+  const dopingIcerik = document.getElementById("dopingIcerik");
+  let dopingTop = null, dopingIzle = null;
+  function kartDopingYaz(v) {
+    const bilgi = document.getElementById("kartDopingBilgi");
+    const aktif = dopingAktif(v);
+    bilgi.hidden = !aktif;
+    if (aktif) {
+      const pk = (dopingAyar && dopingAyar.paketler.find((x) => x.seviye === v.doping.seviye)) || {};
+      bilgi.textContent = `${DOPING_IKON[v.doping.seviye] || "🚀"} ${pk.ad || "Doping"} aktif · ${kalanYaz(v.doping.bitis)} kaldı`;
+    }
+    const tus = document.getElementById("kartDoping");
+    tus.hidden = !dopingAyar;
+    tus.firstChild.textContent = aktif ? "🚀 Süreyi uzat " : "🚀 Dopingle ";
+  }
+  function dopingAc(t) {
+    if (!dopingAyar) return;
+    dopingTop = t;
+    clearInterval(dopingIzle);
+    const v = t.veri;
+    dopingIcerik.innerHTML =
+      '<h2 id="dopingBaslik">🚀 Projeyi dopingle</h2>' +
+      '<p class="aciklama"></p>' +
+      '<form id="dopingForm"><div class="paketler">' +
+      dopingAyar.paketler.map((pk, i) =>
+        `<label class="paket"><input type="radio" name="paket" value="${pk.id}" ${pk.seviye === 2 || (i === 0 && !dopingAyar.paketler.some((x) => x.seviye === 2)) ? "checked" : ""}>` +
+        `<span class="p-ikon" aria-hidden="true">${pk.ikon}</span>` +
+        `<span><b>${pk.ad}</b><span class="p-fayda">${pk.gun} gün · ${FAYDA[pk.seviye] || ""}</span></span>` +
+        `<span class="p-fiyat">⭐ ${pk.yildiz}<small>yıldız</small></span>` +
+        (pk.seviye === 2 ? '<span class="p-rozet">En çok seçilen</span>' : "") +
+        "</label>").join("") +
+      '</div><button class="gonder" type="submit" id="dopingOde"></button></form>' +
+      '<p class="doping-not">Ödeme Telegram\'da yıldız ile yapılır. Ödeme bitince doping hemen başlar. Üst üste alırsan süreler toplanır.</p>' +
+      '<p class="mesaj hata" id="dopingHata" style="text-align:center;margin-top:8px"></p>';
+    dopingIcerik.querySelector(".aciklama").textContent =
+      `"${v.ad}" vitrinin en üstüne çıksın, topu büyüsün ve parlasın.` + (dopingAktif(v) ? ` Şu an aktif dopingi var, ${kalanYaz(v.doping.bitis)} kaldı.` : "");
+    const form = document.getElementById("dopingForm");
+    const tus = document.getElementById("dopingOde");
+    const tusYaz = () => {
+      const pk = dopingAyar.paketler.find((x) => x.id === form.paket.value);
+      tus.textContent = `⭐ ${pk.yildiz} yıldızla Telegram'da öde`;
+    };
+    form.onchange = tusYaz;
+    tusYaz();
+    form.onsubmit = (e) => { e.preventDefault(); dopingOde(t, form.paket.value, tus); };
+    dopingPerde.classList.add("acik");
+    setTimeout(() => form.querySelector("input:checked")?.focus(), 50);
+  }
+  async function dopingOde(t, paketId, tus) {
+    const hata = document.getElementById("dopingHata");
+    hata.textContent = "";
+    tus.disabled = true;
+    // Pencereyi tıklama anında aç: tarayıcılar sonradan açılan pencereyi engelliyor
+    const pencere = window.open("", "_blank");
+    const oncekiBitis = t.veri.doping ? Date.parse(t.veri.doping.bitis) : 0;
+    try {
+      const y = await fetch(`api/doping/${encodeURIComponent(t.veri.id)}/${encodeURIComponent(paketId)}`, { method: "POST" });
+      const v = await y.json().catch(() => ({}));
+      if (!y.ok) throw new Error(v.hata || "Ödeme sayfası açılamadı.");
+      if (v.deneme) { // yerel deneme: ödemesiz başlar
+        if (pencere) pencere.close();
+        await yukle().catch(() => {});
+        return dopingBasladi(t);
+      }
+      if (pencere) pencere.location.href = v.link;
+      dopingIcerik.innerHTML =
+        '<div class="doping-durum"><div class="buyuk">✈️</div><h2 id="dopingBaslik">Ödeme Telegram\'da</h2>' +
+        "<p>Telegram açıldı. Ödemeyi orada onayla. Doping başlayınca bu ekran kendiliğinden değişir.</p>" +
+        '<p><a id="dopingLink" target="_blank" rel="noopener">Telegram açılmadıysa buraya dokun</a></p></div>';
+      document.getElementById("dopingLink").href = v.link;
+      // Ödeme gelince doping süresi uzar: 3 dakika boyunca birkaç saniyede bir bak
+      const bas = Date.now();
+      dopingIzle = setInterval(async () => {
+        if (Date.now() - bas > 180000 || !dopingPerde.classList.contains("acik")) return clearInterval(dopingIzle);
+        await yukle().catch(() => {});
+        const g = toplar.find((x) => x.veri.id === t.veri.id) || t;
+        if (g.veri.doping && Date.parse(g.veri.doping.bitis) > oncekiBitis) { clearInterval(dopingIzle); dopingBasladi(g); }
+      }, 4000);
+    } catch (e) {
+      if (pencere) pencere.close();
+      hata.textContent = e.message;
+      tus.disabled = false;
+    }
+  }
+  function dopingBasladi(t) {
+    const v = (toplar.find((x) => x.veri.id === t.veri.id) || t).veri;
+    dopingIcerik.innerHTML =
+      '<div class="doping-durum"><div class="buyuk">🎉</div><h2 id="dopingBaslik">Doping başladı!</h2><p></p>' +
+      '<button class="gonder" style="margin-top:18px" id="dopingTamam">Vitrine dön</button></div>';
+    dopingIcerik.querySelector("p").textContent =
+      `"${v.ad}" artık en üstte, topu büyüdü.` + (dopingAktif(v) ? ` Bitişe ${kalanYaz(v.doping.bitis)} var.` : "");
+    document.getElementById("dopingTamam").onclick = dopingKapat;
+    if (acikTop && acikTop.veri.id === v.id) kartDopingYaz(v);
+    if (gorunum === "liste") listeCiz();
+  }
+  function dopingKapat() {
+    dopingPerde.classList.remove("acik");
+    clearInterval(dopingIzle);
+    dopingTop = null;
+  }
+  document.getElementById("kartDoping").addEventListener("click", () => { if (acikTop) dopingAc(acikTop); });
+  document.getElementById("dopingKapat").addEventListener("click", dopingKapat);
+  dopingPerde.addEventListener("click", (e) => { if (e.target === dopingPerde) dopingKapat(); });
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && dopingPerde.classList.contains("acik")) { e.stopImmediatePropagation(); dopingKapat(); }
+  }, true);
+
   async function detayAc(t) {
     acikTop = t;
     const v = t.veri;
@@ -918,6 +1133,7 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
     link.hidden = linkYazi.hidden = !linkVar;
     linkYok.hidden = linkVar;
     document.getElementById("kartSayi").textContent = bicim(v.goruntulenme);
+    kartDopingYaz(v);
     perde.classList.add("acik");
     document.getElementById("kapat").focus();
 
@@ -1345,6 +1561,7 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
         t.veri = veri;
         if (eski.ad !== veri.ad || eski.logo !== veri.logo || eski.renk !== veri.renk) topIcerikYaz(t);
         else if (eski.goruntulenme !== veri.goruntulenme) sayiYaz(t);
+        dopingIsaretle(t);
       } else {
         toplar.push(topOlustur(veri, i, liste.length));
       }
@@ -1492,6 +1709,10 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
     if (e.key === "Escape" && wa.classList.contains("acik")) { waAcKapa(false); waTus.focus(); }
   });
   fetch("api/ayarlar", { cache: "no-store" }).then((y) => (y.ok ? y.json() : {})).then((a) => {
+    if (a.doping && Array.isArray(a.doping.paketler) && a.doping.paketler.length) {
+      dopingAyar = a.doping;
+      if (acikTop) kartDopingYaz(acikTop.veri);
+    }
     if (!/^[1-9]\d{9,14}$/.test(a.whatsapp || "")) return;
     waNumara = a.whatsapp;
     wa.hidden = false;
