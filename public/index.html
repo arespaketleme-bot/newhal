@@ -758,7 +758,7 @@
               <div class="profile-level-track"><span id="profileLevelProgressBar"></span></div>
             </div>
           </div>
-          <div class="pf-points"><span>💰 Para Puan</span><strong id="profilePointsBalance">0</strong></div>
+          <div class="pf-points"><span>💰 Para Puan</span><strong id="profilePointsBalance">0</strong><button type="button" class="pf-buy-btn" onclick="buyParaPuan()">➕ Satın al</button></div>
         </header>
 
         <!-- Tek ızgara: profil bölümleri ve hızlı işlemler aynı yerde -->
@@ -934,6 +934,7 @@
           <div class="form-group full">
             <label for="userAdVitrin">⭐ Vitrin ilanı <span class="field-hint">(isteğe bağlı)</span></label>
             <div class="vitrin-balance" id="userAdBalance">💰 Para Puan bakiyeniz yükleniyor…</div>
+            <button type="button" class="pf-buy-btn" onclick="buyParaPuan()">➕ 1.000 Para Puan satın al (1.000 TL)</button>
             <select id="userAdVitrin" onchange="updateUserAdVitrinHint()">
               <option value="0">Vitrin olmasın</option>
               <option value="1">1 gün vitrin · 1.000 Para Puan</option>

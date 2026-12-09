@@ -2196,6 +2196,72 @@ async function userPointsBalance(userId) {
   return (data || []).reduce((sum, row) => sum + ledgerAmount(row), 0);
 }
 
+// ── Google Play üzerinden Para Puan satın alma (Android uygulaması) ──
+// Ürün kimlikleri Play Console > Uygulama içi ürünler bölümündekiyle aynı olmalı (tüketilebilir ürün).
+const PLAY_POINT_PRODUCTS = { parapuan_1000: 1000 };
+let playTokenCache = null;
+function playServiceAccount() {
+  try { return JSON.parse(process.env.GOOGLE_PLAY_SERVICE_ACCOUNT || ''); } catch { return null; }
+}
+async function playAccessToken() {
+  if (playTokenCache && playTokenCache.exp > Date.now() + 60000) return playTokenCache.token;
+  const sa = playServiceAccount();
+  if (!sa || !sa.client_email || !sa.private_key) throw new Error('play-not-configured');
+  const now = Math.floor(Date.now() / 1000);
+  const assertion = jwt.sign({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/androidpublisher', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }, sa.private_key, { algorithm: 'RS256' });
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }) });
+  const d = await r.json();
+  if (!r.ok || !d.access_token) throw new Error('play-auth-failed');
+  playTokenCache = { token: d.access_token, exp: Date.now() + (d.expires_in || 3600) * 1000 };
+  return playTokenCache.token;
+}
+const playProductUrl = (productId, token) => `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${ANDROID_PACKAGE}/purchases/products/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(token)}`;
+
+app.get('/api/points/packages', (req, res) => {
+  res.json({ enabled: !!playServiceAccount(), packages: Object.entries(PLAY_POINT_PRODUCTS).map(([id, points]) => ({ id, points, price_tl: points })) });
+});
+
+app.post('/api/points/play-purchase', requireAuth, async (req, res) => {
+  if (req.user.role !== 'user') return res.status(403).json({ error: 'Kullanıcı girişi gerekli' });
+  const productId = String(req.body.productId || '');
+  const purchaseToken = String(req.body.purchaseToken || '');
+  const points = PLAY_POINT_PRODUCTS[productId];
+  if (!points || !/^[A-Za-z0-9._:-]{10,600}$/.test(purchaseToken)) return res.status(400).json({ error: 'Geçersiz satın alma' });
+  let purchase;
+  try {
+    const token = await playAccessToken();
+    const r = await fetch(playProductUrl(productId, purchaseToken), { headers: { Authorization: `Bearer ${token}` } });
+    purchase = await r.json();
+    if (!r.ok) return res.status(400).json({ error: 'Satın alma Google Play tarafından doğrulanamadı' });
+  } catch (err) {
+    console.error('Google Play doğrulaması yapılamadı:', err.message);
+    return res.status(503).json({ error: 'Satın alma şu anda doğrulanamıyor, birazdan tekrar deneyin' });
+  }
+  if (Number(purchase.purchaseState) !== 0) return res.status(400).json({ error: 'Ödeme tamamlanmamış' });
+  const { error } = await db.supabase.from('newhal_points_ledger').insert({
+    user_id: req.user.id,
+    amount: points,
+    reason: 'play_purchase',
+    idempotency_key: `play:${crypto.createHash('sha256').update(purchaseToken).digest('hex')}`,
+    created_by: `play:${productId}`,
+  });
+  const already = error && error.code === '23505';
+  if (error && !already) {
+    console.error('Satın alınan Para Puan yüklenemedi:', error.message);
+    return res.status(500).json({ error: 'Para Puan yüklenemedi, destekle iletişime geçin' });
+  }
+  // Tüketilebilir ürün: tekrar satın alınabilsin diye Google tarafında tüketilir
+  if (Number(purchase.consumptionState) !== 1) {
+    try {
+      const token = await playAccessToken();
+      await fetch(`${playProductUrl(productId, purchaseToken)}:consume`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+    } catch (err) { console.error('Google Play tüketimi yapılamadı:', err.message); }
+  }
+  let balance = null;
+  try { balance = await userPointsBalance(req.user.id); } catch {}
+  res.json({ ok: true, points: already ? 0 : points, already_credited: already, balance });
+});
+
 app.post('/api/my-ads/:id/vitrin-application', requireAuth, async (req, res) => {
   if (req.user.role !== 'user') return res.status(403).json({ error: 'Kullanıcı girişi gerekli' });
   const ads = await db.getAds();

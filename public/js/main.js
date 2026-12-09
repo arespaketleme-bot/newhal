@@ -6304,3 +6304,76 @@ document.addEventListener('click', e => {
   ['pointerdown', 'touchstart', 'scroll'].forEach(ev => window.addEventListener(ev, keepAwake, { passive: true }));
   document.addEventListener('visibilitychange', keepAwake);
 })();
+
+// ── Para Puan satın alma: Google Play faturalandırması (yalnızca Android uygulamasında) ──
+const PLAY_BILLING = 'https://play.google.com/billing';
+const PARAPUAN_PRODUCT = 'parapuan_1000';
+async function playBillingService() {
+  if (!('getDigitalGoodsService' in window) || !window.PaymentRequest) return null;
+  try { return await window.getDigitalGoodsService(PLAY_BILLING); } catch { return null; }
+}
+async function reportPlayPurchase(productId, purchaseToken) {
+  const res = await fetch('/api/points/play-purchase', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('userToken') },
+    body: JSON.stringify({ productId, purchaseToken }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Satın alma doğrulanamadı');
+  return data;
+}
+function applyNewBalance(balance) {
+  if (balance === null || balance === undefined) return;
+  const el = document.getElementById('profilePointsBalance');
+  if (el) el.textContent = Number(balance).toLocaleString('tr-TR');
+  if (typeof userAdBalance !== 'undefined') { userAdBalance = Number(balance); updateUserAdVitrinHint(); }
+}
+// Uygulama kapanıp doğrulanamamış satın almalar varsa açılışta tamamlanır
+async function finishPendingPlayPurchases() {
+  if (!localStorage.getItem('userToken')) return;
+  const service = await playBillingService();
+  if (!service) return;
+  try {
+    for (const p of await service.listPurchases()) {
+      if (p.itemId !== PARAPUAN_PRODUCT) continue;
+      const data = await reportPlayPurchase(p.itemId, p.purchaseToken);
+      if (data.points) showToast(`${data.points.toLocaleString('tr-TR')} Para Puan hesabınıza yüklendi`, 'success');
+      applyNewBalance(data.balance);
+    }
+  } catch {}
+}
+async function buyParaPuan() {
+  if (!localStorage.getItem('userToken')) { showToast('Satın almak için önce giriş yapın', 'error'); return openAuthModal(); }
+  const service = await playBillingService();
+  if (!service) {
+    showToast('Para Puan satın alma, Google Play\'den indirilen NewHal Android uygulamasında yapılır', 'info');
+    return;
+  }
+  let label = '1.000 Para Puan';
+  try {
+    const [d] = await service.getDetails([PARAPUAN_PRODUCT]);
+    if (!d) throw new Error();
+    label = `${d.title || label} · ${new Intl.NumberFormat('tr-TR', { style: 'currency', currency: d.price.currency }).format(Number(d.price.value))}`;
+  } catch {
+    return showToast('Ürün Google Play\'de bulunamadı, lütfen daha sonra deneyin', 'error');
+  }
+  if (!confirm(`${label} satın alınsın mı? Ödeme Google Play üzerinden yapılır.`)) return;
+  let response;
+  try {
+    const request = new PaymentRequest([{ supportedMethods: PLAY_BILLING, data: { sku: PARAPUAN_PRODUCT } }], { total: { label: 'Toplam', amount: { currency: 'TRY', value: '0' } } });
+    response = await request.show();
+  } catch {
+    return showToast('Satın alma iptal edildi', 'info');
+  }
+  try {
+    const { purchaseToken } = response.details;
+    const data = await reportPlayPurchase(PARAPUAN_PRODUCT, purchaseToken);
+    await response.complete('success');
+    showToast(data.points ? `${data.points.toLocaleString('tr-TR')} Para Puan hesabınıza yüklendi 🎉` : 'Bu satın alma zaten hesabınıza yüklenmiş', 'success');
+    applyNewBalance(data.balance);
+  } catch (err) {
+    try { await response.complete('fail'); } catch {}
+    showToast(`${err.message}. Ödemeniz alındıysa puanlar uygulamayı yeniden açtığınızda yüklenir.`, 'error');
+  }
+}
+window.addEventListener('load', () => setTimeout(finishPendingPlayPurchases, 3000));
