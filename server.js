@@ -2217,7 +2217,12 @@ function playServiceAccountState() {
     } catch {}
   }
   // Yalnız gizli anahtar kısmı yapıştırıldıysa hesap adresi bilinen değerden alınır
-  const pem = raw.replace(/\\n/g, '\n').match(/-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----/);
+  let pem = raw.replace(/\\n/g, '\n').match(/-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----/);
+  // Başlık satırları olmadan yalnız anahtar gövdesi yapıştırıldıysa başlıklar eklenir
+  if (!pem) {
+    const body = raw.replace(/\\n/g, '').replace(/\s+/g, '');
+    if (body.length > 1000 && /^[A-Za-z0-9+/=]+$/.test(body)) pem = [`-----BEGIN PRIVATE KEY-----\n${body.match(/.{1,64}/g).join('\n')}\n-----END PRIVATE KEY-----`];
+  }
   if (pem) return { sa: { client_email: process.env.GOOGLE_PLAY_CLIENT_EMAIL || 'newhal-play-odeme@stone-album-517318-c2.iam.gserviceaccount.com', private_key: pem[0] + '\n' } };
   return { why: `parse:${raw.length}:${raw[0]}${raw.slice(-1)}` };
 }
