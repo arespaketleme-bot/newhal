@@ -705,6 +705,19 @@
             <p class="broadcast-status" id="economyRulesStatus" aria-live="polite"></p>
           </form>
         </div>
+        <div class="broadcast-card" style="margin-top:24px;">
+          <h3 style="margin:0 0 6px">⭐ Telegram Yıldızı ile Para Puan satışı</h3>
+          <p class="broadcast-note" id="tgStarsInfo">Yükleniyor…</p>
+          <form id="tgStarsConnectForm" onsubmit="connectTgStars(event)" style="display:none">
+            <div class="form-group"><label for="tgStarsToken">Ödeme botunun anahtarı</label><input id="tgStarsToken" type="password" autocomplete="off" placeholder="123456:ABC..." required /><small>Telegram'da @BotFather ile yeni bir bot açın, verdiği anahtarı buraya yapıştırın.</small></div>
+            <button class="btn-login broadcast-send" type="submit">🔗 Botu bağla</button>
+          </form>
+          <form id="tgStarsPriceForm" onsubmit="saveTgStarsPrice(event)" style="display:none">
+            <div class="form-group"><label for="tgStarsPrice">1.000 Para Puan kaç yıldız?</label><input id="tgStarsPrice" type="number" min="1" max="100000" step="1" required inputmode="numeric" /></div>
+            <button class="btn-login broadcast-send" type="submit">💾 Fiyatı kaydet</button>
+            <button class="btn-login" type="button" onclick="disconnectTgStars()" style="background:#7f1d1d;margin-top:8px">Bağlantıyı kaldır</button>
+          </form>
+        </div>
         <div class="recent-section" style="margin-top:24px;">
           <div class="recent-header"><h3>Verilen Para Puan Kayıtları</h3></div>
           <div class="pins-table-wrap">

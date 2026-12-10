@@ -6345,10 +6345,7 @@ async function finishPendingPlayPurchases() {
 async function buyParaPuan() {
   if (!localStorage.getItem('userToken')) { showToast('Satın almak için önce giriş yapın', 'error'); return openAuthModal(); }
   const service = await playBillingService();
-  if (!service) {
-    showToast('Para Puan satın alma, Google Play\'den indirilen NewHal Android uygulamasında yapılır', 'info');
-    return;
-  }
+  if (!service) return buyParaPuanTelegram();
   let label = '1.000 Para Puan';
   try {
     const [d] = await service.getDetails([PARAPUAN_PRODUCT]);
@@ -6377,3 +6374,42 @@ async function buyParaPuan() {
   }
 }
 window.addEventListener('load', () => setTimeout(finishPendingPlayPurchases, 3000));
+
+// Android uygulaması dışında: Telegram Yıldızı ile ödeme
+async function buyParaPuanTelegram() {
+  let pk = null;
+  try { pk = await (await fetch('/api/points/packages')).json(); } catch {}
+  if (!pk || !pk.telegram || !pk.telegram.enabled) {
+    return showToast('Para Puan satın alma şu an yalnızca Google Play\'deki NewHal uygulamasında yapılabiliyor', 'info');
+  }
+  const stars = Number(pk.telegram.stars).toLocaleString('tr-TR');
+  if (!confirm(`1.000 Para Puan, ${stars} Telegram Yıldızı karşılığında satın alınsın mı?\n\nÖdeme Telegram'da açılır. Ödeme bitince puanlar hesabınıza otomatik yüklenir.`)) return;
+  const win = window.open('', '_blank');
+  try {
+    const res = await fetch('/api/points/telegram-invoice', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('userToken') }, body: '{}' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.link) throw new Error(data.error || 'Ödeme sayfası açılamadı');
+    if (win) win.location.href = data.link; else location.href = data.link;
+    showToast('Telegram\'da ödemeyi tamamlayın. Puanlar birkaç saniye içinde yüklenir.', 'info');
+    watchBalanceAfterTelegram();
+  } catch (err) {
+    if (win) win.close();
+    showToast(err.message, 'error');
+  }
+}
+// Ödeme sonrası bakiyeyi birkaç dakika boyunca kontrol eder
+function watchBalanceAfterTelegram() {
+  const start = document.getElementById('profilePointsBalance');
+  const before = start ? start.textContent : null;
+  let n = 0;
+  const t = setInterval(async () => {
+    if (++n > 36) return clearInterval(t);
+    try {
+      const r = await fetch('/api/profile/me', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('userToken') } });
+      if (!r.ok) return;
+      const d = await r.json();
+      const b = d.points_balance;
+      if (b !== undefined && Number(b).toLocaleString('tr-TR') !== before) { applyNewBalance(b); showToast('Para Puan hesabınıza yüklendi 🎉', 'success'); clearInterval(t); }
+    } catch {}
+  }, 5000);
+}

@@ -159,6 +159,42 @@ async function loadEconomyLedger() {
   } catch (err) { console.error(err); showToast(err.message, 'error'); }
 }
 
+// ── Telegram Yıldızı ödeme botu ──
+function showTgStars(d) {
+  const info = document.getElementById('tgStarsInfo');
+  if (!info) return;
+  document.getElementById('tgStarsConnectForm').style.display = d.connected ? 'none' : 'block';
+  document.getElementById('tgStarsPriceForm').style.display = d.connected ? 'block' : 'none';
+  document.getElementById('tgStarsPrice').value = d.stars || '';
+  info.textContent = d.connected
+    ? `Açık. Bot: @${d.bot}. Site ziyaretçileri profillerindeki "Satın al" düğmesiyle Telegram'da ödeyebilir. Android uygulamasında Google Play ödemesi kullanılır.`
+    : 'Kapalı. Açmak için bir Telegram botu bağlayın.';
+}
+async function loadTgStars() {
+  const res = await api('/api/admin/tg-stars');
+  if (res && res.ok) showTgStars(await res.json());
+}
+async function connectTgStars(e) {
+  e.preventDefault();
+  const res = await api('/api/admin/tg-stars/connect', { method: 'POST', body: JSON.stringify({ token: document.getElementById('tgStarsToken').value }) });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) return showToast(d.error || 'Bağlanamadı', 'error');
+  document.getElementById('tgStarsToken').value = '';
+  showTgStars(d); showToast('Telegram ödeme botu bağlandı', 'success');
+}
+async function saveTgStarsPrice(e) {
+  e.preventDefault();
+  const res = await api('/api/admin/tg-stars/price', { method: 'PUT', body: JSON.stringify({ stars: Number(document.getElementById('tgStarsPrice').value) }) });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) return showToast(d.error || 'Kaydedilemedi', 'error');
+  showTgStars(d); showToast('Fiyat kaydedildi', 'success');
+}
+async function disconnectTgStars() {
+  if (!confirm('Telegram ile ödeme kapatılsın mı?')) return;
+  const res = await api('/api/admin/tg-stars/disconnect', { method: 'POST' });
+  if (res && res.ok) showTgStars(await res.json());
+}
+
 async function loadEconomyRules() {
   const res = await api('/api/admin/economy-rules');
   if (!res || !res.ok) return;
@@ -621,6 +657,7 @@ function showSection(name) {
   } else if (name === 'economy') {
     loadEconomyRules();
     loadEconomyLedger();
+    loadTgStars();
   } else if (name === 'claims') {
     loadClaims();
   } else if (name === 'heatmap') {

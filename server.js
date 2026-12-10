@@ -2241,10 +2241,121 @@ async function playAccessToken() {
 }
 const playProductUrl = (productId, token) => `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${ANDROID_PACKAGE}/purchases/products/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(token)}`;
 
-app.get('/api/points/packages', (req, res) => {
+app.get('/api/points/packages', async (req, res) => {
   const st = playServiceAccountState();
   if (st.sa && req.query.check === '1') return playAccessToken().then(() => res.json({ enabled: true, auth: 'ok' })).catch(e => res.json({ enabled: true, auth: e.message }));
-  res.json({ enabled: !!st.sa, ...(st.sa ? {} : { why: st.why }), packages: Object.entries(PLAY_POINT_PRODUCTS).map(([id, points]) => ({ id, points, price_tl: points })) });
+  const tg = await getTgStars().catch(() => null);
+  res.json({ enabled: !!st.sa, telegram: tg ? { enabled: true, stars: tgStarsPrice(tg) } : { enabled: false }, ...(st.sa ? {} : { why: st.why }), packages: Object.entries(PLAY_POINT_PRODUCTS).map(([id, points]) => ({ id, points, price_tl: points })) });
+});
+
+// ── Para Puan satın alma: Telegram Yıldızı (XTR) ──
+// Yönetici panelden bir Telegram botu bağlar; bot ödemeleri bu sunucuya iletir (webhook).
+const TG_STARS_FILE = 'telegram-yildiz-odeme.json';
+const TG_STARS_DEFAULT_PRICE = 1500; // 1.000 Para Puan karşılığı yıldız
+let tgStars = null, tgStarsLoaded = false;
+async function getTgStars() {
+  if (!tgStarsLoaded) { const v = await db.getPrivateJson(TG_STARS_FILE).catch(() => null); tgStars = v && v.token && v.secret ? v : null; tgStarsLoaded = true; }
+  return tgStars;
+}
+async function tgStarsCall(token, method, body) {
+  const r = await fetch(`https://api.telegram.org/bot${token}/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}), signal: AbortSignal.timeout(10000) });
+  const v = await r.json().catch(() => ({}));
+  if (!v.ok) throw new Error(v.description || 'Telegram cevap vermedi');
+  return v.result;
+}
+const tgStarsPrice = cfg => Math.min(100000, Math.max(1, Math.round(Number(cfg && cfg.stars) || TG_STARS_DEFAULT_PRICE)));
+const TG_PP_POINTS = 1000;
+const tgPayload = userId => `pp:${Number(userId)}:${TG_PP_POINTS}`;
+function tgPayloadParse(p) { const m = /^pp:(\d{1,12}):(\d+)$/.exec(String(p || '')); return m && Number(m[2]) === TG_PP_POINTS ? { userId: Number(m[1]), points: TG_PP_POINTS } : null; }
+
+app.get('/api/admin/tg-stars', requireAdmin, async (req, res) => {
+  const c = await getTgStars();
+  res.json(c ? { connected: true, bot: c.bot, stars: tgStarsPrice(c) } : { connected: false, stars: TG_STARS_DEFAULT_PRICE });
+});
+app.post('/api/admin/tg-stars/connect', requireAdmin, async (req, res) => {
+  const token = String((req.body && req.body.token) || '').trim();
+  if (!/^\d{5,15}:[\w-]{30,60}$/.test(token)) return res.status(400).json({ error: 'Bot anahtarı geçersiz görünüyor' });
+  try {
+    const me = await tgStarsCall(token, 'getMe');
+    const secret = crypto.randomBytes(24).toString('hex');
+    const site = (process.env.SITE_URL || 'https://newhal.com').replace(/\/$/, '');
+    await tgStarsCall(token, 'setWebhook', { url: `${site}/api/telegram/parapuan`, secret_token: secret, allowed_updates: ['message', 'pre_checkout_query'] });
+    const prev = await getTgStars();
+    tgStars = { token, secret, bot: me.username, stars: tgStarsPrice(prev || req.body) };
+    if (!(await db.savePrivateJson(TG_STARS_FILE, tgStars))) throw new Error('Kaydedilemedi');
+    res.json({ connected: true, bot: tgStars.bot, stars: tgStars.stars });
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+app.put('/api/admin/tg-stars/price', requireAdmin, async (req, res) => {
+  const c = await getTgStars();
+  if (!c) return res.status(400).json({ error: 'Önce bot bağlayın' });
+  c.stars = tgStarsPrice({ stars: req.body && req.body.stars });
+  await db.savePrivateJson(TG_STARS_FILE, c);
+  res.json({ connected: true, bot: c.bot, stars: c.stars });
+});
+app.post('/api/admin/tg-stars/disconnect', requireAdmin, async (req, res) => {
+  const c = await getTgStars();
+  if (c) { try { await tgStarsCall(c.token, 'deleteWebhook'); } catch {} }
+  tgStars = null;
+  await db.savePrivateJson(TG_STARS_FILE, {});
+  res.json({ connected: false });
+});
+
+const tgInvoiceHits = new Map();
+app.post('/api/points/telegram-invoice', requireAuth, async (req, res) => {
+  if (req.user.role !== 'user') return res.status(403).json({ error: 'Kullanıcı girişi gerekli' });
+  const c = await getTgStars();
+  if (!c) return res.status(503).json({ error: 'Telegram ile ödeme şu an kapalı' });
+  const recent = (tgInvoiceHits.get(req.user.id) || []).filter(t => Date.now() - t < 3600e3);
+  if (recent.length >= 20) return res.status(429).json({ error: 'Çok fazla deneme oldu, biraz sonra tekrar deneyin' });
+  tgInvoiceHits.set(req.user.id, [...recent, Date.now()]);
+  try {
+    const link = await tgStarsCall(c.token, 'createInvoiceLink', {
+      title: '1.000 Para Puan', description: 'NewHal hesabınıza 1.000 Para Puan yüklenir. Para Puan ile ilanınızı vitrine çıkarabilirsiniz.',
+      payload: tgPayload(req.user.id), provider_token: '', currency: 'XTR', prices: [{ label: '1.000 Para Puan', amount: tgStarsPrice(c) }],
+    });
+    res.json({ link, stars: tgStarsPrice(c) });
+  } catch (e) {
+    console.error('Telegram faturası açılamadı:', e.message);
+    res.status(502).json({ error: 'Ödeme sayfası açılamadı, biraz sonra tekrar deneyin' });
+  }
+});
+
+app.post('/api/telegram/parapuan', async (req, res) => {
+  const c = await getTgStars();
+  const a = Buffer.from(String(req.headers['x-telegram-bot-api-secret-token'] || ''));
+  const b = Buffer.from(c ? c.secret : '');
+  if (!c || a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(401).end();
+  const g = req.body || {};
+  if (g.pre_checkout_query) {
+    const q = g.pre_checkout_query;
+    const ok = !!tgPayloadParse(q.invoice_payload) && q.currency === 'XTR' && q.total_amount === tgStarsPrice(c);
+    return res.json({ method: 'answerPreCheckoutQuery', pre_checkout_query_id: q.id, ok, ...(ok ? {} : { error_message: 'Fiyat değişti, lütfen NewHal üzerinden yeniden deneyin. Ücret alınmadı.' }) });
+  }
+  const m = g.message;
+  if (!m || !m.chat) return res.json({});
+  const say = text => res.json({ method: 'sendMessage', chat_id: m.chat.id, text });
+  if (m.successful_payment) {
+    const sp = m.successful_payment;
+    const p = tgPayloadParse(sp.invoice_payload);
+    const chargeId = String(sp.telegram_payment_charge_id || '');
+    if (!p || sp.currency !== 'XTR' || !chargeId) {
+      console.error('Telegram ödemesi eşleşmedi:', sp.invoice_payload, sp.total_amount);
+      return say('Ödemeniz alındı ama hesabınız bulunamadı. Lütfen NewHal destek ile iletişime geçin.');
+    }
+    const { error } = await db.supabase.from('newhal_points_ledger').insert({
+      user_id: p.userId, amount: p.points, reason: 'telegram_stars',
+      idempotency_key: `tg:${chargeId}`, created_by: `tg:${sp.total_amount}xtr`,
+    });
+    if (error && error.code !== '23505') {
+      console.error('Telegram ile alınan Para Puan yüklenemedi:', error.message, chargeId);
+      return say('Ödemeniz alındı ama puan yüklenemedi. Destek ile iletişime geçin, ödeme numaranız: ' + chargeId);
+    }
+    return say('✅ 1.000 Para Puan NewHal hesabınıza yüklendi. newhal.com üzerinden kullanabilirsiniz.');
+  }
+  if (typeof m.text === 'string' && m.text.startsWith('/start')) return say('Merhaba! Para Puan satın almak için newhal.com profilinizdeki "Satın al" düğmesini kullanın.');
+  if (typeof m.text === 'string' && m.text.startsWith('/paysupport')) return say('Ödeme sorunları için NewHal yönetimiyle iletişime geçin: https://newhal.com');
+  res.json({});
 });
 
 app.post('/api/points/play-purchase', requireAuth, async (req, res) => {
