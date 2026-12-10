@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="Proje Vitrini tanıtım görseli: Projen burada yüzsün">
+  <defs>
+    <radialGradient id="tZemin" cx="18%" cy="0%" r="110%">
+      <stop offset="0" stop-color="#1d1f3d"/>
+      <stop offset=".55" stop-color="#0e1017"/>
+      <stop offset="1" stop-color="#0a0b10"/>
+    </radialGradient>
+    <radialGradient id="tPembe" cx="100%" cy="100%" r="70%">
+      <stop offset="0" stop-color="#ff5a8c" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#ff5a8c" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="tNokta" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#fff" fill-opacity=".06"/>
+    </pattern>
+    <radialGradient id="tMor" cx="34%" cy="30%" r="75%"><stop offset="0" stop-color="#e2ddff"/><stop offset=".35" stop-color="#8a7dff"/><stop offset="1" stop-color="#4135c4"/></radialGradient>
+    <radialGradient id="tSari" cx="34%" cy="30%" r="75%"><stop offset="0" stop-color="#fff6cf"/><stop offset=".4" stop-color="#ffc53d"/><stop offset="1" stop-color="#c78a00"/></radialGradient>
+    <radialGradient id="tTuruncu" cx="34%" cy="30%" r="75%"><stop offset="0" stop-color="#ffd9cf"/><stop offset=".4" stop-color="#ff6b4a"/><stop offset="1" stop-color="#b8331a"/></radialGradient>
+    <radialGradient id="tYesil" cx="34%" cy="30%" r="75%"><stop offset="0" stop-color="#c9ffe6"/><stop offset=".4" stop-color="#2fd08a"/><stop offset="1" stop-color="#11804f"/></radialGradient>
+    <radialGradient id="tMavi" cx="34%" cy="30%" r="75%"><stop offset="0" stop-color="#d4e8ff"/><stop offset=".4" stop-color="#4a9dff"/><stop offset="1" stop-color="#1d5fc0"/></radialGradient>
+    <radialGradient id="tCamgobegi" cx="34%" cy="30%" r="75%"><stop offset="0" stop-color="#d0fffc"/><stop offset=".4" stop-color="#3dd6d0"/><stop offset="1" stop-color="#16918c"/></radialGradient>
+    <radialGradient id="tFusya" cx="34%" cy="30%" r="75%"><stop offset="0" stop-color="#ffd3e3"/><stop offset=".4" stop-color="#ff4f8b"/><stop offset="1" stop-color="#b81f58"/></radialGradient>
+    <linearGradient id="tHalka" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd54a"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#ff8a3d"/></linearGradient>
+    <filter id="tGolge" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000" flood-opacity=".45"/></filter>
+    <linearGradient id="tLogoZ" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b1e2b"/><stop offset="1" stop-color="#0b0c12"/></linearGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#tZemin)"/>
+  <rect width="1200" height="630" fill="url(#tPembe)"/>
+  <rect width="1200" height="630" fill="url(#tNokta)"/>
+
+  <!-- Sağdaki toplar: en çok bakılan en büyük -->
+  <g filter="url(#tGolge)" font-family="'Space Grotesk','Segoe UI',Arial,sans-serif" text-anchor="middle" fill="#0b0c10">
+    <circle cx="905" cy="300" r="150" fill="url(#tSari)"/>
+    <circle cx="905" cy="300" r="160" fill="none" stroke="url(#tHalka)" stroke-width="5" stroke-dasharray="120 900" stroke-linecap="round"/>
+    <text x="905" y="296" font-size="40" font-weight="700">Senin projen</text>
+    <text x="905" y="336" font-size="22" font-weight="500" fill-opacity=".7">12.480 görüntülenme</text>
+    <text x="905" y="128" font-size="44">👑</text>
+
+    <circle cx="1100" cy="130" r="70" fill="url(#tTuruncu)"/>
+    <text x="1100" y="138" font-size="20" font-weight="700">Kafe</text>
+    <circle cx="1105" cy="490" r="62" fill="url(#tMavi)"/>
+    <text x="1105" y="497" font-size="19" font-weight="700">Oyun</text>
+    <circle cx="700" cy="500" r="56" fill="url(#tYesil)"/>
+    <text x="700" y="507" font-size="18" font-weight="700">Mağaza</text>
+    <circle cx="745" cy="115" r="44" fill="url(#tFusya)"/>
+    <circle cx="975" cy="560" r="36" fill="url(#tCamgobegi)"/>
+    <circle cx="1165" cy="320" r="30" fill="url(#tMor)"/>
+    <circle cx="640" cy="330" r="26" fill="url(#tMor)"/>
+  </g>
+  <g fill="#fff" fill-opacity=".45">
+    <ellipse cx="850" cy="225" rx="40" ry="24" transform="rotate(-30 850 225)"/>
+    <ellipse cx="1078" cy="104" rx="18" ry="11" transform="rotate(-30 1078 104)"/>
+    <ellipse cx="1085" cy="467" rx="16" ry="10" transform="rotate(-30 1085 467)"/>
+    <ellipse cx="683" cy="480" rx="15" ry="9" transform="rotate(-30 683 480)"/>
+  </g>
+
+  <!-- Sol: logo, başlık, maddeler -->
+  <g font-family="'Space Grotesk','Segoe UI',Arial,sans-serif">
+    <g transform="translate(70 70)">
+      <rect width="64" height="64" rx="16" fill="url(#tLogoZ)" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/>
+      <circle cx="26" cy="38" r="17" fill="url(#tMor)"/>
+      <circle cx="46.5" cy="19.5" r="10" fill="url(#tTuruncu)"/>
+      <circle cx="49" cy="44" r="6.5" fill="url(#tYesil)"/>
+      <path d="M15.5 13.5l1.6 3.4 3.4 1.6-3.4 1.6-1.6 3.4-1.6-3.4-3.4-1.6 3.4-1.6z" fill="#ffd54a"/>
+    </g>
+    <text x="152" y="113" font-size="34" font-weight="700" fill="#f3f4f8" letter-spacing="-1">Proje Vitrini</text>
+
+    <text x="70" y="235" font-size="72" font-weight="700" fill="#f3f4f8" letter-spacing="-3">Projen burada</text>
+    <text x="70" y="315" font-size="72" font-weight="700" fill="#ffd54a" letter-spacing="-3">yüzsün. 🎈</text>
+    <text x="72" y="368" font-size="26" fill="#a9adc0">En çok bakılan proje en büyük top olur.</text>
+
+    <g font-size="23" fill="#e6e8f0">
+      <text x="72" y="430">✅ Ücretsiz ekle, logonu koy</text>
+      <text x="72" y="470">💰 Yatırımcı bul, teklif topla</text>
+      <text x="72" y="510">🚀 Dopingle en üste çık</text>
+    </g>
+
+    <rect x="70" y="545" width="340" height="52" rx="26" fill="#f3f4f8"/>
+    <text x="240" y="579" font-size="23" font-weight="700" fill="#0b0c10" text-anchor="middle">projevitrini.com.tr</text>
+  </g>
+</svg>

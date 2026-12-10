@@ -381,6 +381,32 @@
   }
   .liste-ara .ara-temizle:hover { color: var(--yazi); background: rgba(255,255,255,.06); }
   .liste-ara .ara-temizle[hidden] { display: none; }
+  /* Liste sonundaki tanıtım kutusu */
+  .tanitim {
+    max-width: 860px; margin: 28px auto 8px; border-radius: 22px; overflow: hidden;
+    border: 1px solid rgba(138,125,255,.35); background: #12141d;
+    box-shadow: 0 24px 60px -30px rgba(138,125,255,.55);
+  }
+  .tanitim img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; background: #0e1017; }
+  .tanitim .govde { padding: 20px 22px 22px; }
+  .tanitim h2 { font-size: 22px; letter-spacing: -.02em; }
+  .tanitim p { color: #c5c8d6; margin-top: 8px; line-height: 1.55; font-size: 15px; }
+  .tanitim ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; font-size: 14px; color: #e6e8f0; }
+  .tanitim .tuslar3 { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .tanitim .tuslar3 button {
+    font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; padding: 11px 16px; border-radius: 999px;
+    border: 1px solid var(--cizgi); background: rgba(255,255,255,.06); color: var(--yazi);
+  }
+  .tanitim .tuslar3 button:hover { background: rgba(255,255,255,.12); }
+  .tanitim .tuslar3 .ana { background: var(--yazi); color: #0b0c10; border-color: transparent; }
+  .tanitim .tuslar3 .wa { background: #25d366; color: #05210f; border-color: transparent; }
+  @media (max-width: 600px) {
+    .tanitim { border-radius: 18px; margin-top: 20px; }
+    .tanitim .govde { padding: 16px; }
+    .tanitim h2 { font-size: 19px; }
+    .tanitim ul { grid-template-columns: 1fr; }
+    .tanitim .tuslar3 button { flex: 1 1 auto; padding: 10px 12px; font-size: 13px; }
+  }
   .liste-bos { max-width: 860px; margin: 28px auto; text-align: center; color: var(--soluk); font-size: 15px; }
   .liste-bos[hidden] { display: none; }
   #listeIc { list-style: none; max-width: 860px; margin: 0 auto; display: grid; gap: 10px; }
@@ -713,6 +739,24 @@
     </div>
     <ol id="listeIc"></ol>
     <p class="liste-bos" id="listeBos" hidden></p>
+    <section class="tanitim" aria-labelledby="tanitimBaslik">
+      <img src="tanitim.svg" alt="Proje Vitrini tanıtım görseli: Projen burada yüzsün. En çok bakılan proje en büyük top olur." width="1200" height="630" loading="lazy">
+      <div class="govde">
+        <h2 id="tanitimBaslik">🎈 Projen burada yüzsün!</h2>
+        <p>Proje Vitrini'nde her proje bir top. Ne kadar çok bakılırsa o kadar büyür. En çok bakılan proje en büyük top olur. Sen de projeni ekle, herkes görsün.</p>
+        <ul>
+          <li>✅ Ücretsiz ekle, logonu koy</li>
+          <li>💰 Yatırımcı bul, teklif topla</li>
+          <li>🚀 Dopingle en üste çık</li>
+          <li>📣 Tek dokunuşla paylaş</li>
+        </ul>
+        <div class="tuslar3">
+          <button type="button" class="ana" id="tanitimEkle">+ Projeni ekle</button>
+          <button type="button" class="wa" id="tanitimPaylas">📣 WhatsApp'ta paylaş</button>
+          <button type="button" id="tanitimIndir">🖼️ Görseli indir</button>
+        </div>
+      </div>
+    </section>
   </div>
 </main>
 <div id="wa" hidden>
@@ -1316,6 +1360,43 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
   addEventListener("keydown", (e) => {
     if (e.key === "Escape" && dopingPerde.classList.contains("acik")) { e.stopImmediatePropagation(); dopingKapat(); }
   }, true);
+
+  // ---- Liste sonundaki tanıtım: paylaşım metni ve görsel ----
+  const VITRIN_ADRESI = /^(localhost|127\.)/.test(location.hostname) ? new URL("./", location.href).href : "https://www.projevitrini.com.tr";
+  const TANITIM_METNI = [
+    "🎈 *Proje Vitrini* ile projen görünür olsun!",
+    "",
+    "Her proje bir top. Ne kadar çok bakılırsa o kadar büyür, en çok bakılan proje en büyük top olur.",
+    "",
+    "✅ Projeni ücretsiz ekle, logonu koy",
+    "💰 Yatırımcı bul, teklif topla",
+    "🚀 Dopingle en üste çık, topun büyüsün",
+    "📣 Tek dokunuşla WhatsApp'ta paylaş",
+    "",
+    "👉 " + VITRIN_ADRESI,
+  ].join("\n");
+  document.getElementById("tanitimEkle").onclick = () => document.getElementById("ekleAc").click();
+  document.getElementById("tanitimPaylas").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(TANITIM_METNI), "_blank", "noopener");
+  // Görseli PNG olarak indir: sosyal medyada paylaşmak için (1200x630)
+  document.getElementById("tanitimIndir").onclick = async (e) => {
+    const tus = e.currentTarget, eski = tus.textContent;
+    tus.disabled = true; tus.textContent = "Hazırlanıyor...";
+    try {
+      const svg = await fetch("tanitim.svg").then((r) => r.text());
+      const img = new Image();
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      await img.decode();
+      const tuval = Object.assign(document.createElement("canvas"), { width: 1200, height: 630 });
+      tuval.getContext("2d").drawImage(img, 0, 0, 1200, 630);
+      const blob = await new Promise((ok) => tuval.toBlob(ok, "image/png"));
+      const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "proje-vitrini-tanitim.png" });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch {
+      window.open("tanitim.svg", "_blank", "noopener");
+    }
+    tus.disabled = false; tus.textContent = eski;
+  };
 
   // ---- Alttaki kayan şerit: vitrine baştan sona eklenen özellikler (eklenme sırasıyla) ----
   const OZELLIKLER = [

@@ -404,6 +404,10 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
     res.set({ 'Cache-Control': 'public, max-age=86400', 'Content-Type': 'image/svg+xml' });
     res.sendFile(path.join(KLASOR, 'logo.svg'));
   });
+  router.get('/tanitim.svg', (req, res) => {
+    res.set({ 'Cache-Control': 'public, max-age=3600', 'Content-Type': 'image/svg+xml' });
+    res.sendFile(path.join(KLASOR, 'tanitim.svg'));
+  });
   router.get('/yonetim', (req, res, next) => {
     res.set('X-Robots-Tag', 'noindex, nofollow');
     sayfa('yonetim.html')(req, res, next);
