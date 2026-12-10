@@ -2216,6 +2216,9 @@ function playServiceAccountState() {
       return { sa };
     } catch {}
   }
+  // Yalnız gizli anahtar kısmı yapıştırıldıysa hesap adresi bilinen değerden alınır
+  const pem = raw.replace(/\\n/g, '\n').match(/-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----/);
+  if (pem) return { sa: { client_email: process.env.GOOGLE_PLAY_CLIENT_EMAIL || 'newhal-play-odeme@stone-album-517318-c2.iam.gserviceaccount.com', private_key: pem[0] + '\n' } };
   return { why: `parse:${raw.length}:${raw[0]}${raw.slice(-1)}` };
 }
 function playServiceAccount() { return playServiceAccountState().sa || null; }
@@ -2235,6 +2238,7 @@ const playProductUrl = (productId, token) => `https://androidpublisher.googleapi
 
 app.get('/api/points/packages', (req, res) => {
   const st = playServiceAccountState();
+  if (st.sa && req.query.check === '1') return playAccessToken().then(() => res.json({ enabled: true, auth: 'ok' })).catch(e => res.json({ enabled: true, auth: e.message }));
   res.json({ enabled: !!st.sa, ...(st.sa ? {} : { why: st.why }), packages: Object.entries(PLAY_POINT_PRODUCTS).map(([id, points]) => ({ id, points, price_tl: points })) });
 });
 
