@@ -6375,6 +6375,23 @@ async function buyParaPuan() {
 }
 window.addEventListener('load', () => setTimeout(finishPendingPlayPurchases, 3000));
 
+// Para Puan ile Facebook sayfasında reklam: puan düşer, yönetici Telegram'dan haber alır
+async function buyFacebookAd() {
+  if (!localStorage.getItem('userToken')) { showToast('Önce giriş yapın', 'error'); return openAuthModal(); }
+  const note = prompt('300 bin takipçili NewHal Facebook sayfasında reklam: 5.000 Para Puan.\n\nReklamda ne duyurmak istiyorsunuz? (ürün, fiyat, dükkan adı vb.)');
+  if (note === null) return;
+  if (note.trim().length < 5) return showToast('Reklam metnini biraz daha açık yazın', 'error');
+  const phone = prompt('Size ulaşacağımız telefon numarası (isteğe bağlı):') || '';
+  if (!confirm('5.000 Para Puan bakiyenizden düşülecek. Onaylıyor musunuz?')) return;
+  try {
+    const res = await fetch('/api/points/facebook-ad', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('userToken') }, body: JSON.stringify({ note, phone }) });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.error || 'İşlem yapılamadı');
+    applyNewBalance(d.balance);
+    showToast('Reklam talebiniz alındı. Ekibimiz sizinle iletişime geçecek. 📣', 'success');
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
 // Android uygulaması dışında: Telegram Yıldızı ile ödeme
 async function buyParaPuanTelegram() {
   let pk = null;

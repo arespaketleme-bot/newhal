@@ -260,6 +260,9 @@ app.post('/api/admin/login', (req, res) => {
   res.json({ token, username });
 });
 
+// Harcama kayıtları bakiyeden düşülür
+function isSpendRow(row) { const c = String(row.created_by || ''); return c === 'economy:vitrin_purchase' || c.startsWith('spend:'); }
+
 // ── ADMIN: Tüm kullanıcıları getir ───────────────────────────
 app.get('/api/admin/users', requireAdmin, async (req, res) => {
   const balances = new Map();
@@ -267,7 +270,7 @@ app.get('/api/admin/users', requireAdmin, async (req, res) => {
     const { data, error } = await db.supabase.from('newhal_points_ledger')
     .select('user_id,amount,created_by').order('id', { ascending: true }).range(offset, offset + 999);
     if (error) return res.status(500).json({ error: 'Kullanıcı puanları alınamadı' });
-    (data || []).forEach(row => balances.set(row.user_id, (balances.get(row.user_id) || 0) + (row.created_by === 'economy:vitrin_purchase' ? -Math.abs(Number(row.amount || 0)) : Number(row.amount || 0))));
+    (data || []).forEach(row => balances.set(row.user_id, (balances.get(row.user_id) || 0) + (isSpendRow(row) ? -Math.abs(Number(row.amount || 0)) : Number(row.amount || 0))));
     if (!data || data.length < 1000) break;
   }
   const users = await db.getAllUsers();
@@ -2188,7 +2191,7 @@ app.get('/api/my-ads', requireAuth, async (req, res) => {
 const VITRIN_APPLICATION_POINTS = 1000;
 const VITRIN_DAY_POINTS = 1000;
 const VITRIN_BUY_MAX_DAYS = 7;
-const ledgerAmount = row => row.created_by === 'economy:vitrin_purchase' ? -Math.abs(Number(row.amount || 0)) : Number(row.amount || 0);
+const ledgerAmount = row => isSpendRow(row) ? -Math.abs(Number(row.amount || 0)) : Number(row.amount || 0);
 
 async function userPointsBalance(userId) {
   const { data, error } = await db.supabase.from('newhal_points_ledger').select('amount,created_by').eq('user_id', userId);
@@ -2246,6 +2249,41 @@ app.get('/api/points/packages', async (req, res) => {
   if (st.sa && req.query.check === '1') return playAccessToken().then(() => res.json({ enabled: true, auth: 'ok' })).catch(e => res.json({ enabled: true, auth: e.message }));
   const tg = await getTgStars().catch(() => null);
   res.json({ enabled: !!st.sa, telegram: tg ? { enabled: true, stars: tgStarsPrice(tg) } : { enabled: false }, ...(st.sa ? {} : { why: st.why }), packages: Object.entries(PLAY_POINT_PRODUCTS).map(([id, points]) => ({ id, points, price_tl: points })) });
+});
+
+// ── Para Puan ile Facebook sayfasında reklam (yönetici Telegram'dan haber alır, reklamı elle yayınlar) ──
+const FB_AD_POINTS = 5000;
+const fbAdHits = new Map();
+app.post('/api/points/facebook-ad', requireAuth, async (req, res) => {
+  if (req.user.role !== 'user' || !req.user.id) return res.status(403).json({ error: 'Kullanıcı girişi gerekli' });
+  const note = String((req.body && req.body.note) || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+  const phone = String((req.body && req.body.phone) || '').replace(/[^\d+ ]/g, '').trim().slice(0, 20);
+  if (note.length < 5) return res.status(400).json({ error: 'Reklamda ne duyurmak istediğinizi kısaca yazın' });
+  const recent = (fbAdHits.get(req.user.id) || []).filter(t => Date.now() - t < 60e3);
+  if (recent.length) return res.status(429).json({ error: 'Lütfen bir dakika sonra tekrar deneyin' });
+  fbAdHits.set(req.user.id, [Date.now()]);
+  let balance;
+  try { balance = await userPointsBalance(req.user.id); } catch { return res.status(500).json({ error: 'Para Puan bakiyesi alınamadı' }); }
+  if (balance < FB_AD_POINTS) return res.status(400).json({ error: `Bu reklam için ${FB_AD_POINTS.toLocaleString('tr-TR')} Para Puan gerekir. Bakiyeniz: ${balance.toLocaleString('tr-TR')}` });
+  const orderId = crypto.randomUUID().slice(0, 8);
+  const { error } = await db.supabase.from('newhal_points_ledger').insert({
+    user_id: req.user.id, amount: FB_AD_POINTS, reason: 'admin_credit', idempotency_key: `fb-ad:${req.user.id}:${orderId}`, created_by: 'spend:facebook_ad',
+  });
+  if (error) { console.error('Facebook reklamı için puan düşülemedi:', error.message); return res.status(500).json({ error: 'Para Puan kullanılamadı, tekrar deneyin' }); }
+  const { data: u } = await db.supabase.from('users').select('id,name,email').eq('id', req.user.id).maybeSingle();
+  let savedPhone = '';
+  try { savedPhone = (await accounts.getAdminPhones([req.user.id]))[req.user.id] || ''; } catch {}
+  const sent = await sendTelegram([
+    `📣 <b>Facebook reklamı satıldı: ${FB_AD_POINTS.toLocaleString('tr-TR')} Para Puan</b>`,
+    `Sipariş: <code>${orderId}</code>`,
+    `Üye: ${tgEsc((u && u.name) || req.user.name || '')} (#${req.user.id})`,
+    u && u.email ? `E-posta: ${tgEsc(u.email)}` : '',
+    phone || savedPhone ? `Telefon: ${tgEsc(phone || savedPhone)}` : '',
+    `Reklam: ${tgEsc(note)}`,
+    `Kalan bakiye: ${(balance - FB_AD_POINTS).toLocaleString('tr-TR')}`,
+  ].filter(Boolean).join('\n')).catch(() => false);
+  if (!sent) console.error('Facebook reklam siparişi Telegram\'a gönderilemedi:', orderId, req.user.id);
+  res.json({ ok: true, order: orderId, balance: balance - FB_AD_POINTS });
 });
 
 // ── Para Puan satın alma: Telegram Yıldızı (XTR) ──
