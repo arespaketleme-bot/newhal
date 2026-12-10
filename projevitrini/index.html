@@ -84,6 +84,12 @@
   .top .ic { padding: 12%; pointer-events: none; }
   .top .ad { font-weight: 700; letter-spacing: -.02em; line-height: 1.05; }
   .top .sayi { opacity: .72; font-weight: 500; margin-top: .3em; }
+  .top .yat {
+    display: inline-block; margin-top: .4em; padding: .25em .65em; border-radius: 1em; white-space: pre-line; line-height: 1.25;
+    font-weight: 700; font-size: .8em; color: #7dffc2; background: rgba(8,10,14,.62);
+    box-shadow: 0 0 0 1px rgba(125,255,194,.35);
+  }
+  .top .yat[hidden] { display: none; }
   .top .logo, .satir .nokta2 img, .kart-logo, .logo-onizleme img {
     display: block; object-fit: contain; border-radius: 22%; pointer-events: none;
     -webkit-user-drag: none; user-select: none;
@@ -184,6 +190,69 @@
     position: relative; margin-top: 14px; padding: 10px 14px; border-radius: 14px; font-size: 14px;
     background: rgba(255,197,61,.1); border: 1px solid rgba(255,197,61,.3); color: #ffe2a3;
   }
+  #kart { max-height: calc(100vh - 32px); overflow-y: auto; overflow-x: hidden; }
+  .yatirim {
+    position: relative; margin-top: 18px; padding: 16px; border-radius: 18px;
+    background: rgba(47,208,138,.06); border: 1px solid rgba(47,208,138,.22);
+  }
+  .yat-ust { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .yat-ust b { font-size: 16px; }
+  .yat-ust span { font-size: 13px; color: var(--soluk); }
+  .yat-ust span strong { color: #6ff0b4; font-weight: 700; }
+  .yat-liste { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; max-height: 236px; overflow-y: auto; }
+  .yat-liste li {
+    display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center;
+    padding: 9px 12px; border-radius: 12px; background: rgba(255,255,255,.04); font-size: 14px;
+  }
+  .yat-liste li.yeni { animation: yatParla 1.6s ease; }
+  @keyframes yatParla { 0%, 40% { background: rgba(47,208,138,.3); } 100% { background: rgba(255,255,255,.04); } }
+  .yat-liste .ys { color: var(--soluk); font-size: 13px; text-align: center; }
+  .yat-liste li:nth-child(1) .ys { font-size: 16px; }
+  .yat-liste .ya { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .yat-liste .ya small { display: block; color: var(--soluk); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  .yat-liste .ym { font-weight: 700; color: #6ff0b4; white-space: nowrap; }
+  .yat-bos { margin-top: 10px; font-size: 14px; color: var(--soluk); }
+  .yat-tus {
+    width: 100%; margin-top: 12px; cursor: pointer; font: inherit; font-weight: 700; font-size: 15px;
+    padding: 12px 18px; border-radius: 14px; border: 0; color: #04160d;
+    background: linear-gradient(100deg, #2fd08a, #6ff0b4);
+  }
+  .yat-tus:hover { filter: brightness(1.06); }
+  .yat-tus[hidden], .yat-form[hidden] { display: none; }
+  .yat-form { --renk: #2fd08a; margin-top: 12px; }
+  .yat-form .iki { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .yat-form .tik { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--soluk); cursor: pointer; }
+  .yat-form .tik input { width: auto; accent-color: #2fd08a; }
+  .yat-form .tuslar2 { display: flex; gap: 8px; }
+  .yat-form .tuslar2 .gonder { flex: 1; }
+  .yat-form .vazgec { font: inherit; font-size: 14px; cursor: pointer; padding: 0 16px; border-radius: 999px; border: 1px solid var(--cizgi); background: transparent; color: var(--soluk); }
+  .yat-uyari { font-size: 12px; color: #6c7083; line-height: 1.45; }
+  .yat-tur { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(255,255,255,.05); }
+  .yat-tur[hidden] { display: none; }
+  .yat-tur button { font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; padding: 9px; border-radius: 10px; border: 0; background: transparent; color: var(--soluk); }
+  .yat-tur button[aria-pressed="true"] { background: rgba(47,208,138,.18); color: var(--yazi); }
+  .yat-tur button[data-tur="yildiz"][aria-pressed="true"] { background: rgba(255,197,61,.18); }
+  .yildiz-secim { display: flex; flex-wrap: wrap; gap: 6px; }
+  .yildiz-secim button { font: inherit; font-size: 13px; cursor: pointer; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--cizgi); background: rgba(255,255,255,.04); color: var(--yazi); }
+  .yildiz-secim button[aria-pressed="true"] { border-color: #ffc53d; background: rgba(255,197,61,.15); }
+  .yat-form.yildiz-modu { --renk: #ffc53d; }
+  .yat-form.yildiz-modu .gonder { background: linear-gradient(100deg, #ffd54a, #ffb23d); }
+  .yat-form [data-sadece][hidden] { display: none; }
+  .yat-liste .ym.yil { color: #ffd36b; }
+  .yat-bekle { margin-top: 12px; padding: 14px; border-radius: 14px; background: rgba(255,197,61,.08); border: 1px solid rgba(255,197,61,.25); font-size: 14px; color: #ffe2a3; line-height: 1.5; }
+  .yat-bekle[hidden] { display: none; }
+  .yat-bekle a { color: #ffd36b; }
+  @media (max-width: 420px) { .yat-form .iki { grid-template-columns: 1fr; } }
+  .satir .yat-etiket {
+    display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 700; vertical-align: middle;
+    padding: 2px 8px; border-radius: 999px; color: #6ff0b4; background: rgba(47,208,138,.12); border: 1px solid rgba(47,208,138,.3);
+  }
+  .benim .yatirimcilar { margin-top: 12px; display: grid; gap: 6px; }
+  .benim .yatirimcilar > b { font-size: 13px; color: #6ff0b4; }
+  .benim .yat-kisi { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 9px 12px; border-radius: 12px; background: rgba(255,255,255,.04); font-size: 13px; }
+  .benim .yat-kisi small { color: var(--soluk); grid-column: 1; overflow-wrap: anywhere; }
+  .benim .yat-kisi .ym { color: #6ff0b4; font-weight: 700; text-align: right; }
+  .benim .yat-kisi button { grid-column: 2; justify-self: end; font: inherit; font-size: 12px; cursor: pointer; background: none; border: 0; color: #ff8a8a; padding: 0; }
   #dopingKart { --renk: #ffb23d; max-height: calc(100vh - 32px); overflow-y: auto; }
   #dopingKart h2 { font-size: 24px; }
   .paketler { display: grid; gap: 10px; margin-top: 18px; position: relative; }
@@ -606,6 +675,38 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
     </div>
     <div class="doping-bilgi" id="kartDopingBilgi" hidden></div>
     <button type="button" class="doping-tus" id="kartDoping" hidden>🚀 Dopingle <small>en üste çık, topun büyüsün</small></button>
+    <div class="yatirim" id="kartYatirim">
+      <div class="yat-ust"><b>💰 Yatırımcılar</b><span id="yatToplam"></span></div>
+      <ol class="yat-liste" id="yatListe"></ol>
+      <p class="yat-bos" id="yatBos" hidden>Henüz yatırım teklifi yok. İlk sen ol!</p>
+      <button type="button" class="yat-tus" id="yatTus">💰 Yatırım yap</button>
+      <form class="form yat-form" id="yatForm" novalidate hidden>
+        <div class="yat-tur" id="yatTur" role="group" aria-label="Yatırım şekli" hidden>
+          <button type="button" data-tur="tl" aria-pressed="true">💵 TL teklifi</button>
+          <button type="button" data-tur="yildiz" aria-pressed="false">⭐ Yıldızla öde</button>
+        </div>
+        <div class="iki">
+          <label>Adın<input name="ad" maxlength="40" autocomplete="name" placeholder="Ad Soyad"></label>
+          <label data-sadece="tl">Miktar (TL)<input name="miktar" inputmode="numeric" maxlength="15" placeholder="Örnek: 10.000"></label>
+          <label data-sadece="yildiz" hidden>Yıldız<input name="yildiz" inputmode="numeric" maxlength="6" placeholder="En az 50"></label>
+        </div>
+        <div class="yildiz-secim" id="yildizSecim" data-sadece="yildiz" hidden>
+          <button type="button" data-y="50">⭐ 50</button><button type="button" data-y="250">⭐ 250</button><button type="button" data-y="1000">⭐ 1.000</button><button type="button" data-y="5000">⭐ 5.000</button>
+        </div>
+        <label><span id="yatIletisimYazi">Telefon ya da e-posta</span><input name="iletisim" maxlength="100" placeholder="Yalnız proje sahibi görür"></label>
+        <label>Kısa not (isteğe bağlı)<input name="not" maxlength="200" placeholder="Örnek: Ortak olmak isterim"></label>
+        <label class="tik"><input type="checkbox" name="gizli"> Adım listede görünmesin</label>
+        <div class="tuzak" aria-hidden="true"><input name="web_sitesi" tabindex="-1" autocomplete="off"></div>
+        <p class="yat-uyari" data-sadece="tl">Bu bir yatırım teklifidir, burada para alınmaz. Proje sahibi seninle iletişime geçer. Anlaşmayı kendi aranızda yaparsınız.</p>
+        <p class="yat-uyari" data-sadece="yildiz" hidden>Ödeme Telegram'da yıldızla yapılır. Yıldızlar Proje Vitrini yönetimi aracılığıyla proje sahibine iletilir. Ödeme bitince adın listede görünür. Bu bir ortaklık ya da hisse sözleşmesi değildir.</p>
+        <p class="mesaj hata" id="yatMesaj"></p>
+        <div class="tuslar2">
+          <button type="button" class="vazgec" id="yatVazgec">Vazgeç</button>
+          <button type="submit" class="gonder">Teklifi gönder</button>
+        </div>
+      </form>
+      <div class="yat-bekle" id="yatBekle" hidden></div>
+    </div>
   </div>
 </div>
 
@@ -754,7 +855,7 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
     const v = t.veri;
     t.el.style.setProperty("--renk", v.renk || "#888");
     t.el.setAttribute("aria-label", v.ad);
-    t.el.innerHTML = '<div class="ic"><div class="ad"></div><div class="sayi"></div></div>';
+    t.el.innerHTML = '<div class="ic"><div class="ad"></div><div class="sayi"></div><div class="yat" hidden></div></div>';
     dopingIsaretle(t);
     t.el.querySelector(".ad").textContent = v.ad;
     if (v.logo) {
@@ -793,8 +894,17 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
     return t;
   }
 
+  // Topun içine sığsın diye kısa yazım: 1.500 -> "1,5 bin", 2.000.000 -> "2 mn"
+  function kisaSayi(n) {
+    const k = (x, b) => (Math.floor(x / b * 10) / 10).toLocaleString("tr-TR");
+    return n >= 1e6 ? k(n, 1e6) + " mn" : n >= 1e4 ? k(n, 1e3) + " bin" : bicim(n);
+  }
   function sayiYaz(t) {
     t.el.querySelector(".sayi").textContent = bicim(t.veri.goruntulenme) + " görüntülenme";
+    const yat = t.el.querySelector(".yat"), o = t.veri.yatirim;
+    if (!yat) return;
+    yat.hidden = !(o && (o.toplam || o.yildiz));
+    if (!yat.hidden) yat.textContent = "💰 " + [o.toplam ? kisaSayi(o.toplam) + " TL" : "", o.yildiz ? "⭐ " + kisaSayi(o.yildiz) : ""].filter(Boolean).join("\n");
   }
 
   function toplamYaz() {
@@ -855,6 +965,11 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
         li.classList.add("dopingli");
         const e = document.createElement("span");
         e.className = "dop-etiket"; e.textContent = (DOPING_IKON[v.doping.seviye] || "🚀") + " Öne çıkan";
+        li.querySelector("h3").appendChild(e);
+      }
+      if (v.yatirim && (v.yatirim.toplam || v.yatirim.yildiz)) {
+        const e = document.createElement("span");
+        e.className = "yat-etiket"; e.textContent = "💰 " + yatToplamYazi(v.yatirim);
         li.querySelector("h3").appendChild(e);
       }
       li.querySelector(".acik").textContent = v.aciklama || "";
@@ -1107,6 +1222,173 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
     if (e.key === "Escape" && dopingPerde.classList.contains("acik")) { e.stopImmediatePropagation(); dopingKapat(); }
   }, true);
 
+  // ---- Yatırım teklifleri ----
+  const yatListe = document.getElementById("yatListe");
+  const yatForm = document.getElementById("yatForm");
+  const yatTus = document.getElementById("yatTus");
+  const yatMesaj = document.getElementById("yatMesaj");
+  const tl = (n) => bicim(n) + " TL";
+  const yatMiktar = (y) => (y.yildiz ? "⭐ " + bicim(y.yildiz) : tl(y.miktar || 0));
+  // "130.000 TL + ⭐ 650" gibi
+  const yatToplamYazi = (o) => [o.toplam ? tl(o.toplam) : "", o.yildiz ? "⭐ " + bicim(o.yildiz) : ""].filter(Boolean).join(" + ");
+  let yatTuru = "tl", yatIzle = null;
+  function yatirimCiz(v, veri, yeniKimlik) {
+    const liste = veri ? veri.liste : null;
+    const oz = veri || v.yatirim || {};
+    const sayi = liste ? liste.length : (v.yatirim ? v.yatirim.sayi : 0);
+    const ozet = document.getElementById("yatToplam");
+    ozet.innerHTML = sayi ? "toplam <strong></strong> · " + sayi + " kişi" : "";
+    if (sayi) ozet.querySelector("strong").textContent = yatToplamYazi(oz);
+    document.getElementById("yatBos").hidden = !!sayi || !liste;
+    yatListe.innerHTML = "";
+    (liste || []).forEach((y, i) => {
+      const li = document.createElement("li");
+      li.innerHTML = '<span class="ys"></span><span class="ya"></span><span class="ym"></span>';
+      li.querySelector(".ys").textContent = ["🥇", "🥈", "🥉"][i] || i + 1;
+      const ad = li.querySelector(".ya");
+      ad.textContent = y.ad;
+      if (y.not) { const n = document.createElement("small"); n.textContent = y.not; ad.appendChild(n); }
+      li.querySelector(".ym").textContent = yatMiktar(y);
+      if (y.yildiz) li.querySelector(".ym").classList.add("yil");
+      if (y.kimlik === yeniKimlik) li.classList.add("yeni");
+      yatListe.appendChild(li);
+    });
+  }
+  async function yatirimYukle(v) {
+    yatirimCiz(v, null);
+    try {
+      const y = await fetch(`api/projeler/${encodeURIComponent(v.id)}/yatirimlar`);
+      const veri = await y.json();
+      if (acikTop && acikTop.veri.id === v.id && Array.isArray(veri.liste)) yatirimCiz(v, veri);
+    } catch {}
+  }
+  function yatFormKapat() {
+    yatForm.hidden = true; yatTus.hidden = false; yatMesaj.textContent = "";
+  }
+  function yatTurSec(tur) {
+    yatTuru = tur === "yildiz" && dopingAyar ? "yildiz" : "tl";
+    yatForm.classList.toggle("yildiz-modu", yatTuru === "yildiz");
+    yatForm.querySelectorAll("[data-tur]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tur === yatTuru));
+    yatForm.querySelectorAll("[data-sadece]").forEach((e) => (e.hidden = e.dataset.sadece !== yatTuru));
+    document.getElementById("yatIletisimYazi").textContent = yatTuru === "yildiz" ? "Telefon ya da e-posta (isteğe bağlı)" : "Telefon ya da e-posta";
+    yatGonderYazi();
+  }
+  function yatGonderYazi() {
+    const n = Number(yatForm.yildiz.value.replace(/\D/g, ""));
+    yatForm.querySelector(".gonder").textContent = yatTuru === "yildiz" ? (n >= 50 ? `⭐ ${bicim(n)} yıldızla Telegram'da öde` : "⭐ Telegram'da öde") : "Teklifi gönder";
+    yatForm.querySelectorAll("[data-y]").forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.y) === n));
+  }
+  yatForm.querySelectorAll("[data-tur]").forEach((b) => (b.onclick = () => { yatMesaj.textContent = ""; yatTurSec(b.dataset.tur); }));
+  yatForm.querySelectorAll("[data-y]").forEach((b) => (b.onclick = () => { yatForm.yildiz.value = bicim(Number(b.dataset.y)); yatGonderYazi(); }));
+  yatForm.yildiz.addEventListener("input", () => {
+    const r = yatForm.yildiz.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 5);
+    yatForm.yildiz.value = r ? Number(r).toLocaleString("tr-TR") : "";
+    yatGonderYazi();
+  });
+  yatTus.onclick = () => {
+    document.getElementById("yatTur").hidden = !dopingAyar;
+    yatTurSec(yatTuru);
+    yatForm.hidden = false; yatTus.hidden = true;
+    yatForm.ad.focus();
+    yatForm.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  };
+  document.getElementById("yatVazgec").onclick = yatFormKapat;
+  yatForm.miktar.addEventListener("input", () => {
+    const r = yatForm.miktar.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 10);
+    yatForm.miktar.value = r ? Number(r).toLocaleString("tr-TR") : "";
+  });
+  function yatBitti(t, veri, kimlik, metin) {
+    clearInterval(yatIzle);
+    t.veri.yatirim = { toplam: veri.toplam, yildiz: veri.yildiz, sayi: veri.liste.length };
+    if (t.el) sayiYaz(t);
+    if (acikTop === t) {
+      yatirimCiz(t.veri, veri, kimlik);
+      document.getElementById("yatBekle").hidden = true;
+      const bilgi = document.getElementById("yatBos");
+      bilgi.hidden = false; bilgi.textContent = metin;
+    }
+    if (gorunum === "liste") listeCiz();
+  }
+  async function yildizlaOde(t, govde, tus) {
+    // Pencereyi tıklama anında aç: tarayıcılar sonradan açılan pencereyi engelliyor
+    const pencere = window.open("", "_blank");
+    try {
+      const y = await fetch(`api/projeler/${encodeURIComponent(t.veri.id)}/yatirim-yildiz`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(govde),
+      });
+      const v = await y.json().catch(() => ({}));
+      if (!y.ok) throw new Error(v.hata || "Ödeme sayfası açılamadı.");
+      const kimlik = v.kimlik;
+      const bak = async () => {
+        const veri = await fetch(`api/projeler/${encodeURIComponent(t.veri.id)}/yatirimlar`).then((r) => r.json());
+        if (Array.isArray(veri.liste) && veri.liste.some((x) => x.kimlik === kimlik)) { yatBitti(t, veri, kimlik, "🎉 Yatırımın alındı, teşekkürler! Adın listede."); return true; }
+        return false;
+      };
+      yatForm.reset(); yatFormKapat();
+      if (v.deneme) { if (pencere) pencere.close(); await bak(); return; }
+      if (pencere) pencere.location.href = v.link;
+      const bekle = document.getElementById("yatBekle");
+      bekle.hidden = false;
+      bekle.innerHTML = "✈️ Telegram açıldı. Ödemeyi orada onayla. Ödeme bitince adın burada listeye girer.<br><a target=\"_blank\" rel=\"noopener\">Telegram açılmadıysa buraya dokun</a>";
+      bekle.querySelector("a").href = v.link;
+      yatTus.hidden = true;
+      const bas = Date.now();
+      clearInterval(yatIzle);
+      yatIzle = setInterval(async () => {
+        if (Date.now() - bas > 180000 || acikTop !== t) {
+          clearInterval(yatIzle);
+          if (acikTop === t) { bekle.textContent = "Ödeme henüz görünmüyor. Ödemeyi tamamladıysan birazdan listede olur."; yatTus.hidden = false; }
+          return;
+        }
+        await bak().catch(() => {});
+      }, 4000);
+    } catch (h) {
+      if (pencere) pencere.close();
+      throw h;
+    }
+  }
+  yatForm.onsubmit = async (e) => {
+    e.preventDefault();
+    if (!acikTop) return;
+    const t = acikTop;
+    if (yatTuru === "yildiz") {
+      const tus = yatForm.querySelector(".gonder");
+      const govde = {
+        ad: yatForm.ad.value, yildiz: Number(yatForm.yildiz.value.replace(/\D/g, "")), iletisim: yatForm.iletisim.value,
+        not: yatForm.not.value, gizli: yatForm.gizli.checked, web_sitesi: yatForm.web_sitesi.value,
+      };
+      if (govde.ad.trim().length < 2) { yatMesaj.textContent = "Adını yaz."; return yatForm.ad.focus(); }
+      if (!(govde.yildiz >= 50 && govde.yildiz <= 10000)) { yatMesaj.textContent = "Yıldız miktarı 50 ile 10.000 arasında olmalı."; return yatForm.yildiz.focus(); }
+      tus.disabled = true; yatMesaj.textContent = "";
+      try { await yildizlaOde(t, govde, tus); } catch (h) { yatMesaj.textContent = h.message; }
+      tus.disabled = false; yatGonderYazi();
+      return;
+    }
+    const tus = yatForm.querySelector(".gonder");
+    const govde = {
+      ad: yatForm.ad.value, miktar: yatForm.miktar.value.replace(/\D/g, ""), iletisim: yatForm.iletisim.value,
+      not: yatForm.not.value, gizli: yatForm.gizli.checked, web_sitesi: yatForm.web_sitesi.value,
+    };
+    if (govde.ad.trim().length < 2) { yatMesaj.textContent = "Adını yaz."; return yatForm.ad.focus(); }
+    if (!(Number(govde.miktar) >= 100)) { yatMesaj.textContent = "Miktar en az 100 TL olmalı."; return yatForm.miktar.focus(); }
+    if (govde.iletisim.trim().length < 5) { yatMesaj.textContent = "Proje sahibinin sana ulaşması için telefon ya da e-posta yaz."; return yatForm.iletisim.focus(); }
+    tus.disabled = true; tus.textContent = "Gönderiliyor...";
+    yatMesaj.textContent = "";
+    try {
+      const y = await fetch(`api/projeler/${encodeURIComponent(t.veri.id)}/yatirim`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(govde),
+      });
+      const veri = await y.json().catch(() => ({}));
+      if (!y.ok) throw new Error(veri.hata || "Gönderilemedi, tekrar dene.");
+      yatForm.reset();
+      yatFormKapat();
+      if (Array.isArray(veri.liste)) yatBitti(t, veri, veri.kimlik, "🎉 Teklifin alındı. Proje sahibi seninle iletişime geçecek.");
+    } catch (h) {
+      yatMesaj.textContent = h.message;
+    }
+    tus.disabled = false; tus.textContent = "Teklifi gönder";
+  };
+
   async function detayAc(t) {
     acikTop = t;
     const v = t.veri;
@@ -1134,6 +1416,11 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
     linkYok.hidden = linkVar;
     document.getElementById("kartSayi").textContent = bicim(v.goruntulenme);
     kartDopingYaz(v);
+    yatForm.reset(); yatFormKapat(); clearInterval(yatIzle);
+    document.getElementById("yatBekle").hidden = true;
+    document.getElementById("yatBos").textContent = "Henüz yatırım teklifi yok. İlk sen ol!";
+    yatirimYukle(v);
+    kart.scrollTop = 0;
     perde.classList.add("acik");
     document.getElementById("kapat").focus();
 
@@ -1442,6 +1729,29 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
         tus.onclick = () => duzenFormu(oge, p, tus);
         oge.querySelector(".ust").lastElementChild.appendChild(tus);
       }
+      const yat = (veri.yatirimlar || {})[p.id];
+      if (yat && yat.length) {
+        const blok = document.createElement("div");
+        blok.className = "yatirimcilar";
+        const bas = document.createElement("b");
+        bas.textContent = `💰 ${yat.length} yatırım · toplam ${yatToplamYazi({ toplam: yat.reduce((t, y) => t + (y.miktar || 0), 0), yildiz: yat.reduce((t, y) => t + (y.yildiz || 0), 0) })}`;
+        blok.appendChild(bas);
+        yat.forEach((y) => {
+          const k = document.createElement("div");
+          k.className = "yat-kisi";
+          k.innerHTML = "<span></span><span class=\"ym\"></span><small></small><button type=\"button\">Sil</button>";
+          k.children[0].textContent = y.gercekAd + (y.ad !== y.gercekAd ? " (listede isimsiz)" : "");
+          k.children[1].textContent = yatMiktar(y) + (y.yildiz ? " (ödendi)" : "");
+          k.children[2].textContent = "✉️ " + y.iletisim + (y.not ? " · " + y.not : "");
+          k.children[3].onclick = async () => {
+            if (!confirm(`${y.gercekAd} adlı kişinin teklifi silinsin mi?`)) return;
+            try { await hesapIstek(`api/hesap/yatirim/${encodeURIComponent(p.id)}/${encodeURIComponent(y.kimlik)}/sil`, {}); projelerimCiz(); yukle(); }
+            catch (h) { if (h.message !== "401") alert(h.message); }
+          };
+          blok.appendChild(k);
+        });
+        oge.appendChild(blok);
+      }
       kutu.appendChild(oge);
     });
   }
@@ -1560,7 +1870,7 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
         const eski = t.veri;
         t.veri = veri;
         if (eski.ad !== veri.ad || eski.logo !== veri.logo || eski.renk !== veri.renk) topIcerikYaz(t);
-        else if (eski.goruntulenme !== veri.goruntulenme) sayiYaz(t);
+        else sayiYaz(t);
         dopingIsaretle(t);
       } else {
         toplar.push(topOlustur(veri, i, liste.length));

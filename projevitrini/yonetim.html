@@ -243,6 +243,8 @@
             <button class="kaldir" data-islem="kaldir">Kaldır</button>
           </div>`).join("")}
       </div>
+      <h2>Yatırım teklifleri <span class="rozet" id="yatSayi">…</span></h2>
+      <div class="liste" id="yatirimlar"></div>
       <h2>Hesaplar <span class="rozet" id="hesapSayi">…</span></h2>
       <div class="liste" id="hesaplar"></div>`;
 
@@ -252,6 +254,7 @@
     waKur();
     telegramGoster();
     dopingGoster();
+    yatirimlarGoster();
     hesaplarGoster(hesapMesaji);
 
     // Düzenleme formu: satırın altında açılır
@@ -524,6 +527,41 @@
     };
   }
 
+  // ---- Yatırım teklifleri: para alınmaz, yalnız kim ne kadar teklif etti ----
+  async function yatirimlarGoster(mesaj = "") {
+    const kutu = document.getElementById("yatirimlar");
+    if (!kutu) return;
+    let d;
+    try { d = await istek("api/admin/yatirimlar"); }
+    catch (e) { if (e.message !== "401") kutu.innerHTML = `<div class="bos">${kacir(e.message)}</div>`; return; }
+    const toplamYazi = [d.toplam ? `${d.toplam.toLocaleString("tr-TR")} TL` : "", d.yildiz ? `⭐ ${d.yildiz.toLocaleString("tr-TR")}` : ""].filter(Boolean).join(" + ");
+    document.getElementById("yatSayi").textContent = d.liste.length ? `${d.liste.length} · ${toplamYazi}` : "0";
+    kutu.innerHTML = (mesaj ? `<div class="bilgi">${kacir(mesaj)}</div>` : "") + (d.liste.length ? d.liste.map((y) => `
+      <div class="oge hesap-oge" data-proje="${kacir(y.proje)}" data-kimlik="${kacir(y.kimlik)}">
+        <div class="ikon-k">💰</div>
+        <div>
+          <h3>${kacir(y.ad)} · ${y.yildiz ? `⭐ ${Number(y.yildiz).toLocaleString("tr-TR")} yıldız (ödendi, proje sahibine iletilecek)` : `${Number(y.miktar).toLocaleString("tr-TR")} TL teklif`}</h3>
+          <div class="ek">
+            <span>Proje: ${kacir(y.projeAdi)}</span>
+            ${y.iletisim ? `<span>✉️ ${kacir(y.iletisim)}</span>` : ""}
+            ${y.not ? `<span>📝 ${kacir(y.not)}</span>` : ""}
+            ${y.gizli ? "<span>Listede isimsiz görünüyor</span>" : ""}
+            <span>${tarih(y.tarih)}</span>
+          </div>
+        </div>
+        <button class="kaldir" data-yat-sil>Sil</button>
+      </div>`).join("") : `<div class="bos">Henüz yatırım teklifi yok. Ziyaretçiler proje kartındaki "Yatırım yap" düğmesiyle teklif verince burada görünür.</div>`);
+    kutu.querySelectorAll("[data-yat-sil]").forEach((t) => {
+      t.onclick = async () => {
+        const o = t.closest(".oge");
+        if (!confirm("Bu yatırım teklifi silinsin mi? Vitrindeki listeden de kalkar.")) return;
+        t.disabled = true;
+        try { await istek(`api/admin/yatirim/${encodeURIComponent(o.dataset.proje)}/${encodeURIComponent(o.dataset.kimlik)}/sil`, "POST"); yatirimlarGoster("Teklif silindi."); }
+        catch (h) { t.disabled = false; if (h.message !== "401") yatirimlarGoster(h.message); }
+      };
+    });
+  }
+
   // ---- Doping ödemeleri (Telegram Yıldızı) ----
   async function dopingGoster(mesaj = "", hataMi = false) {
     const kutu = document.getElementById("dopKutu");
@@ -545,7 +583,7 @@
     }
     if (!d.bagli) {
       kutu.innerHTML = bas(`<span class="rozet">kapalı</span>`) + `
-        <p class="tg-not">Proje sahipleri Telegram Yıldızı ile ödeme yapıp projelerini öne çıkarır. Yıldızlar botunun hesabında birikir.</p>
+        <p class="tg-not">Proje sahipleri Telegram Yıldızı ile ödeme yapıp projelerini öne çıkarır. Ziyaretçiler de projelere yıldızla yatırım yapabilir. Yıldızlar botunun hesabında birikir; yatırımları proje sahibine sen iletirsin.</p>
         <ol class="tg-adim">
           <li>Telegram'da <a href="https://t.me/BotFather" target="_blank" rel="noopener">BotFather</a>'ı aç, <b>/newbot</b> yaz, ödeme için <b>yeni</b> bir bot aç.</li>
           <li>BotFather'ın verdiği uzun kodu aşağıya yapıştır.</li>
@@ -565,7 +603,7 @@
       return;
     }
     const satislar = (d.satislar || []).length
-      ? `<div class="tg-not"><b>Son satışlar</b><br>${d.satislar.map((x) => `${tarih(x.tarih)} · ${kacir(x.projeAdi || "")} · ${paketAdi[x.paket] ? paketAdi[x.paket].ikon + " " + kacir(paketAdi[x.paket].ad) : kacir(x.paket)} · <b>${x.yildiz} ⭐</b>${x.kim ? " · " + kacir(x.kim) : ""}`).join("<br>")}</div>`
+      ? `<div class="tg-not"><b>Son satışlar</b><br>${d.satislar.map((x) => `${tarih(x.tarih)} · ${kacir(x.projeAdi || "")} · ${x.paket === "yatirim" ? "💰 Yatırım" : paketAdi[x.paket] ? paketAdi[x.paket].ikon + " " + kacir(paketAdi[x.paket].ad) : kacir(x.paket)} · <b>${x.yildiz} ⭐</b>${x.kim ? " · " + kacir(x.kim) : ""}`).join("<br>")}</div>`
       : `<p class="tg-not">Henüz satış yok.</p>`;
     kutu.innerHTML = bas(`<span class="rozet acik">açık</span>`) + `
       <p class="tg-not">Ödemeler <b>@${kacir(d.botAdi)}</b> botuyla alınıyor. Toplam <b>${Number(d.toplamYildiz || 0).toLocaleString("tr-TR")} ⭐</b>, <b>${d.satisSayisi || 0}</b> satış.</p>

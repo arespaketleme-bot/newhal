@@ -97,7 +97,9 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
         logolar = l && typeof l === 'object' ? l : {};
         logoBilgi.clear();
         for (const [id, d] of Object.entries(logolar)) { const b = logoCoz(d); if (b) logoBilgi.set(id, b); }
-        durum = { sayaclar: {}, basvurular: [], onaylananlar: [], gizlenenler: [], duzenlemeler: {}, dopingler: {}, odemeler: [], ...(v || {}) };
+        durum = { sayaclar: {}, basvurular: [], onaylananlar: [], gizlenenler: [], duzenlemeler: {}, dopingler: {}, odemeler: [], yatirimlar: {}, bekleyenYildiz: {}, ...(v || {}) };
+        if (!durum.bekleyenYildiz || typeof durum.bekleyenYildiz !== 'object') durum.bekleyenYildiz = {};
+        if (!durum.yatirimlar || typeof durum.yatirimlar !== 'object') durum.yatirimlar = {};
         if (!durum.dopingler || typeof durum.dopingler !== 'object') durum.dopingler = {};
         if (!Array.isArray(durum.odemeler)) durum.odemeler = [];
         return durum;
@@ -289,7 +291,37 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
         logo: logoAdresi(p.id),
         goruntulenme: (p.baslangicGoruntulenme || 0) + (durum.sayaclar[p.id] || 0),
         ...(dopingDurumu(p.id) ? { doping: dopingDurumu(p.id) } : {}),
+        ...(yatirimOzeti(p.id) ? { yatirim: yatirimOzeti(p.id) } : {}),
       }));
+  }
+  // ---- Yatırım sözleri: para alınmaz, yalnız isim ve miktar kaydedilir ----
+  const yatirimListesi = (id) => (Object.hasOwn(durum.yatirimlar, id) && Array.isArray(durum.yatirimlar[id]) ? durum.yatirimlar[id] : []);
+  // Yıldızla yapılanlar sıralamada yaklaşık TL değeriyle karşılaştırılır (50 yıldız ≈ 50 TL)
+  const YILDIZ_TL = 1;
+  const yatirimDegeri = (y) => (y.yildiz ? y.yildiz * YILDIZ_TL : y.miktar || 0);
+  const yatirimToplami = (l) => ({ toplam: l.reduce((t, y) => t + (y.miktar || 0), 0), yildiz: l.reduce((t, y) => t + (y.yildiz || 0), 0) });
+  function yatirimOzeti(id) {
+    const l = yatirimListesi(id);
+    return l.length ? { ...yatirimToplami(l), sayi: l.length } : null;
+  }
+  // Herkese açık hali: iletişim bilgisi gösterilmez, büyük miktar üstte
+  const yatirimGenel = (y) => ({ kimlik: y.kimlik, ad: y.gizli ? 'İsimsiz yatırımcı' : y.ad, ...(y.yildiz ? { yildiz: y.yildiz } : { miktar: y.miktar }), not: y.not || '', tarih: y.tarih });
+  const yatirimSirala = (l) => l.slice().sort((a, b) => yatirimDegeri(b) - yatirimDegeri(a) || String(a.tarih).localeCompare(String(b.tarih)));
+  const yatirimCevabi = (id) => { const l = yatirimListesi(id); return { ...yatirimToplami(l), liste: yatirimSirala(l).map(yatirimGenel) }; };
+  function yatirimEkle(id, y) {
+    if (!Object.hasOwn(durum.yatirimlar, id) || !Array.isArray(durum.yatirimlar[id])) durum.yatirimlar[id] = [];
+    durum.yatirimlar[id].push(y);
+  }
+  function yatirimDogrula(g) {
+    const ad = temizMetin(g.ad, 40);
+    const miktar = Number(String(g.miktar == null ? '' : g.miktar).replace(/[^\d]/g, '').slice(0, 12));
+    const iletisim = temizMetin(g.iletisim, 100);
+    const not = temizMetin(g.not, 200);
+    if (ad.length < 2) return { hata: 'Adını yaz.' };
+    if (!Number.isSafeInteger(miktar) || miktar < 100) return { hata: 'Miktar en az 100 TL olmalı.' };
+    if (miktar > 1e9) return { hata: 'Miktar çok yüksek görünüyor.' };
+    if (iletisim.length < 5) return { hata: 'Proje sahibinin sana ulaşması için telefon ya da e-posta yaz.' };
+    return { veri: { ad, miktar, iletisim, not, gizli: g.gizli === true } };
   }
   // Süresi dolmamış doping: { seviye, bitis }
   function dopingDurumu(id) {
@@ -414,6 +446,37 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
     res.json({ id, goruntulenme: proje.goruntulenme + (sayildi ? 1 : 0), sayildi });
   });
 
+  router.get('/api/projeler/:id/yatirimlar', (req, res) => {
+    if (!projeListesi().some((p) => p.id === req.params.id)) return res.status(404).json({ hata: 'Proje bulunamadı.' });
+    res.json(yatirimCevabi(req.params.id));
+  });
+  const yatirimGecmisi = new Map();
+  router.post('/api/projeler/:id/yatirim', (req, res) => {
+    const proje = projeListesi().find((p) => p.id === req.params.id);
+    if (!proje) return res.status(404).json({ hata: 'Proje bulunamadı.' });
+    const ip = istemciIp(req);
+    const son = (yatirimGecmisi.get(ip) || []).filter((t) => Date.now() - t < 3600e3);
+    if (son.length >= 5) return res.status(429).json({ hata: 'Çok fazla deneme oldu. Biraz sonra tekrar dene.' });
+    const govde = req.body || {};
+    if (govde.web_sitesi) return res.json({ tamam: true }); // bot tuzağı
+    const { hata, veri } = yatirimDogrula(govde);
+    if (hata) return res.status(400).json({ hata });
+    if (yatirimListesi(proje.id).length >= 500) return res.status(400).json({ hata: 'Bu projeye çok fazla teklif geldi.' });
+    yatirimGecmisi.set(ip, [...son, Date.now()]);
+    const y = { kimlik: crypto.randomBytes(6).toString('hex'), ...veri, tarih: new Date().toISOString() };
+    yatirimEkle(proje.id, y);
+    kaydet();
+    res.json({ tamam: true, kimlik: y.kimlik, ...yatirimCevabi(proje.id) });
+    tgGonder('proje', [
+      '💰 <b>Yeni yatırım teklifi</b>', '',
+      `<b>${tgKacir(proje.ad)}</b>`,
+      `👤 ${tgKacir(veri.ad)}${veri.gizli ? ' (isimsiz görünsün istedi)' : ''}`,
+      `💵 ${veri.miktar.toLocaleString('tr-TR')} TL`,
+      `✉️ ${tgKacir(veri.iletisim)}`,
+      veri.not ? `📝 ${tgKacir(veri.not)}` : null,
+    ].filter((x) => x !== null).join('\n'));
+  });
+
   router.post('/api/basvuru', async (req, res) => {
     const ip = istemciIp(req);
     const gecmis = (basvuruGecmisi.get(ip) || []).filter((t) => Date.now() - t < 3600e3);
@@ -470,7 +533,21 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
   router.get('/api/hesap', (req, res) => {
     const k = oturumCoz(req);
     if (!k) return res.status(401).json({ hata: 'Oturumun kapanmış. Tekrar giriş yap.' });
-    res.json({ kullanici: k, projeler: sahipProjeleri(k) });
+    const projeler = sahipProjeleri(k);
+    const yatirimlar = {};
+    for (const p of projeler) { const l = yatirimListesi(p.id); if (l.length) yatirimlar[p.id] = yatirimSirala(l).map((y) => ({ ...yatirimGenel(y), gercekAd: y.ad, iletisim: y.iletisim })); }
+    res.json({ kullanici: k, projeler, yatirimlar });
+  });
+  router.post('/api/hesap/yatirim/:id/:kimlik/sil', (req, res) => {
+    const k = oturumCoz(req);
+    if (!k) return res.status(401).json({ hata: 'Oturumun kapanmış. Tekrar giriş yap.' });
+    if (!sahipProjeleri(k).some((p) => p.id === req.params.id)) return res.status(404).json({ hata: 'Bu proje senin hesabında değil.' });
+    const l = yatirimListesi(req.params.id);
+    const i = l.findIndex((y) => y.kimlik === req.params.kimlik);
+    if (i < 0) return res.status(404).json({ hata: 'Teklif bulunamadı.' });
+    l.splice(i, 1);
+    kaydet();
+    res.json({ tamam: true });
   });
   router.post('/api/hesap/proje/:id/duzenle', (req, res) => {
     const k = oturumCoz(req);
@@ -797,6 +874,53 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
   }
   // Ziyaretçi başına saatte en fazla 20 ödeme bağlantısı
   const faturaIstekleri = new Map();
+  // ---- Yıldızla yatırım: ödeme gelene kadar teklif bekler, gelince listeye girer ----
+  const YILDIZ_EN_AZ = 50, YILDIZ_EN_COK = 10000;
+  function bekleyenTemizle() {
+    const sinir = Date.now() - 2 * 864e5;
+    for (const [k, b] of Object.entries(durum.bekleyenYildiz)) if (!b || b.zaman < sinir) delete durum.bekleyenYildiz[k];
+  }
+  function yildizFaturaCoz(yuk) {
+    const m = /^yat:([a-f0-9]{12})$/.exec(String(yuk || ''));
+    const b = m && Object.hasOwn(durum.bekleyenYildiz, m[1]) ? durum.bekleyenYildiz[m[1]] : null;
+    const proje = b ? projeListesi().find((x) => x.id === b.proje) : null;
+    return proje ? { kimlik: m[1], b, proje } : null;
+  }
+  router.post('/api/projeler/:id/yatirim-yildiz', async (req, res) => {
+    const ayar = await odemeHazirla().catch(() => null);
+    if (!ayar) return res.status(503).json({ hata: 'Yıldızla ödeme şu an kapalı.' });
+    const proje = projeListesi().find((p) => p.id === req.params.id);
+    if (!proje) return res.status(404).json({ hata: 'Proje bulunamadı.' });
+    const g = req.body || {};
+    if (g.web_sitesi) return res.json({ tamam: true });
+    const ad = temizMetin(g.ad, 40), not = temizMetin(g.not, 200), iletisim = temizMetin(g.iletisim, 100);
+    const yildiz = Number(g.yildiz);
+    if (ad.length < 2) return res.status(400).json({ hata: 'Adını yaz.' });
+    if (!Number.isSafeInteger(yildiz) || yildiz < YILDIZ_EN_AZ || yildiz > YILDIZ_EN_COK) return res.status(400).json({ hata: `Yıldız miktarı ${YILDIZ_EN_AZ} ile ${YILDIZ_EN_COK.toLocaleString('tr-TR')} arasında olmalı.` });
+    const ip = istemciIp(req);
+    const son = (faturaIstekleri.get(ip) || []).filter((t) => Date.now() - t < 3600e3);
+    if (son.length >= 20) return res.status(429).json({ hata: 'Çok fazla deneme oldu. Biraz sonra tekrar dene.' });
+    faturaIstekleri.set(ip, [...son, Date.now()]);
+    bekleyenTemizle();
+    if (Object.keys(durum.bekleyenYildiz).length >= 500) return res.status(503).json({ hata: 'Şu an çok yoğun, biraz sonra tekrar dene.' });
+    const kimlik = crypto.randomBytes(6).toString('hex');
+    try {
+      const link = await tgCagir(ayar.token, 'createInvoiceLink', {
+        title: `💰 ${proje.ad} yatırımı`.slice(0, 32),
+        description: `"${proje.ad}" projesine ${yildiz} yıldız yatırım. Adın projenin yatırımcı listesinde görünür. Yıldızlar Proje Vitrini yönetimi aracılığıyla proje sahibine iletilir.`.slice(0, 255),
+        payload: `yat:${kimlik}`,
+        provider_token: '',
+        currency: 'XTR',
+        prices: [{ label: 'Yatırım', amount: yildiz }],
+      });
+      durum.bekleyenYildiz[kimlik] = { proje: proje.id, ad, yildiz, not, iletisim, gizli: g.gizli === true, zaman: Date.now() };
+      kaydet();
+      res.json({ link, bot: ayar.botAdi, kimlik });
+    } catch (e) {
+      console.error('Yatırım faturası açılamadı:', e.message);
+      res.status(502).json({ hata: 'Ödeme sayfası açılamadı, biraz sonra tekrar dene.' });
+    }
+  });
   router.post('/api/doping/:id/:paket', async (req, res) => {
     const ayar = await odemeHazirla().catch(() => null);
     if (!ayar) return res.status(503).json({ hata: 'Doping şu an kapalı.' });
@@ -833,6 +957,14 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
     // 1) Ödemeden hemen önce: proje ve tutar hala geçerli mi? (10 saniye içinde cevap gerekir)
     if (g.pre_checkout_query) {
       const q = g.pre_checkout_query;
+      if (String(q.invoice_payload || '').startsWith('yat:')) {
+        const y = yildizFaturaCoz(q.invoice_payload);
+        const iyi = !!y && q.currency === 'XTR' && q.total_amount === y.b.yildiz;
+        return res.json({
+          method: 'answerPreCheckoutQuery', pre_checkout_query_id: q.id, ok: iyi,
+          ...(iyi ? {} : { error_message: 'Bu teklifin süresi dolmuş ya da proje artık vitrinde değil. Ücret alınmadı.' }),
+        });
+      }
       const f = faturaCoz(q.invoice_payload);
       const tamam = !!f && q.currency === 'XTR' && q.total_amount === f.paket.yildiz;
       return res.json({
@@ -850,8 +982,38 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
       const sp = m.successful_payment;
       const kimlik = String(sp.telegram_payment_charge_id || '');
       if (kimlik && durum.odemeler.some((o) => o.kimlik === kimlik)) return res.json({}); // aynı ödeme iki kez gelirse
-      const f = faturaCoz(sp.invoice_payload);
       const kim = m.from ? (m.from.username ? '@' + m.from.username : [m.from.first_name, m.from.last_name].filter(Boolean).join(' ')) : '';
+      if (String(sp.invoice_payload || '').startsWith('yat:')) {
+        const y = yildizFaturaCoz(sp.invoice_payload);
+        if (!y || sp.currency !== 'XTR' || sp.total_amount !== y.b.yildiz) {
+          console.error('Yatırım ödemesi eşleşmedi:', sp.invoice_payload, sp.total_amount);
+          tgGonder('proje', `⚠️ <b>Yıldızla yatırım eşleşmedi</b>\n${tgKacir(sp.invoice_payload)} · ${sp.total_amount} ⭐ · ${tgKacir(kim)}\nGerekirse iade et.`);
+          return yaz('Ödemen alındı ama teklif bulunamadı. Yöneticiye haber verdik, en kısa sürede dönüş yapılacak.');
+        }
+        delete durum.bekleyenYildiz[y.kimlik];
+        const iletisim = y.b.iletisim || (kim ? `Telegram: ${kim}` : '');
+        yatirimEkle(y.proje.id, { kimlik: y.kimlik, ad: y.b.ad, yildiz: sp.total_amount, iletisim, not: y.b.not, gizli: y.b.gizli, tarih: new Date().toISOString(), tg: kim });
+        durum.odemeler.push({ kimlik, tarih: new Date().toISOString(), proje: y.proje.id, projeAdi: y.proje.ad, paket: 'yatirim', yildiz: sp.total_amount, kim, tgKullanici: m.from ? m.from.id : null });
+        if (durum.odemeler.length > 1000) durum.odemeler = durum.odemeler.slice(-1000);
+        kaydet();
+        tgGonder('proje', [
+          `💰 <b>Yıldızla yatırım geldi: ${sp.total_amount} ⭐</b>`,
+          `<b>${tgKacir(y.proje.ad)}</b>`,
+          `👤 ${tgKacir(y.b.ad)}${y.b.gizli ? ' (isimsiz görünsün istedi)' : ''}${kim ? ' · ' + tgKacir(kim) : ''}`,
+          y.b.iletisim ? `✉️ ${tgKacir(y.b.iletisim)}` : null,
+          y.b.not ? `📝 ${tgKacir(y.b.not)}` : null,
+          '', 'Bu yıldızları proje sahibine iletmeyi unutma.',
+        ].filter((x) => x !== null).join('\n'));
+        return yaz([
+          `✅ <b>Yatırımın alındı, teşekkürler!</b>`,
+          ``,
+          `💰 <b>${tgKacir(y.proje.ad)}</b> projesine ${sp.total_amount} ⭐ yatırdın. Adın yatırımcı listesinde.`,
+          `Yıldızlar Proje Vitrini yönetimi aracılığıyla proje sahibine iletilir.`,
+          ``,
+          `👉 ${VITRIN_ADRES}/?proje=${encodeURIComponent(y.proje.id)}`,
+        ].join('\n'));
+      }
+      const f = faturaCoz(sp.invoice_payload);
       if (!f || sp.currency !== 'XTR' || sp.total_amount !== f.paket.yildiz) {
         console.error('Doping ödemesi eşleşmedi:', sp.invoice_payload, sp.total_amount);
         tgGonder('proje', `⚠️ <b>Doping ödemesi eşleşmedi</b>\n${tgKacir(sp.invoice_payload)} · ${sp.total_amount} ⭐ · ${tgKacir(kim)}\nGerekirse iade et.`);
@@ -884,13 +1046,14 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
       return yaz('💬 Ödemeyle ilgili bir sorun mu var? Bu sohbete yaz, ödeme tarihini ve proje adını ekle. Yönetici en kısa sürede dönüş yapar. Hatalı ödemelerde yıldızlar iade edilir.');
     }
     if (komut === '/terms') {
-      return yaz('📄 <b>Doping koşulları</b>\n\nDoping, seçtiğin projeyi Proje Vitrini\'nde paket süresi boyunca en üst sıraya çıkarır ve topunu büyütür. Süre ödeme anında başlar. Üst üste alınan paketlerin süreleri toplanır. Proje kurallara aykırı olduğu için vitrinden kaldırılırsa kalan süre için iade yapılmaz.');
+      return yaz('📄 <b>Doping koşulları</b>\n\nDoping, seçtiğin projeyi Proje Vitrini\'nde paket süresi boyunca en üst sıraya çıkarır ve topunu büyütür. Süre ödeme anında başlar. Üst üste alınan paketlerin süreleri toplanır. Proje kurallara aykırı olduğu için vitrinden kaldırılırsa kalan süre için iade yapılmaz.\n\n<b>Yıldızla yatırım</b>\n\nYatırım yaptığın yıldızlar Proje Vitrini yönetimi aracılığıyla proje sahibine iletilir. Adın projenin yatırımcı listesinde görünür. Yatırım bir ortaklık ya da hisse sözleşmesi değildir; ayrıntıları proje sahibiyle kendiniz konuşursunuz.');
     }
     if (komut === '/start') {
       return yaz([
         '👋 <b>Proje Vitrini doping botu</b>',
         '',
         'Vitrinde bir projeye dokun, "Dopingle" düğmesine bas ve paketini seç. Ödeme ekranı burada açılır.',
+        'Bir projeye yıldızla yatırım yapmak için kartındaki "Yatırım yap" düğmesini kullan.',
         '',
         ...paketListesi().map((p) => `${p.ikon} ${p.ad}: ${p.gun} gün, ${p.yildiz} ⭐`),
         '',
@@ -945,6 +1108,25 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
     if (!(await db.deletePrivateJson(ODEME_DOSYA))) return res.status(500).json({ hata: 'Kaldırılamadı.' });
     odeme = null; odemeYuklendi = true;
     res.json(odemeOzeti(null));
+  });
+
+  router.get('/api/admin/yatirimlar', (req, res) => {
+    const adlar = new Map([...hazirProjeler(), ...durum.onaylananlar].map((p) => [p.id, (durum.duzenlemeler[p.id] || {}).ad || p.ad]));
+    const liste = [];
+    for (const [id, l] of Object.entries(durum.yatirimlar)) {
+      if (!Array.isArray(l)) continue;
+      for (const y of l) liste.push({ ...y, proje: id, projeAdi: adlar.get(id) || id });
+    }
+    liste.sort((a, b) => String(b.tarih).localeCompare(String(a.tarih)));
+    res.json({ ...yatirimToplami(liste), liste: liste.slice(0, 300) });
+  });
+  router.post('/api/admin/yatirim/:id/:kimlik/sil', (req, res) => {
+    const l = yatirimListesi(req.params.id);
+    const i = l.findIndex((y) => y.kimlik === req.params.kimlik);
+    if (i < 0) return res.status(404).json({ hata: 'Teklif bulunamadı.' });
+    l.splice(i, 1);
+    kaydet();
+    res.json({ tamam: true });
   });
 
   router.post('/api/admin/proje/:id/kaldir', (req, res) => {
