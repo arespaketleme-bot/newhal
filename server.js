@@ -2200,9 +2200,25 @@ async function userPointsBalance(userId) {
 // Ürün kimlikleri Play Console > Uygulama içi ürünler bölümündekiyle aynı olmalı (tüketilebilir ürün).
 const PLAY_POINT_PRODUCTS = { parapuan_1000: 1000 };
 let playTokenCache = null;
-function playServiceAccount() {
-  try { return JSON.parse(process.env.GOOGLE_PLAY_SERVICE_ACCOUNT || ''); } catch { return null; }
+// Panele yapıştırırken oluşan küçük bozulmaları (tırnak, base64, kaçışlı satır sonu) tolere eder
+function playServiceAccountState() {
+  let raw = String(process.env.GOOGLE_PLAY_SERVICE_ACCOUNT || '').replace(/^﻿/, '').trim();
+  if (!raw) return { why: 'missing' };
+  if (/^['"`]/.test(raw) && raw.slice(-1) === raw[0]) raw = raw.slice(1, -1).trim();
+  const tries = [raw, raw.replace(/\r?\n/g, '\\n')];
+  if (!raw.startsWith('{')) { try { tries.push(Buffer.from(raw, 'base64').toString('utf8')); } catch {} }
+  for (const t of tries) {
+    try {
+      let sa = JSON.parse(t);
+      if (typeof sa === 'string') sa = JSON.parse(sa);
+      if (!sa || !sa.client_email || !sa.private_key) return { why: 'fields' };
+      sa.private_key = String(sa.private_key).replace(/\\n/g, '\n');
+      return { sa };
+    } catch {}
+  }
+  return { why: `parse:${raw.length}:${raw[0]}${raw.slice(-1)}` };
 }
+function playServiceAccount() { return playServiceAccountState().sa || null; }
 async function playAccessToken() {
   if (playTokenCache && playTokenCache.exp > Date.now() + 60000) return playTokenCache.token;
   const sa = playServiceAccount();
@@ -2218,7 +2234,8 @@ async function playAccessToken() {
 const playProductUrl = (productId, token) => `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${ANDROID_PACKAGE}/purchases/products/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(token)}`;
 
 app.get('/api/points/packages', (req, res) => {
-  res.json({ enabled: !!playServiceAccount(), packages: Object.entries(PLAY_POINT_PRODUCTS).map(([id, points]) => ({ id, points, price_tl: points })) });
+  const st = playServiceAccountState();
+  res.json({ enabled: !!st.sa, ...(st.sa ? {} : { why: st.why }), packages: Object.entries(PLAY_POINT_PRODUCTS).map(([id, points]) => ({ id, points, price_tl: points })) });
 });
 
 app.post('/api/points/play-purchase', requireAuth, async (req, res) => {
