@@ -399,6 +399,11 @@ module.exports = function projeVitrini(app, { db, webpush, vapidAnahtari }) {
     res.set({ 'Cache-Control': 'no-cache', 'Content-Type': 'application/manifest+json; charset=utf-8' });
     res.sendFile(path.join(KLASOR, 'manifest.webmanifest'));
   });
+  // Vitrin logosu
+  router.get('/logo.svg', (req, res) => {
+    res.set({ 'Cache-Control': 'public, max-age=86400', 'Content-Type': 'image/svg+xml' });
+    res.sendFile(path.join(KLASOR, 'logo.svg'));
+  });
   router.get('/yonetim', (req, res, next) => {
     res.set('X-Robots-Tag', 'noindex, nofollow');
     sayfa('yonetim.html')(req, res, next);

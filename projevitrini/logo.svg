@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Proje Vitrini">
+  <defs>
+    <radialGradient id="pvA" cx="34%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#d9d3ff"/>
+      <stop offset=".35" stop-color="#8a7dff"/>
+      <stop offset="1" stop-color="#4b3fd1"/>
+    </radialGradient>
+    <radialGradient id="pvB" cx="34%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#ffd9cf"/>
+      <stop offset=".4" stop-color="#ff6b4a"/>
+      <stop offset="1" stop-color="#c2381c"/>
+    </radialGradient>
+    <radialGradient id="pvC" cx="34%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#c9ffe6"/>
+      <stop offset=".4" stop-color="#2fd08a"/>
+      <stop offset="1" stop-color="#14905a"/>
+    </radialGradient>
+    <linearGradient id="pvZ" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b1e2b"/>
+      <stop offset="1" stop-color="#0b0c12"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="16" fill="url(#pvZ)" stroke="#ffffff" stroke-opacity=".12" stroke-width="1.5"/>
+  <circle cx="26" cy="38" r="17" fill="url(#pvA)"/>
+  <circle cx="46.5" cy="19.5" r="10" fill="url(#pvB)"/>
+  <circle cx="49" cy="44" r="6.5" fill="url(#pvC)"/>
+  <ellipse cx="20" cy="30" rx="5.5" ry="3.6" fill="#fff" fill-opacity=".45" transform="rotate(-30 20 30)"/>
+  <path d="M15.5 13.5l1.6 3.4 3.4 1.6-3.4 1.6-1.6 3.4-1.6-3.4-3.4-1.6 3.4-1.6z" fill="#ffd54a"/>
+</svg>

@@ -6,6 +6,7 @@
 <title>Proje Vitrini</title>
 <meta name="description" content="Projelerimiz burada yüzüyor. En çok bakılan en büyük.">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
 <meta name="theme-color" content="#07080c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22,6 +23,7 @@
     --yazi: #f3f4f8;
     --soluk: #8c90a3;
     --bosluk: clamp(8px, 1.4vw, 18px);
+    --serit: 36px; /* alttaki kayan özellik şeridi */
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; overflow: hidden; }
@@ -33,7 +35,7 @@
   }
   #alan {
     position: fixed;
-    inset: var(--bosluk);
+    inset: var(--bosluk) var(--bosluk) calc(var(--bosluk) * 2 + var(--serit));
     border-radius: 28px;
     border: 1px solid var(--cizgi);
     background:
@@ -57,7 +59,13 @@
     pointer-events: none; z-index: 2;
   }
   header h1, header p, .toplam { text-shadow: 0 2px 14px rgba(0,0,0,.85), 0 0 2px rgba(0,0,0,.6); }
-  header h1 { font-size: clamp(22px, 3vw, 40px); font-weight: 700; letter-spacing: -.03em; line-height: 1; }
+  header h1 { font-size: clamp(22px, 3vw, 40px); font-weight: 700; letter-spacing: -.03em; line-height: 1; display: flex; align-items: center; gap: .32em; }
+  header h1 .marka { width: 1.15em; height: 1.15em; flex: none; filter: drop-shadow(0 4px 14px rgba(138,125,255,.45)); }
+  header h1 .surum {
+    align-self: flex-start; margin-left: .1em; font-size: max(11px, .3em); font-weight: 700; letter-spacing: .02em;
+    padding: .3em .6em; border-radius: 999px; color: #cfc9ff; text-shadow: none;
+    background: rgba(138,125,255,.16); border: 1px solid rgba(138,125,255,.4);
+  }
   header p { color: var(--soluk); margin-top: 8px; font-size: clamp(13px, 1.1vw, 15px); }
   .toplam {
     text-align: right; color: var(--soluk); font-size: 13px; white-space: nowrap;
@@ -85,11 +93,14 @@
   .top .ad { font-weight: 700; letter-spacing: -.02em; line-height: 1.05; }
   .top .sayi { opacity: .72; font-weight: 500; margin-top: .3em; }
   .top .yat {
-    display: inline-block; margin-top: .4em; padding: .25em .65em; border-radius: 1em; white-space: pre-line; line-height: 1.25;
-    font-weight: 700; font-size: .8em; color: #7dffc2; background: rgba(8,10,14,.62);
+    display: inline-block; margin-top: .4em; padding: .25em .65em; border-radius: 1em; white-space: pre; line-height: 1.25; max-width: 100%;
+    font-weight: 700; font-size: .72em; color: #7dffc2; background: rgba(8,10,14,.62);
     box-shadow: 0 0 0 1px rgba(125,255,194,.35);
   }
   .top .yat[hidden] { display: none; }
+  /* Küçük toplarda etiket taşmasın */
+  .top { container-type: inline-size; }
+  @container (max-width: 120px) { .top .yat { font-size: .6em; padding: .2em .4em; } }
   .top .logo, .satir .nokta2 img, .kart-logo, .logo-onizleme img {
     display: block; object-fit: contain; border-radius: 22%; pointer-events: none;
     -webkit-user-drag: none; user-select: none;
@@ -218,7 +229,14 @@
     background: linear-gradient(100deg, #2fd08a, #6ff0b4);
   }
   .yat-tus:hover { filter: brightness(1.06); }
-  .yat-tus[hidden], .yat-form[hidden] { display: none; }
+  .yat-tus[hidden], .yat-form[hidden], .yat-paylas[hidden] { display: none; }
+  .yat-paylas {
+    width: 100%; margin-top: 8px; cursor: pointer; font: inherit; font-weight: 700; font-size: 14px;
+    padding: 11px 16px; border-radius: 14px; color: #7dffc2; background: transparent;
+    border: 1px solid rgba(47,208,138,.45); display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .yat-paylas:hover { background: rgba(47,208,138,.1); }
+  .yat-paylas small { font-weight: 500; opacity: .7; }
   .yat-form { --renk: #2fd08a; margin-top: 12px; }
   .yat-form .iki { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .yat-form .tik { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--soluk); cursor: pointer; }
@@ -506,21 +524,89 @@
   #ekleKart { max-height: calc(100vh - 32px); overflow-y: auto; }
 
   @media (max-width: 600px) {
-    header { grid-template-columns: 1fr auto; row-gap: 12px; }
-    .gorunum { grid-row: 2; grid-column: 1 / -1; justify-self: start; }
-    .gorunum button { padding: 7px 13px; font-size: 13px; }
+    /* Üst kısım telefonda iki sıra: başlık + toplam, görünüm + tuşlar. Toplar altına girmesin diye zemini dolu */
+    header {
+      grid-template-columns: 1fr auto; grid-template-areas: "baslik toplam" "gorunum tuslar";
+      align-items: center; row-gap: 12px; column-gap: 10px; padding: 14px 14px 16px;
+      background: linear-gradient(var(--alan) 82%, transparent);
+    }
+    header > div:first-child { grid-area: baslik; min-width: 0; }
+    header .sag { display: contents; }
+    header h1 { font-size: 23px; }
+    header h1 { font-size: 21px; white-space: nowrap; gap: 7px; }
+    header h1 .surum { font-size: 9.5px; padding: 3px 6px; margin-left: 0; }
+    header p { font-size: 12px; margin-top: 5px; }
+    .toplam { grid-area: toplam; font-size: 11px; align-self: start; }
+    .toplam b { font-size: 19px; }
+    .gorunum { grid-area: gorunum; justify-self: start; padding: 3px; }
+    .gorunum button { padding: 7px 12px; font-size: 13px; gap: 5px; }
+    .gorunum .ikon { font-size: 10px; }
+    .ust-tuslar { grid-area: tuslar; justify-self: end; gap: 6px; }
+    .hesap-tus { padding: 8px 12px; font-size: 13px; }
     .satir { grid-template-columns: 34px 1fr auto; gap: 12px; padding: 12px 14px; }
     .satir .sira { display: none; }
     .satir .nokta2 { width: 34px; height: 34px; }
     .satir .etk { display: none; }
     .satir .deger { min-width: 0; }
     .satir .deger b { font-size: 16px; }
-    .ekle-tus { font-size: 13px; padding: 9px 13px; }
+    .ekle-tus { font-size: 13px; padding: 8px 13px; box-shadow: 0 6px 20px -8px rgba(255,255,255,.35); }
+    #liste { padding-left: 10px; padding-right: 10px; }
+    /* Pencereler telefonda alttan açılan çekmece gibi */
+    #perde, .perde { place-items: end center; padding: 0; }
+    .kart {
+      width: 100%; border-radius: 26px 26px 0 0; border-bottom: 0;
+      padding: 26px 18px calc(20px + env(safe-area-inset-bottom));
+      transform: translateY(60px);
+    }
+    #kart, #dopingKart, #ekleKart, #hesapKart { max-height: 90vh; max-height: 90dvh; }
+    .kart::after {
+      content: ""; position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; margin-left: -20px;
+      border-radius: 4px; background: rgba(255,255,255,.18);
+    }
+    .kart .kapat { top: 12px; right: 12px; }
+    .kart h2 { font-size: 24px; }
+    .alt .goz b { font-size: 19px; }
+    .git { padding: 11px 16px; font-size: 14px; }
     #alan { border-radius: 20px; }
     #ipucu { font-size: 12px; }
   }
   /* WhatsApp sohbet kutusu (sağ alt) */
-  #wa { position: fixed; right: calc(var(--bosluk) + 16px); bottom: calc(var(--bosluk) + 16px); z-index: 5; }
+  #wa { position: fixed; right: calc(var(--bosluk) + 16px); bottom: calc(var(--bosluk) * 2 + var(--serit) + 16px); z-index: 5; }
+  /* Alttaki kayan şerit: vitrine eklenen tüm özellikler, sağdan sola */
+  #serit {
+    position: fixed; left: var(--bosluk); right: var(--bosluk); bottom: var(--bosluk); height: var(--serit);
+    display: flex; align-items: center; overflow: hidden; z-index: 4;
+    border-radius: 14px; border: 1px solid var(--cizgi); background: #0e1017;
+    font-size: 13.5px; color: #c5c8d6;
+  }
+  #serit .serit-bas {
+    flex: none; height: 100%; display: flex; align-items: center; gap: 6px; padding: 0 14px;
+    font-weight: 700; color: var(--yazi); white-space: nowrap;
+    background: linear-gradient(100deg, rgba(138,125,255,.28), rgba(138,125,255,.08)); border-right: 1px solid var(--cizgi);
+  }
+  #serit .serit-yol {
+    flex: 1; min-width: 0; height: 100%; overflow: hidden; display: flex; align-items: center;
+    -webkit-mask: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+            mask: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  }
+  #serit .serit-kay { display: flex; width: max-content; animation: seritKay var(--sure, 90s) linear infinite; }
+  #serit:hover .serit-kay { animation-play-state: paused; }
+  #serit ul { display: flex; list-style: none; margin: 0; padding: 0; }
+  #serit li { white-space: nowrap; padding: 0 18px; position: relative; }
+  #serit li::after { content: "•"; position: absolute; right: -3px; color: #4b4f63; }
+  #serit li b { color: var(--yazi); font-weight: 500; }
+  @keyframes seritKay { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) {
+    #serit .serit-kay { animation: none; }
+    #serit .serit-yol { overflow-x: auto; }
+    #serit ul[aria-hidden] { display: none; }
+  }
+  @media (max-width: 600px) {
+    :root { --serit: 32px; }
+    #serit { font-size: 12.5px; border-radius: 12px; }
+    #serit .serit-bas { padding: 0 10px; }
+    #serit .serit-bas span { display: none; }
+  }
   #wa[hidden] { display: none; }
   #waTus {
     width: 58px; height: 58px; border-radius: 50%; border: 0; cursor: pointer;
@@ -581,7 +667,7 @@
   .wa-not { padding: 0 14px 10px; background: #f0f2f5; font-size: 11px; color: #667781; text-align: center; }
   body.wa-var #liste { padding-bottom: 110px; }
   @media (max-width: 600px) {
-    #wa { right: calc(var(--bosluk) + 10px); bottom: calc(var(--bosluk) + 10px); }
+    #wa { right: calc(var(--bosluk) + 10px); bottom: calc(var(--bosluk) * 2 + var(--serit) + 10px); }
     #waTus { width: 54px; height: 54px; }
     body.wa-var #bildirimSerit { right: 80px; }
     body.wa-var #ipucu { display: none; }
@@ -596,7 +682,7 @@
 <main id="alan" aria-label="Projeler">
   <header>
     <div>
-      <h1>Proje Vitrini</h1>
+      <h1><img class="marka" src="logo.svg" alt="" width="44" height="44"><span>Proje Vitrini</span><span class="surum" title="Sürüm">v2.0.1</span></h1>
       <p>En çok bakılan proje en büyük top olur.</p>
     </div>
     <div class="gorunum" role="group" aria-label="Görünüm">
@@ -656,6 +742,11 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
   </button>
 </div>
 
+<div id="serit" aria-label="Vitrindeki özellikler">
+  <div class="serit-bas">✨ <span>Vitrinde neler var?</span></div>
+  <div class="serit-yol"><div class="serit-kay"><ul id="seritListe"></ul></div></div>
+</div>
+
 <div id="perde" role="dialog" aria-modal="true" aria-labelledby="kartBaslik">
   <div class="kart" id="kart">
     <button class="kapat" id="kapat" aria-label="Kapat">×</button>
@@ -680,6 +771,7 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
       <ol class="yat-liste" id="yatListe"></ol>
       <p class="yat-bos" id="yatBos" hidden>Henüz yatırım teklifi yok. İlk sen ol!</p>
       <button type="button" class="yat-tus" id="yatTus">💰 Yatırım yap</button>
+      <button type="button" class="yat-paylas" id="yatPaylas">📣 Paylaş ve yatırım talep et <small>WhatsApp</small></button>
       <form class="form yat-form" id="yatForm" novalidate hidden>
         <div class="yat-tur" id="yatTur" role="group" aria-label="Yatırım şekli" hidden>
           <button type="button" data-tur="tl" aria-pressed="true">💵 TL teklifi</button>
@@ -791,6 +883,9 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
 
   const toplar = []; // {veri, el, x, y, vx, vy, r, hedefR}
   let G = alan.clientWidth, Y = alan.clientHeight;
+  let UST = 0; // telefonda toplar üst kısmın altında kalsın: üst duvar başlığın altı
+  const ustHesapla = () => { UST = G < 600 ? alan.querySelector("header").offsetHeight - 6 : 0; };
+  ustHesapla();
 
   const bicim = (n) => n.toLocaleString("tr-TR");
 
@@ -816,14 +911,14 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
   // Topların kaplayacağı alan, görüntülenmeye göre paylaştırılır.
   function hedefYaricaplariHesapla() {
     if (!toplar.length) return;
-    const kisa = Math.min(G, Y);
+    const kisa = Math.min(G, Y - UST);
     const dar = G < 600;
     const doluluk = toplar.length <= 3 ? 0.30 : (toplar.length > 15 && dar ? 0.34 : 0.42);
     const agirliklar = toplar.map((t) => Math.sqrt(t.veri.goruntulenme + 4));
     const toplamA = agirliklar.reduce((a, b) => a + b, 0);
-    const kullanilabilir = G * Y * doluluk;
+    const kullanilabilir = G * (Y - UST) * doluluk;
     const enKucuk = dar ? Math.max(26, kisa * 0.07) : Math.max(34, kisa * 0.06);
-    const enBuyuk = kisa * 0.36;
+    const enBuyuk = kisa * (dar ? 0.3 : 0.36);
     toplar.forEach((t, i) => {
       const kat = DOPING_KAT[t.veri.doping ? t.veri.doping.seviye : 0] || 1;
       const r = Math.sqrt((kullanilabilir * agirliklar[i]) / (toplamA * Math.PI)) * kat;
@@ -878,7 +973,7 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
     const t = {
       veri, el,
       x: G / 2 + Math.cos(aci) * G * 0.3 + (Math.random() - 0.5) * 40,
-      y: Y / 2 + Math.sin(aci) * Y * 0.28 + (Math.random() - 0.5) * 40,
+      y: (Y + UST) / 2 + Math.sin(aci) * (Y - UST) * 0.28 + (Math.random() - 0.5) * 40,
       vx: (Math.random() - 0.5) * 60,
       vy: (Math.random() - 0.5) * 60,
       r: 10, hedefR: 10,
@@ -1063,7 +1158,7 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
       // duvarlar
       if (t.x - t.r < 0) { t.x = t.r; t.vx = Math.abs(t.vx) * 0.8; }
       if (t.x + t.r > G) { t.x = G - t.r; t.vx = -Math.abs(t.vx) * 0.8; }
-      if (t.y - t.r < 0) { t.y = t.r; t.vy = Math.abs(t.vy) * 0.8; }
+      if (t.y - t.r < UST) { t.y = UST + t.r; t.vy = Math.abs(t.vy) * 0.8; }
       if (t.y + t.r > Y) { t.y = Y - t.r; t.vy = -Math.abs(t.vy) * 0.8; }
     }
 
@@ -1094,9 +1189,9 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
 
     for (const t of toplar) {
       // çarpışma sonrası da alan dışına taşmasın
-      const r = Math.min(t.r, G / 2, Y / 2);
+      const r = Math.min(t.r, G / 2, (Y - UST) / 2);
       t.x = Math.min(G - r, Math.max(r, t.x));
-      t.y = Math.min(Y - r, Math.max(r, t.y));
+      t.y = Math.min(Y - r, Math.max(UST + r, t.y));
       topYaz(t);
       t.el.style.transform = `translate(${t.x - t.r}px, ${t.y - t.r}px)`;
     }
@@ -1222,6 +1317,44 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
     if (e.key === "Escape" && dopingPerde.classList.contains("acik")) { e.stopImmediatePropagation(); dopingKapat(); }
   }, true);
 
+  // ---- Alttaki kayan şerit: vitrine baştan sona eklenen özellikler (eklenme sırasıyla) ----
+  const OZELLIKLER = [
+    ["🎈", "Görüntülendikçe büyüyen proje topları"],
+    ["🤹", "Topları sürükleyip fırlatma"],
+    ["🔗", "Proje kartında link ve görüntülenme sayısı"],
+    ["🔔", "Yeni projeler için tarayıcı bildirimi"],
+    ["🖼️", "Projelere logo ekleme"],
+    ["👤", "Proje sahibi hesabı ve kendi projeni düzenleme"],
+    ["⚡", "Anında güncellenen görüntülenme sayısı"],
+    ["✅", "Yeni projelerde otomatik onay"],
+    ["✈️", "Yöneticiye Telegram bildirimleri"],
+    ["📋", "Liste görünümü"],
+    ["🔍", "Listede proje arama"],
+    ["💬", "WhatsApp sohbet kutusu"],
+    ["📤", "Yeni projeni WhatsApp'ta paylaşma"],
+    ["🌐", "Kendi adresi: projevitrini.com.tr"],
+    ["🚀", "Telegram yıldızıyla doping: en üste çık, topun büyüsün"],
+    ["💰", "Projelere yatırım teklifi ve yatırımcı listesi"],
+    ["⭐", "Telegram yıldızıyla yatırım"],
+    ["🫧", "Topun içinde toplam yatırım"],
+    ["📣", "Paylaş ve yatırım talep et"],
+  ];
+  (function seritKur() {
+    const ul = document.getElementById("seritListe");
+    OZELLIKLER.forEach(([ikon, yazi]) => {
+      const li = document.createElement("li");
+      li.textContent = ikon + " ";
+      li.appendChild(Object.assign(document.createElement("b"), { textContent: yazi }));
+      ul.appendChild(li);
+    });
+    // Kesintisiz dönsün diye ikinci kopya; ekran okuyucular bir kez okusun
+    const kopya = ul.cloneNode(true);
+    kopya.removeAttribute("id"); kopya.setAttribute("aria-hidden", "true");
+    ul.after(kopya);
+    // Hız ekran genişliğinden bağımsız kalsın: saniyede yaklaşık 60 piksel
+    requestAnimationFrame(() => ul.parentElement.style.setProperty("--sure", Math.max(30, ul.scrollWidth / 60) + "s"));
+  })();
+
   // ---- Yatırım teklifleri ----
   const yatListe = document.getElementById("yatListe");
   const yatForm = document.getElementById("yatForm");
@@ -1264,7 +1397,34 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
   }
   function yatFormKapat() {
     yatForm.hidden = true; yatTus.hidden = false; yatMesaj.textContent = "";
+    document.getElementById("yatPaylas").hidden = false;
   }
+  // Yatırım çağrısı metni: WhatsApp'ta kalın ve eğik yazı için * ve _ kullanılır
+  function yatirimCagrisi(v) {
+    const tek = (x) => String(x || "").replace(/\s+/g, " ").replace(/[*_~`]/g, "").trim();
+    const adres = `${new URL("./", location.href).href}?proje=${encodeURIComponent(v.id)}&yatirim=1`;
+    const o = v.yatirim || {};
+    const toplam = yatToplamYazi(o);
+    const etiketler = (v.etiketler || []).map(tek).filter(Boolean).slice(0, 4);
+    const link = v.link && v.link !== "#" && /^https?:\/\//i.test(v.link) ? v.link : "";
+    return [
+      `💰 *${tek(v.ad)}* yatırımcı arıyor!`,
+      "",
+      `_${tek(v.aciklama)}_`,
+      "",
+      ...(etiketler.length ? [`🏷️ ${etiketler.join(" · ")}`] : []),
+      ...(link ? [`🔗 ${link}`] : []),
+      ...(etiketler.length || link ? [""] : []),
+      o.sayi && toplam ? `📈 Şimdiye kadar *${o.sayi} yatırımcı*, toplam *${toplam}*.` : "🌱 İlk yatırımcı sen olabilirsin!",
+      "",
+      "👉 Projeyi incele, yatırımını buradan yap:",
+      adres,
+    ].join("\n");
+  }
+  document.getElementById("yatPaylas").onclick = () => {
+    if (!acikTop) return;
+    window.open("https://wa.me/?text=" + encodeURIComponent(yatirimCagrisi(acikTop.veri)), "_blank", "noopener");
+  };
   function yatTurSec(tur) {
     yatTuru = tur === "yildiz" && dopingAyar ? "yildiz" : "tl";
     yatForm.classList.toggle("yildiz-modu", yatTuru === "yildiz");
@@ -1289,6 +1449,7 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
     document.getElementById("yatTur").hidden = !dopingAyar;
     yatTurSec(yatTuru);
     yatForm.hidden = false; yatTus.hidden = true;
+    document.getElementById("yatPaylas").hidden = true;
     yatForm.ad.focus();
     yatForm.scrollIntoView({ block: "nearest", behavior: "smooth" });
   };
@@ -1883,6 +2044,7 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
 
   new ResizeObserver(() => {
     G = alan.clientWidth; Y = alan.clientHeight;
+    ustHesapla();
     hedefYaricaplariHesapla();
     if (gorunum === "liste") listeKutu.style.paddingTop = baslik.offsetHeight + 8 + "px";
   }).observe(alan);
@@ -1896,9 +2058,14 @@ Projeler hakkında sorun varsa ya da kendi projeni eklemek istiyorsan buraya yaz
   yukle().then(() => {
     requestAnimationFrame((s) => { onceki = s; adim(s); });
     // Bildirimden gelindiyse o projeyi aç
-    const istenen = new URLSearchParams(location.search).get("proje");
+    const ara = new URLSearchParams(location.search);
+    const istenen = ara.get("proje");
     const t = istenen && toplar.find((x) => x.veri.id === istenen);
-    if (t) { detayAc(t); history.replaceState(null, "", location.pathname); }
+    if (t) {
+      detayAc(t);
+      if (ara.get("yatirim") === "1") setTimeout(() => yatTus.click(), 350); // yatırım çağrısından gelindiyse formu aç
+      history.replaceState(null, "", location.pathname);
+    }
   });
 
   // ---- Yeni projelerden haberdar olma (tarayıcı bildirimi) ----
