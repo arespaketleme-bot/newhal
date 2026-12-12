@@ -22,9 +22,9 @@ label{display:block;font-weight:600;margin:12px 0 6px}textarea,input{width:100%;
 <button data-v="tiktok" class="on">📱 TikTok pop</button><button data-v="rap">🎤 Türkçe rap</button><button data-v="arabesk">🌙 Arabesk trap</button>
 <button data-v="dans">🪩 Dans</button><button data-v="akustik">🎸 Akustik</button><button data-v="komik">😂 Komik</button></div>
 <label>Söz</label><div class="sec" id="dil"><button data-v="tr" class="on">Türkçe</button><button data-v="en">İngilizce</button><button data-v="yok">Sözsüz</button></div>
-<button class="ana" id="uret">Şarkıyı üret</button><p id="bilgi" class="soluk" style="min-height:22px;margin:10px 0 0"></p>
+<p id="tahmin" class="soluk" style="margin:14px 0 0"></p><button class="ana" id="uret">Şarkıyı üret</button><p id="bilgi" class="soluk" style="min-height:22px;margin:10px 0 0"></p>
 </div>
-<div id="sonuc" class="kart" style="display:none"><h3 style="margin:0">Yeni şarkıların</h3><div id="parcalar"></div></div>
+<div id="sonuc" class="kart" style="display:none"><h3 style="margin:0">Yeni şarkıların</h3><p id="harcanan" class="soluk" style="margin:4px 0 0"></p><div id="parcalar"></div></div>
 <div class="kart"><h3 style="margin:0 0 6px">Geçmiş</h3><div id="gecmis" class="soluk">Henüz şarkı yok.</div></div>
 </div></main>
 <script>
@@ -39,17 +39,19 @@ secici("tarzlar",v=>tarz=v);secici("dil",v=>dil=v);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const parcaHtml=p=>`<div class="parca">${p.kapak?`<img src="${esc(p.kapak)}" alt="">`:""}<div><b>${esc(p.baslik||"Şarkı")}</b> <span class="soluk">${p.sure?p.sure+" sn":""}</span><audio controls preload="none" src="${esc(p.ses)}"></audio><a href="${esc(p.ses)}" download target="_blank">İndir</a></div></div>`;
 const DURUMLAR={BASLADI:"Başladı...",PENDING:"Sırada bekliyor...",TEXT_SUCCESS:"Sözler yazıldı, müzik yapılıyor...",FIRST_SUCCESS:"İlk şarkı hazır, ikincisi geliyor..."};
+const para=m=>m?`${m.kredi} kredi · ${m.dolar.toLocaleString("tr-TR")} $ · ${m.tl.toLocaleString("tr-TR")} TL`:"";
+async function tahmin(){try{const m=await(await api("/tahmin")).json();$("tahmin").innerHTML=`💰 Tahmini maliyet: <b>${para(m)}</b> (2 şarkı, şarkı başı ${(m.tl/2).toLocaleString("tr-TR")} TL, 1 $ = ${m.kur.toLocaleString("tr-TR")} TL)`}catch{}}
 async function kredi(){try{const d=await(await api("/bakiye")).json();$("kredi").textContent=d.kredi!=null?`Kalan kredi: ${d.kredi}`:""}catch{}}
 async function gecmis(){const g=await(await api("/gecmis")).json();if(!g.length)return;
- $("gecmis").innerHTML=g.map(x=>`<div style="margin-top:12px"><div class="soluk">${esc(x.tarih)} · ${esc(x.konu)}</div>${x.parcalar.map(parcaHtml).join("")}</div>`).join("")}
+ $("gecmis").innerHTML=g.map(x=>`<div style="margin-top:12px"><div class="soluk">${esc(x.tarih)} · ${esc(x.konu)}${x.maliyet?` · 💰 ${para(x.maliyet)}`:""}</div>${x.parcalar.map(parcaHtml).join("")}</div>`).join("")}
 async function izle(){const d=await(await api("/durum")).json();
  if(d.calisiyor){$("uret").disabled=true;$("bilgi").textContent=(DURUMLAR[d.durum]||"Üretiliyor...")+" (1 ila 3 dakika sürer)";return setTimeout(izle,5000)}
  $("uret").disabled=false;
  if(d.hata){$("bilgi").textContent="Olmadı: "+d.hata;return}
- if(d.sonuc){$("bilgi").textContent="Hazır! 🎉";$("sonuc").style.display="block";$("parcalar").innerHTML=d.sonuc.map(parcaHtml).join("");gecmis();kredi()}}
+ if(d.sonuc){$("bilgi").textContent="Hazır! 🎉";$("sonuc").style.display="block";$("harcanan").textContent=d.maliyet?`💰 Harcanan: ${para(d.maliyet)}${d.maliyet.kesin?"":" (tahmini)"}`:"";$("parcalar").innerHTML=d.sonuc.map(parcaHtml).join("");gecmis();kredi()}}
 $("uret").onclick=async()=>{const konu=$("konu").value.trim();if(!konu){$("bilgi").textContent="Önce konuyu yaz.";return}
  const r=await api("/baslat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({konu,tarz,dil,enstrumantal:dil==="yok"})});
  const d=await r.json();if(!r.ok){$("bilgi").textContent=d.hata||"Başlamadı";return}$("sonuc").style.display="none";izle()};
-function basla(){$("giris").style.display="none";$("uygulama").style.display="block";kredi();gecmis();izle()}
+function basla(){$("giris").style.display="none";$("uygulama").style.display="block";kredi();tahmin();gecmis();izle()}
 SIFRE?basla():cikis();
 </script></body></html>

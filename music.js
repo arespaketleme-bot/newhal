@@ -32,10 +32,20 @@ module.exports = function music(app, { db }) {
     try { return (await (await fetch('https://api.kie.ai/api/v1/chat/credit', { headers: H() })).json()).data ?? null; }
     catch { return null; }
   }
+  const KREDI_TAHMIN = 12, KREDI_DOLAR = 0.005;
+  let kur = { tl: 43, zaman: 0 };
+  async function dolarKuru() {
+    if (Date.now() - kur.zaman < 6 * 3600e3) return kur.tl;
+    try { const d = await (await fetch('https://open.er-api.com/v6/latest/USD')).json(); if (d.rates?.TRY) kur = { tl: d.rates.TRY, zaman: Date.now() }; } catch {}
+    return kur.tl;
+  }
+  const maliyet = async (kredi) => { const tl = await dolarKuru(); const dolar = kredi * KREDI_DOLAR;
+    return { kredi, dolar: Math.round(dolar * 1000) / 1000, tl: Math.round(dolar * tl * 100) / 100, kur: Math.round(tl * 100) / 100 }; };
   const gecmisOku = async () => (await db.getPrivateJson(GECMIS)) || [];
 
   async function calistir(p) {
     try {
+      const once = await bakiye();
       const dil = p.dil === 'en' ? 'English lyrics' : 'Turkish lyrics';
       const prompt = p.enstrumantal
         ? `${TARZLAR[p.tarz]}, instrumental, short viral track about: ${p.konu}. Strong hook in the first 5 seconds.`
@@ -53,10 +63,14 @@ module.exports = function music(app, { db }) {
         DURUM.durum = d.status;
         if (d.status === 'SUCCESS') {
           const parcalar = (d.response?.sunoData || []).map((s) => ({ baslik: s.title, ses: s.audioUrl, kapak: s.imageUrl, sure: Math.round(s.duration || 0) }));
+          const sonra = await bakiye();
+          const fark = once != null && sonra != null ? Math.round((once - sonra) * 10) / 10 : null;
+          const m = await maliyet(fark != null && fark > 0 ? fark : KREDI_TAHMIN);
+          m.kesin = fark != null && fark > 0;
           const g = await gecmisOku();
-          g.push({ konu: p.konu, tarz: p.tarz, parcalar, tarih: new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }) });
+          g.push({ konu: p.konu, tarz: p.tarz, parcalar, maliyet: m, tarih: new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }) });
           await db.savePrivateJson(GECMIS, g.slice(-100));
-          DURUM.sonuc = parcalar;
+          DURUM.sonuc = parcalar; DURUM.maliyet = m;
           return;
         }
         if (/FAIL|ERROR/.test(d.status || '')) throw new Error('Üretim başarısız: ' + (d.errorMessage || d.status));
@@ -71,6 +85,7 @@ module.exports = function music(app, { db }) {
   router.post('/api/giris', izin, (req, res) => res.json({ tamam: true }));
   router.get('/api/durum', izin, (req, res) => res.json(DURUM));
   router.get('/api/bakiye', izin, async (req, res) => res.json({ kredi: await bakiye() }));
+  router.get('/api/tahmin', izin, async (req, res) => res.json(await maliyet(KREDI_TAHMIN)));
   router.get('/api/gecmis', izin, async (req, res) => res.json((await gecmisOku()).slice().reverse()));
   router.post('/api/baslat', izin, express.json(), (req, res) => {
     if (DURUM.calisiyor) return res.status(409).json({ hata: 'Şu an bir şarkı üretiliyor' });
