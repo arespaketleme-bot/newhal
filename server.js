@@ -4435,6 +4435,9 @@ require('./projevitrini')(app, {
 // ── Anime dönüştürücü (/anime): sadece sahibi, şifreyle ──
 require('./anime')(app, { db });
 
+// ── Viral müzik üretici (/music): sadece sahibi, şifreyle, Kie AI Suno ──
+require('./music')(app, { db });
+
 // ── Muz birlikleri sayfası (/muzbir, muzbir.com buraya yönlenir) ──
 require('./muzbir')(app, { db, getIp });
 

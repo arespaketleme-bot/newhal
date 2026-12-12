@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Viral Müzik Üret</title>
+<style>
+:root{--bg:#0d0b14;--kart:#181425;--yazi:#f1eefa;--soluk:#9a93b0;--vurgu:#ff3d8b;--vurgu2:#7c5cff;--kirmizi:#ff5a5a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0,#2a1440,transparent 50%),var(--bg);color:var(--yazi);font:16px/1.5 system-ui,sans-serif;min-height:100vh}
+main{max-width:720px;margin:0 auto;padding:24px 16px 60px}h1{font-size:30px;margin:8px 0 4px}h1 span{background:linear-gradient(90deg,var(--vurgu),var(--vurgu2));-webkit-background-clip:text;color:transparent}
+.alt{color:var(--soluk);margin:0 0 20px}.kart{background:var(--kart);border:1px solid #2a2440;border-radius:16px;padding:18px;margin-bottom:16px}
+label{display:block;font-weight:600;margin:12px 0 6px}textarea,input{width:100%;background:#0f0c18;color:var(--yazi);border:1px solid #2f2848;border-radius:10px;padding:12px;font:inherit}
+.tarzlar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tarzlar button,.sec button{background:#0f0c18;border:1px solid #2f2848;color:var(--yazi);border-radius:10px;padding:10px 6px;cursor:pointer;font:inherit;font-size:14px}
+.tarzlar button.on,.sec button.on{border-color:var(--vurgu);background:#2a1230}.sec{display:flex;gap:8px;flex-wrap:wrap}
+.ana{width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:linear-gradient(90deg,var(--vurgu),var(--vurgu2));color:#fff;font-weight:700;font-size:17px;cursor:pointer}.ana:disabled{opacity:.5}
+.parca{display:flex;gap:12px;align-items:center;margin:10px 0}.parca img{width:64px;height:64px;border-radius:10px;object-fit:cover}.parca div{flex:1;min-width:0}.parca audio{width:100%}
+.soluk{color:var(--soluk);font-size:14px}a{color:var(--vurgu)}@media(max-width:480px){.tarzlar{grid-template-columns:repeat(2,1fr)}}
+</style></head><body><main>
+<div id="giris" class="kart" style="display:none;max-width:360px;margin:60px auto"><h2 style="margin:0 0 12px">Giriş</h2><input id="sifre" type="password" placeholder="Şifre"><button class="ana" id="gir">Gir</button><p id="giris-hata" style="color:var(--kirmizi);min-height:20px"></p></div>
+<div id="uygulama" style="display:none">
+<h1>🎵 <span>Viral Müzik Üret</span></h1><p class="alt">Konuyu yaz, tarzı seç. Yapay zeka iki farklı şarkı yapar. <span id="kredi"></span></p>
+<div class="kart">
+<label>Şarkı ne hakkında?</label><textarea id="konu" rows="3" maxlength="300" placeholder="Örn: Pazartesi sabahı işe gitmek istemeyen biri"></textarea>
+<label>Tarz</label><div class="tarzlar" id="tarzlar">
+<button data-v="tiktok" class="on">📱 TikTok pop</button><button data-v="rap">🎤 Türkçe rap</button><button data-v="arabesk">🌙 Arabesk trap</button>
+<button data-v="dans">🪩 Dans</button><button data-v="akustik">🎸 Akustik</button><button data-v="komik">😂 Komik</button></div>
+<label>Söz</label><div class="sec" id="dil"><button data-v="tr" class="on">Türkçe</button><button data-v="en">İngilizce</button><button data-v="yok">Sözsüz</button></div>
+<button class="ana" id="uret">Şarkıyı üret</button><p id="bilgi" class="soluk" style="min-height:22px;margin:10px 0 0"></p>
+</div>
+<div id="sonuc" class="kart" style="display:none"><h3 style="margin:0">Yeni şarkıların</h3><div id="parcalar"></div></div>
+<div class="kart"><h3 style="margin:0 0 6px">Geçmiş</h3><div id="gecmis" class="soluk">Henüz şarkı yok.</div></div>
+</div></main>
+<script>
+const $=id=>document.getElementById(id),B="/music/api";let SIFRE=localStorage.getItem("musicSifre")||"",tarz="tiktok",dil="tr";
+const api=(u,o={})=>fetch(B+u,{...o,headers:{...(o.headers||{}),"x-sifre":SIFRE}}).then(r=>{if(r.status===401){cikis();throw new Error("sifre")}return r});
+function cikis(){localStorage.removeItem("musicSifre");$("uygulama").style.display="none";$("giris").style.display="block"}
+async function gir(){SIFRE=$("sifre").value;const r=await fetch(B+"/giris",{method:"POST",headers:{"x-sifre":SIFRE}});
+ if(!r.ok){$("giris-hata").textContent="Şifre yanlış";return}localStorage.setItem("musicSifre",SIFRE);basla()}
+$("gir").onclick=gir;$("sifre").onkeydown=e=>{if(e.key==="Enter")gir()};
+function secici(id,f){$(id).onclick=e=>{const b=e.target.closest("button");if(!b)return;[...$(id).children].forEach(x=>x.classList.toggle("on",x===b));f(b.dataset.v)}}
+secici("tarzlar",v=>tarz=v);secici("dil",v=>dil=v);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const parcaHtml=p=>`<div class="parca">${p.kapak?`<img src="${esc(p.kapak)}" alt="">`:""}<div><b>${esc(p.baslik||"Şarkı")}</b> <span class="soluk">${p.sure?p.sure+" sn":""}</span><audio controls preload="none" src="${esc(p.ses)}"></audio><a href="${esc(p.ses)}" download target="_blank">İndir</a></div></div>`;
+const DURUMLAR={BASLADI:"Başladı...",PENDING:"Sırada bekliyor...",TEXT_SUCCESS:"Sözler yazıldı, müzik yapılıyor...",FIRST_SUCCESS:"İlk şarkı hazır, ikincisi geliyor..."};
+async function kredi(){try{const d=await(await api("/bakiye")).json();$("kredi").textContent=d.kredi!=null?`Kalan kredi: ${d.kredi}`:""}catch{}}
+async function gecmis(){const g=await(await api("/gecmis")).json();if(!g.length)return;
+ $("gecmis").innerHTML=g.map(x=>`<div style="margin-top:12px"><div class="soluk">${esc(x.tarih)} · ${esc(x.konu)}</div>${x.parcalar.map(parcaHtml).join("")}</div>`).join("")}
+async function izle(){const d=await(await api("/durum")).json();
+ if(d.calisiyor){$("uret").disabled=true;$("bilgi").textContent=(DURUMLAR[d.durum]||"Üretiliyor...")+" (1 ila 3 dakika sürer)";return setTimeout(izle,5000)}
+ $("uret").disabled=false;
+ if(d.hata){$("bilgi").textContent="Olmadı: "+d.hata;return}
+ if(d.sonuc){$("bilgi").textContent="Hazır! 🎉";$("sonuc").style.display="block";$("parcalar").innerHTML=d.sonuc.map(parcaHtml).join("");gecmis();kredi()}}
+$("uret").onclick=async()=>{const konu=$("konu").value.trim();if(!konu){$("bilgi").textContent="Önce konuyu yaz.";return}
+ const r=await api("/baslat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({konu,tarz,dil,enstrumantal:dil==="yok"})});
+ const d=await r.json();if(!r.ok){$("bilgi").textContent=d.hata||"Başlamadı";return}$("sonuc").style.display="none";izle()};
+function basla(){$("giris").style.display="none";$("uygulama").style.display="block";kredi();gecmis();izle()}
+SIFRE?basla():cikis();
+</script></body></html>
