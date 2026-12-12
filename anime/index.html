@@ -86,15 +86,17 @@ async function gir(){SIFRE=$("sifre").value;const r=await fetch(B+"/giris",{meth
 $("gir").onclick=gir;$("sifre").onkeydown=e=>{if(e.key==="Enter")gir()};
 $("akis").innerHTML=A.map(([k,i,t])=>`<div class="adim" id="a-${k}"><div class="ikon">${i}</div><h3>${t}</h3><p></p></div>`).join("");
 const fiyat={"480p":11.5,"720p":25};
-function tahmin(){const k=Math.round(fiyat[$("kalite").value]*$("sure").value*2);$("tahmin").textContent=`${k} kredi (~${(k*0.005).toFixed(2)} $)`}
+let KUR=null;fetch("https://open.er-api.com/v6/latest/USD").then(r=>r.json()).then(d=>{KUR=d.rates.TRY;tahmin();hesap();if(typeof G!=="undefined"&&G.length)gecmis();else if(typeof gecmis==="function")gecmis()}).catch(()=>{});
+function para(k){const d=k*0.005;return `~${d.toFixed(2)} $`+(KUR?` · ~${(d*KUR).toFixed(2)} TL`:"")}
+function tahmin(){const k=Math.round(fiyat[$("kalite").value]*$("sure").value*2);$("tahmin").textContent=`${k} kredi (${para(k)})`}
 ["sure","kalite"].forEach(i=>$(i).onchange=()=>{tahmin();hesap()});tahmin();
 let kredi=null,sonHarcanan=null;
 function hesap(){const t=Math.round(fiyat[$("kalite").value]*$("sure").value*2);
-  $("h-kalan").innerHTML=kredi==null?"-":`${kredi} <small>(~${(kredi*0.005).toFixed(2)} $)</small>`;
+  $("h-kalan").innerHTML=kredi==null?"-":`${kredi} <small>(${para(kredi)})</small>`;
   $("tahmin-adet").innerHTML=kredi==null?"":`· bu ayarla kalan: <b>${Math.floor(kredi/t)} video</b>`;
   $("h-adet").innerHTML=kredi==null?"-":`${Math.floor(kredi/t)} video <small>(${$("sure").value} sn, ${$("kalite").value}, ${t} kredi)</small>`;
-  $("h-maliyet").innerHTML=sonHarcanan==null?"Henüz video yok":`${sonHarcanan} kredi <small>(~${(sonHarcanan*0.005).toFixed(2)} $)</small>`}
-function bakiye(){api("/bakiye").then(r=>r.json()).then(d=>{kredi=d.kredi;$("bakiye").textContent=kredi==null?"okunamadı":`${kredi} kredi (~${(kredi*0.005).toFixed(2)} $)`;hesap()})}
+  $("h-maliyet").innerHTML=sonHarcanan==null?"Henüz video yok":`${sonHarcanan} kredi <small>(${para(sonHarcanan)})</small>`}
+function bakiye(){api("/bakiye").then(r=>r.json()).then(d=>{kredi=d.kredi;$("bakiye").textContent=kredi==null?"okunamadı":`${kredi} kredi (${para(kredi)})`;hesap()})}
 $("basla").onclick=async()=>{
   const f=$("dosya").files[0];if(!f)return alert("Önce bir video dosyası seç.");
   const q=new URLSearchParams({sure:$("sure").value,kalite:$("kalite").value,dikey:$("dikey").value?"1":"",bas:$("bas").value||0,stil:$("stil").value,link:$("link").value.trim()});
@@ -109,7 +111,7 @@ async function yenile(){
   const d=await (await api("/durum")).json();
   let bitti=0;
   for(const[k]of A){const s=d.asamalar[k]||{},el=$("a-"+k);el.className="adim "+(s.durum||"");el.querySelector("p").textContent=s.bilgi||"";if(s.durum==="bitti")bitti++}
-  if(d.harcanan!=null&&d.harcanan!==sonHarcanan){sonHarcanan=d.harcanan;if(d.sonra!=null){kredi=d.sonra;$("bakiye").textContent=`${kredi} kredi (~${(kredi*0.005).toFixed(2)} $)`}hesap()}
+  if(d.harcanan!=null&&d.harcanan!==sonHarcanan){sonHarcanan=d.harcanan;if(d.sonra!=null){kredi=d.sonra;$("bakiye").textContent=`${kredi} kredi (${para(kredi)})`}hesap()}
   $("cubuk").style.width=(bitti/A.length*100)+"%";
   if(!$("yuzde").textContent)$("basla").disabled=d.calisiyor;
   $("genel").textContent=d.calisiyor?"Çalışıyor...":d.hata?"Durdu.":d.sonuc?"Bitti! Video hazır.":"Hazır, bir video bekleniyor.";
@@ -120,7 +122,7 @@ async function yenile(){
 }
 let G=[];async function gecmis(){const g=G=await (await api("/gecmis")).json();if(!g.length)return;
   const top=g.reduce((a,x)=>a+x.kredi,0);
-  $("gecmis").innerHTML=`<table><thead><tr><th>#</th><th>Tarih</th><th>Ayar</th><th>Maliyet</th><th>Kaynak</th><th>Orijinal</th><th>Anime</th><th></th></tr></thead><tbody>${g.slice().reverse().map((x,i)=>`<tr><td>${g.length-i}</td><td>${x.tarih||"-"}</td><td>${x.ayar}</td><td>${x.kredi} kredi (~${(x.kredi*0.005).toFixed(2)} $)</td><td>${x.link?`<a href="${x.link}" target="_blank" rel="noopener" title="${x.link}">${new URL(x.link).hostname.replace("www.","")} ↗</a>`:"-"}</td><td><a onclick="oynat(G[${g.length-1-i}].orijinal)">İzle</a></td><td><a onclick="oynat(G[${g.length-1-i}].video)">İzle</a> · <a href="${x.video}" download target="_blank">İndir</a></td><td><a onclick="karsilastir(${g.length-1-i})">Yan yana</a></td></tr>`).join("")}</tbody><tfoot><tr><td></td><td>Toplam: ${g.length} video</td><td></td><td>${Math.round(top*10)/10} kredi (~${(top*0.005).toFixed(2)} $)</td><td></td><td></td><td></td><td></td></tr></tfoot></table>`}
+  $("gecmis").innerHTML=`<table><thead><tr><th>#</th><th>Tarih</th><th>Ayar</th><th>Maliyet</th><th>Kaynak</th><th>Orijinal</th><th>Anime</th><th></th></tr></thead><tbody>${g.slice().reverse().map((x,i)=>`<tr><td>${g.length-i}</td><td>${x.tarih||"-"}</td><td>${x.ayar}</td><td>${x.kredi} kredi (${para(x.kredi)})</td><td>${x.link?`<a href="${x.link}" target="_blank" rel="noopener" title="${x.link}">${new URL(x.link).hostname.replace("www.","")} ↗</a>`:"-"}</td><td><a onclick="oynat(G[${g.length-1-i}].orijinal)">İzle</a></td><td><a onclick="oynat(G[${g.length-1-i}].video)">İzle</a> · <a href="${x.video}" download target="_blank">İndir</a></td><td><a onclick="karsilastir(${g.length-1-i})">Yan yana</a></td></tr>`).join("")}</tbody><tfoot><tr><td></td><td>Toplam: ${g.length} video</td><td></td><td>${Math.round(top*10)/10} kredi (${para(top)})</td><td></td><td></td><td></td><td></td></tr></tfoot></table>`}
 function oynat(u){$("ikili").style.display="none";$("video").src=u;$("video").style.display="block";$("video").scrollIntoView({behavior:"smooth"})}
 function karsilastir(i){$("video").style.display="none";$("v-o").src=G[i].orijinal;$("v-a").src=G[i].video;$("ikili").style.display="grid";
   const vo=$("v-o"),va=$("v-a");Promise.all([vo.play(),va.play()]).catch(()=>{});$("ikili").scrollIntoView({behavior:"smooth"})}
