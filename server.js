@@ -4432,6 +4432,9 @@ require('./projevitrini')(app, {
   vapidAnahtari: async () => { await vapidInitialization; return vapidConfigured ? vapidPublicKey : ''; },
 });
 
+// ── Anime dönüştürücü (/anime): sadece sahibi, şifreyle ──
+require('./anime')(app, { db });
+
 // ── Muz birlikleri sayfası (/muzbir, muzbir.com buraya yönlenir) ──
 require('./muzbir')(app, { db, getIp });
 

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Anime Dönüştürücü</title><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0f0d1a;--kart:#1a1729;--cizgi:#2d2845;--yazi:#ece9f7;--soluk:#8d87a8;--pembe:#ff5fa2;--yesil:#3ddc97;--kirmizi:#ff5d5d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--yazi);font:15px/1.5 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:32px 20px}
+h1{font-size:26px;margin:0 0 4px}h1 span{color:var(--pembe)}.alt{color:var(--soluk);margin:0 0 24px}
+.kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:14px;padding:20px;margin-bottom:18px}
+label{display:block;font-size:13px;color:var(--soluk);margin:0 0 6px}
+input,select{width:100%;background:#0f0d1a;border:1px solid var(--cizgi);color:var(--yazi);border-radius:8px;padding:10px;font:inherit}
+.satir{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:end}
+button{background:var(--pembe);color:#fff;border:0;border-radius:8px;padding:11px 18px;font:600 15px system-ui;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.ust{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;color:var(--soluk);font-size:14px}
+.ust b{color:var(--yazi)}
+.akis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.adim{border:1px solid var(--cizgi);border-radius:12px;padding:14px;text-align:center;position:relative;transition:.3s}
+.ikon{width:44px;height:44px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;font-size:20px;background:#0f0d1a;border:2px solid var(--cizgi)}
+.adim h3{font-size:14px;margin:0}.adim p{font-size:12px;color:var(--soluk);margin:4px 0 0;min-height:34px;word-break:break-word}
+.adim.calisiyor{border-color:var(--pembe)}.adim.calisiyor .ikon{border-color:var(--pembe);animation:nabiz 1.2s infinite}
+.adim.bitti .ikon{border-color:var(--yesil);background:var(--yesil);color:#0f0d1a}
+.adim.hata{border-color:var(--kirmizi)}.adim.hata .ikon{border-color:var(--kirmizi);background:var(--kirmizi)}
+@keyframes nabiz{50%{box-shadow:0 0 0 8px rgba(255,95,162,.18)}}
+.cubuk{height:6px;background:var(--cizgi);border-radius:4px;margin-top:16px;overflow:hidden}.cubuk i{display:block;height:100%;width:0;background:var(--pembe);transition:width .5s}
+.hata-kutu{display:none;background:rgba(255,93,93,.12);border:1px solid var(--kirmizi);border-radius:10px;padding:12px;margin-top:14px}
+.kayit{font:13px/1.7 ui-monospace,monospace;color:var(--soluk);max-height:180px;overflow:auto}.kayit b{color:var(--yazi)}
+video{width:100%;max-height:520px;border-radius:10px;background:#000;display:none}
+.hesap{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.hesap b{font-size:22px;display:block}.hesap small{color:var(--soluk);font-size:12px}
+.gecmis table{width:100%;border-collapse:collapse;font-size:14px}.gecmis th{text-align:left;color:var(--soluk);font-weight:500;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--cizgi)}.gecmis td{padding:8px;border-bottom:1px solid var(--cizgi)}.gecmis tfoot td{font-weight:600;border:0}.gecmis a{color:var(--pembe);cursor:pointer}
+.ikili{display:none;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.ikili video{display:block}
+.gecmis{overflow-x:auto}.gecmis table{min-width:620px}
+@media(max-width:700px){main{padding:18px 12px}h1{font-size:22px}.kart{padding:14px}
+.satir{grid-template-columns:1fr 1fr}.satir>div:first-child{grid-column:1/-1}
+.akis{grid-template-columns:repeat(5,1fr);gap:4px}.adim{padding:8px 2px}.adim h3{font-size:10px}.adim p{display:none}.ikon{width:34px;height:34px;font-size:16px}
+.ust button{width:100%}.hesap{grid-template-columns:1fr;gap:8px}.hesap b{font-size:18px}.ikili{grid-template-columns:1fr}
+input,select,button{font-size:16px}}
+</style></head><body><main>
+<div id="giris" class="kart" style="display:none;max-width:360px;margin:60px auto"><h2 style="margin:0 0 12px">Giriş</h2><input id="sifre" type="password" placeholder="Şifre"><button id="gir" style="width:100%;margin-top:10px">Gir</button><p id="giris-hata" style="color:var(--kirmizi);min-height:20px"></p></div>
+<div id="uygulama" style="display:none">
+<h1>Viral <span>Anime</span> Dönüştürücü</h1>
+<p class="alt">Videoyu seç, her aşamayı buradan izle. <span id="yuzde"></span></p>
+
+<div class="kart">
+  <div class="satir">
+    <div><label>Video dosyası</label><input id="dosya" type="file" accept="video/*"></div>
+    <div><label>Süre</label><select id="sure"><option>4</option><option>6</option><option>8</option><option>10</option><option>15</option></select></div>
+    <div><label>Kalite</label><select id="kalite"><option value="480p">Ucuz (480p)</option><option value="720p">Normal (720p)</option></select></div>
+    <div><label>Başlangıç (sn)</label><input id="bas" type="number" min="0" value="0"></div>
+    <div><label>Stil</label><select id="stil"><option value="klasik">Klasik anime</option><option value="sevimli">Sevimli</option><option value="karanlik">Karanlık</option><option value="doksanlar">90'lar</option><option value="yumusak">Yumuşak film</option></select></div>
+    <div><label>Orijinal link (isteğe bağlı)</label><input id="link" placeholder="https://..."></div>
+    <div><label>Ölçü</label><select id="dikey"><option value="1">Dikey (Reels)</option><option value="">Yatay</option></select></div>
+  </div>
+  <div class="ust">
+    <span>Tahmini maliyet: <b id="tahmin">-</b> <span id="tahmin-adet"></span> · Bakiye: <b id="bakiye">...</b></span>
+    <button id="basla">Animeye çevir</button>
+  </div>
+</div>
+
+<div class="kart">
+  <div class="akis" id="akis"></div>
+  <div class="cubuk"><i id="cubuk"></i></div>
+  <div class="ust"><span id="genel">Hazır, bir video bekleniyor.</span><span id="sure-gecen"></span></div>
+  <div class="hata-kutu" id="hata"></div>
+</div>
+
+<div class="kart" id="hesap-kart"><div class="hesap">
+  <div><label>Bu videonun maliyeti</label><b id="h-maliyet">-</b></div>
+  <div><label>Kalan kredi</label><b id="h-kalan">-</b></div>
+  <div><label>Bu ayarla kalan video</label><b id="h-adet">-</b></div>
+</div></div>
+
+<div class="kart"><h3 style="margin:0 0 12px;font-size:16px">Geçmiş</h3><div id="gecmis" class="gecmis">Henüz video yok.</div></div>
+
+<div class="kart"><video id="video" controls></video>
+<div id="ikili" class="ikili"><div><label>Orijinal</label><video id="v-o" controls muted></video></div><div><label>Anime</label><video id="v-a" controls></video></div></div><div class="kayit" id="kayit">Henüz hareket yok.</div></div>
+</div></main>
+<script>
+const A=[["kirp","✂️","Kısaltılıyor"],["yukle","☁️","Gönderiliyor"],["uret","🎨","Anime çiziliyor"],["kaydet","💾","Kaydediliyor"]];
+const $=id=>document.getElementById(id);
+const B="/anime/api";let SIFRE=localStorage.getItem("animeSifre")||"";
+const api=(u,o={})=>fetch(B+u,{...o,headers:{...(o.headers||{}),"x-sifre":SIFRE}}).then(r=>{if(r.status===401){cikis();throw new Error("sifre")}return r});
+function cikis(){localStorage.removeItem("animeSifre");$("uygulama").style.display="none";$("giris").style.display="block"}
+async function gir(){SIFRE=$("sifre").value;const r=await fetch(B+"/giris",{method:"POST",headers:{"x-sifre":SIFRE}});
+  if(!r.ok){$("giris-hata").textContent="Şifre yanlış";return}localStorage.setItem("animeSifre",SIFRE);basla()}
+$("gir").onclick=gir;$("sifre").onkeydown=e=>{if(e.key==="Enter")gir()};
+$("akis").innerHTML=A.map(([k,i,t])=>`<div class="adim" id="a-${k}"><div class="ikon">${i}</div><h3>${t}</h3><p></p></div>`).join("");
+const fiyat={"480p":11.5,"720p":25};
+function tahmin(){const k=Math.round(fiyat[$("kalite").value]*$("sure").value*2);$("tahmin").textContent=`${k} kredi (~${(k*0.005).toFixed(2)} $)`}
+["sure","kalite"].forEach(i=>$(i).onchange=()=>{tahmin();hesap()});tahmin();
+let kredi=null,sonHarcanan=null;
+function hesap(){const t=Math.round(fiyat[$("kalite").value]*$("sure").value*2);
+  $("h-kalan").innerHTML=kredi==null?"-":`${kredi} <small>(~${(kredi*0.005).toFixed(2)} $)</small>`;
+  $("tahmin-adet").innerHTML=kredi==null?"":`· bu ayarla kalan: <b>${Math.floor(kredi/t)} video</b>`;
+  $("h-adet").innerHTML=kredi==null?"-":`${Math.floor(kredi/t)} video <small>(${$("sure").value} sn, ${$("kalite").value}, ${t} kredi)</small>`;
+  $("h-maliyet").innerHTML=sonHarcanan==null?"Henüz video yok":`${sonHarcanan} kredi <small>(~${(sonHarcanan*0.005).toFixed(2)} $)</small>`}
+function bakiye(){api("/bakiye").then(r=>r.json()).then(d=>{kredi=d.kredi;$("bakiye").textContent=kredi==null?"okunamadı":`${kredi} kredi (~${(kredi*0.005).toFixed(2)} $)`;hesap()})}
+$("basla").onclick=async()=>{
+  const f=$("dosya").files[0];if(!f)return alert("Önce bir video dosyası seç.");
+  const q=new URLSearchParams({sure:$("sure").value,kalite:$("kalite").value,dikey:$("dikey").value?"1":"",bas:$("bas").value||0,stil:$("stil").value,link:$("link").value.trim()});
+  $("basla").disabled=true;
+  const x=new XMLHttpRequest();x.open("POST",B+"/baslat?"+q);x.setRequestHeader("x-sifre",SIFRE);
+  x.upload.onprogress=e=>{$("yuzde").textContent=e.lengthComputable?`Video yükleniyor: %${Math.round(e.loaded/e.total*100)}`:""};
+  x.onload=()=>{$("yuzde").textContent="";if(x.status!==200){$("basla").disabled=false;try{alert(JSON.parse(x.responseText).hata)}catch{alert("Başlatılamadı")}}};
+  x.onerror=()=>{$("yuzde").textContent="";$("basla").disabled=false;alert("Video gönderilemedi")};x.send(f);
+};
+let sonVideo=null;
+async function yenile(){
+  const d=await (await api("/durum")).json();
+  let bitti=0;
+  for(const[k]of A){const s=d.asamalar[k]||{},el=$("a-"+k);el.className="adim "+(s.durum||"");el.querySelector("p").textContent=s.bilgi||"";if(s.durum==="bitti")bitti++}
+  if(d.harcanan!=null&&d.harcanan!==sonHarcanan){sonHarcanan=d.harcanan;if(d.sonra!=null){kredi=d.sonra;$("bakiye").textContent=`${kredi} kredi (~${(kredi*0.005).toFixed(2)} $)`}hesap()}
+  $("cubuk").style.width=(bitti/A.length*100)+"%";
+  if(!$("yuzde").textContent)$("basla").disabled=d.calisiyor;
+  $("genel").textContent=d.calisiyor?"Çalışıyor...":d.hata?"Durdu.":d.sonuc?"Bitti! Video hazır.":"Hazır, bir video bekleniyor.";
+  $("sure-gecen").textContent=d.baslangic&&d.calisiyor?`Geçen süre: ${Math.round(Date.now()/1000-d.baslangic)} sn`:"";
+  $("hata").style.display=d.hata?"block":"none";$("hata").textContent=d.hata?"Sorun: "+d.hata:"";
+  $("kayit").innerHTML=d.kayit.length?d.kayit.slice().reverse().map(k=>`${k.zaman} <b>${k.asama}</b> ${k.bilgi}`).join("<br>"):"Henüz hareket yok.";
+  if(d.sonuc&&d.sonuc!==sonVideo){sonVideo=d.sonuc;$("video").src=d.sonuc;$("video").style.display="block";bakiye();gecmis()}
+}
+let G=[];async function gecmis(){const g=G=await (await api("/gecmis")).json();if(!g.length)return;
+  const top=g.reduce((a,x)=>a+x.kredi,0);
+  $("gecmis").innerHTML=`<table><thead><tr><th>#</th><th>Tarih</th><th>Ayar</th><th>Maliyet</th><th>Kaynak</th><th>Orijinal</th><th>Anime</th><th></th></tr></thead><tbody>${g.slice().reverse().map((x,i)=>`<tr><td>${g.length-i}</td><td>${x.tarih||"-"}</td><td>${x.ayar}</td><td>${x.kredi} kredi (~${(x.kredi*0.005).toFixed(2)} $)</td><td>${x.link?`<a href="${x.link}" target="_blank" rel="noopener" title="${x.link}">${new URL(x.link).hostname.replace("www.","")} ↗</a>`:"-"}</td><td><a onclick="oynat(G[${g.length-1-i}].orijinal)">İzle</a></td><td><a onclick="oynat(G[${g.length-1-i}].video)">İzle</a> · <a href="${x.video}" download target="_blank">İndir</a></td><td><a onclick="karsilastir(${g.length-1-i})">Yan yana</a></td></tr>`).join("")}</tbody><tfoot><tr><td></td><td>Toplam: ${g.length} video</td><td></td><td>${Math.round(top*10)/10} kredi (~${(top*0.005).toFixed(2)} $)</td><td></td><td></td><td></td><td></td></tr></tfoot></table>`}
+function oynat(u){$("ikili").style.display="none";$("video").src=u;$("video").style.display="block";$("video").scrollIntoView({behavior:"smooth"})}
+function karsilastir(i){$("video").style.display="none";$("v-o").src=G[i].orijinal;$("v-a").src=G[i].video;$("ikili").style.display="grid";
+  const vo=$("v-o"),va=$("v-a");Promise.all([vo.play(),va.play()]).catch(()=>{});$("ikili").scrollIntoView({behavior:"smooth"})}
+let zamanlayici;function basla(){$("giris").style.display="none";$("uygulama").style.display="block";bakiye();gecmis();yenile();clearInterval(zamanlayici);zamanlayici=setInterval(()=>yenile().catch(()=>{}),2000)}
+if(SIFRE)basla();else cikis();
+</script></body></html>
