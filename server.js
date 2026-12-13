@@ -153,7 +153,7 @@ app.use(async (req, res, next) => {
   }
 });
 // Eski APK linkleri artik Google Play'e gider
-app.get(['/indir', '/indir/NewHal.apk', '/indir/newhal.apk'], (req, res) => res.redirect(301, 'https://play.google.com/store/apps/details?id=com.newhal.app'));
+app.get(['/indir', '/indir/', '/indir/NewHal.apk', '/indir/newhal.apk'], (req, res) => res.redirect(301, 'https://play.google.com/store/apps/details?id=com.newhal.app'));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(passport.initialize());
 
