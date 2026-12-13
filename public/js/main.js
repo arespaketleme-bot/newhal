@@ -2659,7 +2659,7 @@ else loadTrendBar();
 setInterval(loadTrendBar, 20 * 60 * 1000);
 
 // ── Mobil uygulama duyurusu ───────────────────────────────────
-const APP_PROMO_KEY = 'appPromoClosedAt';
+const APP_PROMO_KEY = 'appPromoClosedAt_play';
 const APP_PROMO_HIDE_DAYS = 7;
 function inNativeApp() {
   try {
@@ -2680,17 +2680,20 @@ async function showAppPromo() {
   });
   const box = document.getElementById('appPromo');
   if (!box || !cfg.homeCard || inNativeApp()) return;
-  const play = box.querySelector('.app-promo-btn.play');
-  if (play) play.hidden = !cfg.playLink;
-  const main = box.querySelector('.app-promo-btn.primary');
-  if (main && main.firstChild) main.childNodes.forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) n.textContent = ` ${cfg.label} `; });
   let closedAt = 0;
   try { closedAt = Number(localStorage.getItem(APP_PROMO_KEY)) || 0; } catch {}
   if (Date.now() - closedAt < APP_PROMO_HIDE_DAYS * 864e5) return;
-  // iPhone'da APK çalışmaz: indirme yerine bilgi gösterilir
+  // Sayfa açılınca bir kez duyur
+  try {
+    if (!sessionStorage.getItem('playToastShown')) {
+      sessionStorage.setItem('playToastShown', '1');
+      setTimeout(() => showToast(isIos() ? '🍎 iPhone uygulamamız çok yakında! Android uygulaması Google Play\'de yayında.' : '🎉 NewHal Google Play\'de yayında! Uygulamayı ücretsiz indirin.', 'success'), 1200);
+    }
+  } catch {}
+  // iPhone'da Google Play düğmesi yerine yalnızca "yakında" bilgisi
   if (isIos()) {
-    box.querySelector('.app-promo-actions').innerHTML = '<span class="app-promo-soon">🍎 iPhone sürümü yakında</span>';
-    box.querySelector('.app-promo-note').textContent = 'Şimdilik sadece Android telefonlar için hazır.';
+    const play = box.querySelector('.app-promo-btn.play');
+    if (play) play.hidden = true;
   }
   box.hidden = false;
 }
