@@ -2149,7 +2149,7 @@ app.post('/api/ads', requireAuth, async (req, res) => {
   // Ad, oturumdaki eski addan değil profildeki güncel addan alınır
   const { data: owner } = await db.supabase.from('users').select('name').eq('id', req.user.id).maybeSingle();
   const created = {
-    id: crypto.randomUUID(), ...ad, featured: false, active: true,
+    id: crypto.randomUUID(), ...ad, featured: false, active: true, pending: true,
     owner: { id: req.user.id, name: (owner && owner.name) || req.user.name || 'Kullanıcı' }, created_at: new Date().toISOString(),
   };
   setAdStory(created, await userStoryPin(req.user.id, req.body.pinId));
@@ -2167,10 +2167,10 @@ app.post('/api/ads', requireAuth, async (req, res) => {
     if (vitrinDays) await db.supabase.from('newhal_points_ledger').delete().eq('idempotency_key', vitrinKey);
     return res.status(500).json({ error: 'İlan kaydedilemedi' });
   }
-  void notifyAdAlerts(created);
+  notifyUserAdPending(created).catch(err => console.error('Onay bildirimi gönderilemedi:', err.message));
   const reward = await awardEconomyPoints(req.user.id, 'ad_created', `ad:${created.id}`);
   res.status(201).json({
-    id: created.id, story: !!created.pinId, points_awarded: reward.amount, message: 'İlanınız yayınlandı',
+    id: created.id, pending: true, story: !!created.pinId, points_awarded: reward.amount, message: 'İlanınız onaya gönderildi',
     vitrin_days: vitrinDays, points_spent: vitrinCost, ...(vitrinDays ? { featured_until: created.featured_until } : {}),
   });
 });
@@ -2322,7 +2322,7 @@ app.post('/api/admin/tg-stars/connect', requireAdmin, async (req, res) => {
     const me = await tgStarsCall(token, 'getMe');
     const secret = crypto.randomBytes(24).toString('hex');
     const site = (process.env.SITE_URL || 'https://newhal.com').replace(/\/$/, '');
-    await tgStarsCall(token, 'setWebhook', { url: `${site}/api/telegram/parapuan`, secret_token: secret, allowed_updates: ['message', 'pre_checkout_query'] });
+    await tgStarsCall(token, 'setWebhook', { url: `${site}/api/telegram/parapuan`, secret_token: secret, allowed_updates: ['message', 'pre_checkout_query', 'callback_query'] });
     const prev = await getTgStars();
     tgStars = { token, secret, bot: me.username, stars: tgStarsPrice(prev || req.body) };
     if (!(await db.savePrivateJson(TG_STARS_FILE, tgStars))) throw new Error('Kaydedilemedi');
@@ -2373,6 +2373,7 @@ app.post('/api/telegram/parapuan', async (req, res) => {
   const b = Buffer.from(c ? c.secret : '');
   if (!c || a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(401).end();
   const g = req.body || {};
+  if (g.callback_query) return res.json(await handleAdApprovalCallback(g.callback_query));
   if (g.pre_checkout_query) {
     const q = g.pre_checkout_query;
     const qp = tgPayloadParse(q.invoice_payload);
@@ -3221,6 +3222,107 @@ app.post('/api/collector/posts', express.json({ limit: '300kb' }), async (req, r
     console.error('Tarayıcı betiği gönderisi işlenemedi:', err.message);
     res.status(500).json({ error: 'Gönderi işlenemedi' });
   }
+});
+
+// ── Kullanıcı ilanı → Telegram'dan onay / ret ──────────────────
+// Bildirim botu (telegram.json) ilanı düğmelerle yollar. Düğmeye basılınca Telegram
+// bu sunucuya haber verir; yalnız bildirimlerin gittiği sohbetten gelen basışlar kabul edilir.
+const TG_ADMIN_HOOK_FILE = 'telegram-ilan-onay.json';
+let tgAdminHookReady = false;
+async function ensureAdApprovalWebhook() {
+  if (tgAdminHookReady) return;
+  const cfg = await getTelegramConfig();
+  if (!cfg || !cfg.bot_token) return;
+  const site = (process.env.SITE_URL || 'https://newhal.com').replace(/\/$/, '');
+  const stars = await getTgStars().catch(() => null);
+  if (stars && stars.token === cfg.bot_token) {
+    // Aynı bot ödeme için de kullanılıyorsa onun adresi korunur, sadece düğme basışları da istenir
+    await tgStarsCall(cfg.bot_token, 'setWebhook', { url: `${site}/api/telegram/parapuan`, secret_token: stars.secret, allowed_updates: ['message', 'pre_checkout_query', 'callback_query'] });
+  } else {
+    let hook = await db.getPrivateJson(TG_ADMIN_HOOK_FILE);
+    if (!hook || !hook.secret) {
+      hook = { secret: crypto.randomBytes(24).toString('hex') };
+      await db.savePrivateJson(TG_ADMIN_HOOK_FILE, hook);
+    }
+    await tgStarsCall(cfg.bot_token, 'setWebhook', { url: `${site}/api/telegram/ilan-onay`, secret_token: hook.secret, allowed_updates: ['callback_query'] });
+  }
+  tgAdminHookReady = true;
+}
+
+function userAdApprovalHtml(ad, state) {
+  const body = String(ad.body || '').replace(/\s+\n/g, '\n').trim();
+  const excerpt = body.length > 600 ? body.slice(0, 600) + '…' : body;
+  const head = state === 'approved' ? '✅ <b>İlan onaylandı, yayında</b>'
+    : state === 'rejected' ? '🗑 <b>İlan reddedildi ve silindi</b>'
+    : '📝 <b>Yeni kullanıcı ilanı · onay bekliyor</b>';
+  return [
+    head, '',
+    `<b>${tgEsc(ad.title || 'İlan')}</b>`,
+    excerpt && excerpt !== ad.title ? tgEsc(excerpt) : null,
+    '',
+    ad.owner && ad.owner.name ? `👤 ${tgEsc(ad.owner.name)}` : null,
+    ad.featured ? '⭐ Vitrin satın alındı' : null,
+    state === 'approved' ? `👀 <a href="${tgEsc(`${SITE_URL}/?ilan=${ad.id}`)}">Sitede gör</a>` : null,
+  ].filter(l => l !== null).join('\n').replace(/\n{3,}/g, '\n\n').slice(0, 1000);
+}
+
+async function notifyUserAdPending(ad) {
+  const cfg = await getTelegramConfig();
+  if (!cfg || !cfg.bot_token || !cfg.chat_id) return;
+  try { await ensureAdApprovalWebhook(); } catch (err) { console.error('Telegram onay düğmeleri bağlanamadı:', err.message); }
+  const reply_markup = { inline_keyboard: [[
+    { text: '✅ Onayla', callback_data: `ad:ok:${ad.id}` },
+    { text: '🗑 Reddet', callback_data: `ad:no:${ad.id}` },
+  ]] };
+  const html = userAdApprovalHtml(ad, 'pending');
+  const photo = (ad.images || []).find(u => /^https:\/\//.test(u));
+  if (photo) {
+    try { await tgStarsCall(cfg.bot_token, 'sendPhoto', { chat_id: cfg.chat_id, photo, caption: html, parse_mode: 'HTML', reply_markup }); return; } catch {}
+  }
+  await tgStarsCall(cfg.bot_token, 'sendMessage', { chat_id: cfg.chat_id, text: html, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup });
+}
+
+// Telegram'a dönülecek cevap (webhook cevabı olarak gönderilir)
+async function handleAdApprovalCallback(cq) {
+  const cfg = await getTelegramConfig();
+  const answer = text => ({ method: 'answerCallbackQuery', callback_query_id: cq.id, text });
+  const m = /^ad:(ok|no):([0-9a-f-]{36})$/i.exec(String(cq.data || ''));
+  if (!m) return answer('');
+  const chatId = cq.message && cq.message.chat && String(cq.message.chat.id);
+  if (!cfg || !cfg.chat_id || chatId !== String(cfg.chat_id)) return answer('Bu işlem için yetkiniz yok');
+  const ads = await db.getAds();
+  const ad = ads.find(a => a.id === m[2]);
+  const edit = async state => {
+    const msg = cq.message;
+    const html = ad ? userAdApprovalHtml(ad, state) : (state === 'rejected' ? '🗑 <b>İlan reddedildi</b>' : '✅ <b>İlan onaylandı</b>');
+    const method = msg.photo ? 'editMessageCaption' : 'editMessageText';
+    const field = msg.photo ? { caption: html } : { text: html, disable_web_page_preview: true };
+    await tgStarsCall(cfg.bot_token, method, { chat_id: msg.chat.id, message_id: msg.message_id, parse_mode: 'HTML', reply_markup: { inline_keyboard: [] }, ...field }).catch(() => {});
+  };
+  if (!ad) { await edit('rejected'); return answer('İlan artık yok (silinmiş olabilir)'); }
+  if (!ad.pending) { await edit(ad.active === false ? 'rejected' : 'approved'); return answer('Bu ilan zaten sonuçlanmış'); }
+  if (m[1] === 'ok') {
+    ad.active = true; delete ad.pending;
+    if (!(await db.saveAds(ads))) return answer('Kaydedilemedi, tekrar deneyin');
+    void notifyAdAlerts(ad);
+    await edit('approved');
+    return answer('İlan yayına alındı');
+  }
+  if (!(await db.saveAds(ads.filter(a => a.id !== ad.id)))) return answer('Silinemedi, tekrar deneyin');
+  await deleteAdFiles(ad).catch(() => {});
+  await edit('rejected');
+  return answer('İlan reddedildi');
+}
+
+app.post('/api/telegram/ilan-onay', async (req, res) => {
+  const hook = await db.getPrivateJson(TG_ADMIN_HOOK_FILE);
+  const a = Buffer.from(String(req.headers['x-telegram-bot-api-secret-token'] || ''));
+  const b = Buffer.from(hook && hook.secret ? hook.secret : '');
+  if (!b.length || a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(401).end();
+  const g = req.body || {};
+  if (!g.callback_query) return res.json({});
+  try { res.json(await handleAdApprovalCallback(g.callback_query)); }
+  catch (err) { console.error('Telegram ilan onayı işlenemedi:', err.message); res.json({}); }
 });
 
 // Telegram: tek ilan bildirimi (fotoğraf varsa fotoğraflı)

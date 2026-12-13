@@ -5869,7 +5869,7 @@ async function submitUserAd(e) {
     const data = await res.json();
     if (res.status === 401) { closeUserAdModal(); openAuthModal(); throw new Error('Oturum süresi doldu, tekrar giriş yapın'); }
     if (!res.ok) throw new Error(data.error || 'İlan gönderilemedi');
-    showToast(data.vitrin_days ? `⭐ İlanınız yayınlandı ve ${data.vitrin_days} gün vitrinde` : data.story ? '✅ İlanınız yayınlandı, 24 saat haritada dükkanınızda görünecek' : '✅ İlanınız yayınlandı', 'success');
+    showToast(data.pending ? '📝 İlanınız onaya gönderildi. Onaylanınca yayına girecek.' : data.vitrin_days ? `⭐ İlanınız yayınlandı ve ${data.vitrin_days} gün vitrinde` : data.story ? '✅ İlanınız yayınlandı, 24 saat haritada dükkanınızda görünecek' : '✅ İlanınız yayınlandı', 'success');
     if (data.points_spent && userAdBalance !== null) userAdBalance -= data.points_spent;
     logEvent(`Yeni ilan verdi: '${String(payload.title || payload.body || '').split(/\n/)[0].slice(0, 60)}'`);
     if (window.newhalOlcum) window.newhalOlcum('ilan');
