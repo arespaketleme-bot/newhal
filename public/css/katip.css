@@ -55,3 +55,38 @@
 body.katip-open { overflow: hidden; }
 body.katip-open .theme-toggle-fab { display: none; }
 .bottom-nav-item.katip-nav span { white-space: nowrap; }
+
+/* ═══ Telefonda "İlanlar" düğmesini tanıtan oklu baloncuk ═══════════ */
+.ipucu {
+  position: fixed; z-index: 9995; width: min(300px, calc(100vw - 24px)); box-sizing: border-box;
+  padding: 14px 15px 12px; border-radius: 16px;
+  background: var(--green-600); color: #fff; box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+  opacity: 0; transform: translateY(8px); transition: opacity 0.25s ease, transform 0.25s ease; pointer-events: none;
+}
+.ipucu.show { opacity: 1; transform: none; pointer-events: auto; }
+.ipucu.show .ipucu-ok { animation: ipucuSalla 1.2s ease-in-out infinite; }
+.ipucu-baslik { font-weight: 700; font-size: 15.5px; margin-bottom: 4px; }
+.ipucu-metin { font-size: 14px; line-height: 1.45; opacity: 0.95; }
+.ipucu-alt { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.ipucu-alt button { border-radius: 999px; padding: 7px 14px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.ipucu-dene { background: #fff; color: var(--green-700); border: none; }
+.ipucu-tamam { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.6); }
+/* Aşağıdaki düğmeyi gösteren ok */
+.ipucu-ok {
+  position: absolute; bottom: -9px; width: 18px; height: 18px; background: var(--green-600);
+  transform: rotate(45deg); border-radius: 0 0 4px 0;
+}
+@keyframes ipucuSalla { 0%, 100% { transform: translateY(0) rotate(45deg); } 50% { transform: translateY(5px) rotate(45deg); } }
+/* Tanıtılan düğmenin çevresinde yanıp sönen halka */
+.bottom-nav-item.ipucu-hedef { position: relative; color: var(--green-400); }
+.bottom-nav-item.ipucu-hedef::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px;
+  border-radius: 50%; border: 2px solid var(--green-400); animation: ipucuHalka 1.4s ease-out infinite;
+}
+@keyframes ipucuHalka { 0% { transform: scale(0.7); opacity: 1; } 100% { transform: scale(1.35); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ipucu.show .ipucu-ok, .bottom-nav-item.ipucu-hedef::before { animation: none; }
+}
+
+/* İpucu açıkken WhatsApp balonu oku kapatmasın */
+body.ipucu-acik .nhwa { display: none; }
