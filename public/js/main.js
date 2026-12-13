@@ -2678,18 +2678,18 @@ async function showAppPromo() {
     const short = a.classList.contains('nav-apk-mobile');
     a.textContent = `⬇️ ${short ? 'İndir' : cfg.label}${a.classList.contains('mobile-apk') ? ' (Android)' : ''}`;
   });
-  const box = document.getElementById('appPromo');
-  if (!box || !cfg.homeCard || inNativeApp()) return;
-  let closedAt = 0;
-  try { closedAt = Number(localStorage.getItem(APP_PROMO_KEY)) || 0; } catch {}
-  if (Date.now() - closedAt < APP_PROMO_HIDE_DAYS * 864e5) return;
-  // Sayfa açılınca bir kez duyur
-  try {
+  // Sayfa açılınca bir kez duyur (uygulamanın içinde değil)
+  if (!inNativeApp()) try {
     if (!sessionStorage.getItem('playToastShown')) {
       sessionStorage.setItem('playToastShown', '1');
       setTimeout(() => showToast(isIos() ? '🍎 iPhone uygulamamız çok yakında! Android uygulaması Google Play\'de yayında.' : '🎉 NewHal Google Play\'de yayında! Uygulamayı ücretsiz indirin.', 'success'), 1200);
     }
   } catch {}
+  const box = document.getElementById('appPromo');
+  if (!box || !cfg.homeCard || inNativeApp()) return;
+  let closedAt = 0;
+  try { closedAt = Number(localStorage.getItem(APP_PROMO_KEY)) || 0; } catch {}
+  if (Date.now() - closedAt < APP_PROMO_HIDE_DAYS * 864e5) return;
   // iPhone'da Google Play düğmesi yerine yalnızca "yakında" bilgisi
   if (isIos()) {
     const play = box.querySelector('.app-promo-btn.play');
