@@ -6310,7 +6310,8 @@ document.addEventListener('click', e => {
 
 // ── Para Puan satın alma: Google Play faturalandırması (yalnızca Android uygulamasında) ──
 const PLAY_BILLING = 'https://play.google.com/billing';
-const PARAPUAN_PRODUCT = 'parapuan_1000';
+const PARAPUAN_PRODUCTS = { 1000: 'parapuan_1000', 2500: 'parapuan_2500', 5000: 'parapuan_5000' };
+const PARAPUAN_IDS = Object.values(PARAPUAN_PRODUCTS);
 async function playBillingService() {
   if (!('getDigitalGoodsService' in window) || !window.PaymentRequest) return null;
   try { return await window.getDigitalGoodsService(PLAY_BILLING); } catch { return null; }
@@ -6338,18 +6339,43 @@ async function finishPendingPlayPurchases() {
   if (!service) return;
   try {
     for (const p of await service.listPurchases()) {
-      if (p.itemId !== PARAPUAN_PRODUCT) continue;
+      if (!PARAPUAN_IDS.includes(p.itemId)) continue;
       const data = await reportPlayPurchase(p.itemId, p.purchaseToken);
       if (data.points) showToast(`${data.points.toLocaleString('tr-TR')} Para Puan hesabınıza yüklendi`, 'success');
       applyNewBalance(data.balance);
     }
   } catch {}
 }
-async function buyParaPuan() {
+// Paket seçimi: 1.000 / 2.500 / 5.000 Para Puan
+function openParaPuanPicker() {
   if (!localStorage.getItem('userToken')) { showToast('Satın almak için önce giriş yapın', 'error'); return openAuthModal(); }
+  let box = document.getElementById('ppPicker');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'ppPicker';
+    box.className = 'pp-picker';
+    box.innerHTML = `<div class="pp-sheet" role="dialog" aria-modal="true" aria-label="Para Puan yükle">
+      <button type="button" class="pp-close" aria-label="Kapat">✕</button>
+      <h3>💰 Para Puan yükle</h3>
+      <p>Bir paket seçin. Puanlar ödeme bitince hesabınıza otomatik yüklenir.</p>
+      <div class="pp-packs">${Object.keys(PARAPUAN_PRODUCTS).map(n => `<button type="button" class="pp-pack${n === '2500' ? ' best' : ''}" data-points="${n}"><strong>${Number(n).toLocaleString('tr-TR')}</strong><span>Para Puan</span><em>${Number(n).toLocaleString('tr-TR')} TL</em></button>`).join('')}</div>
+    </div>`;
+    box.addEventListener('click', e => {
+      const pack = e.target.closest('.pp-pack');
+      if (pack) { box.hidden = true; return buyParaPuan(Number(pack.dataset.points)); }
+      if (e.target === box || e.target.closest('.pp-close')) box.hidden = true;
+    });
+    document.body.appendChild(box);
+  }
+  box.hidden = false;
+}
+async function buyParaPuan(points) {
+  if (!localStorage.getItem('userToken')) { showToast('Satın almak için önce giriş yapın', 'error'); return openAuthModal(); }
+  if (!PARAPUAN_PRODUCTS[points]) return openParaPuanPicker();
+  const PARAPUAN_PRODUCT = PARAPUAN_PRODUCTS[points];
   const service = await playBillingService();
-  if (!service) return buyParaPuanTelegram();
-  let label = '1.000 Para Puan';
+  if (!service) return buyParaPuanTelegram(points);
+  let label = `${points.toLocaleString('tr-TR')} Para Puan`;
   try {
     const [d] = await service.getDetails([PARAPUAN_PRODUCT]);
     if (!d) throw new Error();
@@ -6396,17 +6422,18 @@ async function buyFacebookAd() {
 }
 
 // Android uygulaması dışında: Telegram Yıldızı ile ödeme
-async function buyParaPuanTelegram() {
+async function buyParaPuanTelegram(points = 1000) {
   let pk = null;
   try { pk = await (await fetch('/api/points/packages')).json(); } catch {}
   if (!pk || !pk.telegram || !pk.telegram.enabled) {
     return showToast('Para Puan satın alma şu an yalnızca Google Play\'deki NewHal uygulamasında yapılabiliyor', 'info');
   }
-  const stars = Number(pk.telegram.stars).toLocaleString('tr-TR');
-  if (!confirm(`1.000 Para Puan, ${stars} Telegram Yıldızı karşılığında satın alınsın mı?\n\nÖdeme Telegram'da açılır. Ödeme bitince puanlar hesabınıza otomatik yüklenir.`)) return;
+  const pack = (pk.packages || []).find(p => p.points === points);
+  const stars = Number((pack && pack.stars) || pk.telegram.stars * points / 1000).toLocaleString('tr-TR');
+  if (!confirm(`${points.toLocaleString('tr-TR')} Para Puan, ${stars} Telegram Yıldızı karşılığında satın alınsın mı?\n\nÖdeme Telegram'da açılır. Ödeme bitince puanlar hesabınıza otomatik yüklenir.`)) return;
   const win = window.open('', '_blank');
   try {
-    const res = await fetch('/api/points/telegram-invoice', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('userToken') }, body: '{}' });
+    const res = await fetch('/api/points/telegram-invoice', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('userToken') }, body: JSON.stringify({ points }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.link) throw new Error(data.error || 'Ödeme sayfası açılamadı');
     if (win) win.location.href = data.link; else location.href = data.link;

@@ -756,7 +756,12 @@
               <div class="profile-level-track"><span id="profileLevelProgressBar"></span></div>
             </div>
           </div>
-          <div class="pf-points"><span>💰 Para Puan</span><strong id="profilePointsBalance">0</strong><button type="button" class="pf-buy-btn" onclick="buyParaPuan()">➕ Satın al</button></div>
+          <div class="pf-points"><span>💰 Para Puan</span><strong id="profilePointsBalance">0</strong></div>
+          <div class="pf-buy-row" aria-label="Para Puan yükle">
+            <button type="button" class="pf-buy-btn" onclick="buyParaPuan(1000)">➕ 1.000</button>
+            <button type="button" class="pf-buy-btn" onclick="buyParaPuan(2500)">➕ 2.500</button>
+            <button type="button" class="pf-buy-btn" onclick="buyParaPuan(5000)">➕ 5.000</button>
+          </div>
           <button type="button" class="pf-buy-btn pf-fb-ad-btn" onclick="buyFacebookAd()">📣 300 bin takipçili Facebook sayfamızda reklam · 5.000 Para Puan</button>
         </header>
 
@@ -933,7 +938,7 @@
           <div class="form-group full">
             <label for="userAdVitrin">⭐ Vitrin ilanı <span class="field-hint">(isteğe bağlı)</span></label>
             <div class="vitrin-balance" id="userAdBalance">💰 Para Puan bakiyeniz yükleniyor…</div>
-            <button type="button" class="pf-buy-btn" onclick="buyParaPuan()">➕ 1.000 Para Puan satın al (1.000 TL)</button>
+            <div class="pf-buy-row"><button type="button" class="pf-buy-btn" onclick="buyParaPuan(1000)">➕ 1.000 PP</button><button type="button" class="pf-buy-btn" onclick="buyParaPuan(2500)">➕ 2.500 PP</button><button type="button" class="pf-buy-btn" onclick="buyParaPuan(5000)">➕ 5.000 PP</button></div>
             <select id="userAdVitrin" onchange="updateUserAdVitrinHint()">
               <option value="0">Vitrin olmasın</option>
               <option value="1">1 gün vitrin · 1.000 Para Puan</option>
