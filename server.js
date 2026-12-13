@@ -4536,6 +4536,8 @@ require('./api-v1')(app, {
   siteUrl: SITE_URL, adPath: seoHelpers.adPath, isPublicAd: seoHelpers.isPublicAd, getIp,
 });
 app.get('/api', (req, res) => res.sendFile(path.join(__dirname, 'public', 'api.html')));
+// "Kâtibe Sor" yardım asistanı (telefon alt menüsü)
+require('./katip')(app, { getApiKey: getAnthropicKey, getIp });
 
 // ── Proje vitrini (/projevitrini): görüntülendikçe büyüyen proje topları ──
 require('./projevitrini')(app, {
