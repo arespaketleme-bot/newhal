@@ -152,6 +152,49 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
 .hero h1,.hero p{text-shadow:0 2px 24px #0008}
 .foto-not{position:absolute;right:clamp(20px,5vw,56px);bottom:90px;z-index:2;background:#0e2a1cb3;backdrop-filter:blur(8px);color:#fff;border:1px solid #ffffff2e;border-radius:14px;padding:10px 14px;font-size:.82rem;display:flex;gap:8px;align-items:center}
 @media(max-width:900px){.hero{background:linear-gradient(0deg,#0e2a1cf5 0%,#0e2a1ccc 55%,#0e2a1c66 100%),url(img/sera.webp) 70% center/cover no-repeat,var(--koyu)}.foto-not{display:none}}
+.duvar{margin-top:90px}
+.duvar-ic{max-width:680px;margin:0 auto;display:grid;gap:16px}
+.yaz-kutu,.gonderi{background:#fff;border:1px solid var(--cizgi);border-radius:20px;padding:18px 20px}
+.yaz-ust{display:flex;gap:12px;align-items:flex-start}
+.avatar{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,#2f7a4f,#1f5135);font-size:.95rem}
+.yaz-kutu textarea{flex:1;border:0;resize:none;font:inherit;font-size:1.02rem;min-height:52px;outline:0;background:#faf7ef;border-radius:14px;padding:12px 14px}
+.yaz-alt{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:10px;flex-wrap:wrap}
+.foto-sec{display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:#1f6b33;font-weight:600;font-size:.92rem;padding:8px 12px;border-radius:12px}
+.foto-sec:hover{background:#e4f4e6}
+.paylas{border:0;background:var(--koyu);color:#fff;font:inherit;font-weight:600;padding:10px 22px;border-radius:12px;cursor:pointer}
+.paylas:disabled{opacity:.5}
+.on-izleme{position:relative;margin-top:12px}.on-izleme img{max-width:100%;max-height:280px;border-radius:14px;display:block}
+.on-izleme button{position:absolute;top:8px;left:8px;border:0;background:#000a;color:#fff;border-radius:50%;width:30px;height:30px;cursor:pointer}
+.davet-kutu{text-align:center;color:var(--soluk)}.davet-kutu b{display:block;color:var(--yazi);font-size:1.05rem;margin-bottom:4px}
+.davet-kutu .dugmeler{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.davet-kutu .dugmeler a{padding:9px 18px;border-radius:12px;text-decoration:none;font-weight:600;border:1px solid var(--cizgi);color:var(--yazi)}
+.davet-kutu .dugmeler a.ana{background:var(--sari);border-color:var(--sari);color:var(--koyu)}
+.g-ust{display:flex;gap:12px;align-items:center}
+.g-ad{font-weight:600}.g-ad small{color:#8a6414;background:#fdf3cf;border-radius:6px;padding:1px 6px;font-size:.72rem;margin-left:6px;font-weight:700}
+.g-zaman{color:var(--soluk);font-size:.82rem}
+.g-sil{margin-left:auto;border:0;background:none;color:var(--soluk);cursor:pointer;font-size:1.1rem;padding:4px 8px;border-radius:8px}.g-sil:hover{background:#fde3e1;color:#8c1d18}
+.g-metin{margin:12px 0 0;white-space:pre-wrap;word-wrap:break-word;line-height:1.6}
+.g-foto{margin:12px -20px 0;display:block;width:calc(100% + 40px);max-height:520px;object-fit:cover;background:#eee;cursor:zoom-in}
+.g-sayilar{display:flex;justify-content:space-between;color:var(--soluk);font-size:.85rem;margin-top:12px;padding-bottom:8px;border-bottom:1px solid var(--cizgi)}
+.g-dugmeler{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.g-dugmeler button{border:0;background:none;font:inherit;font-weight:600;color:var(--soluk);padding:9px;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.g-dugmeler button:hover{background:#f4f1e8}
+.g-dugmeler button.begendi{color:#e0a21c}
+.g-dugmeler button.begendi .kalp{animation:pop .35s}
+@keyframes pop{50%{transform:scale(1.4)}}
+.yorumlar{margin-top:10px;display:grid;gap:8px}
+.yorum{display:flex;gap:8px;align-items:flex-start}
+.yorum .avatar{width:32px;height:32px;font-size:.78rem}
+.yorum-balon{background:#f4f1e8;border-radius:16px;padding:8px 12px;max-width:100%}
+.yorum-balon b{font-size:.86rem}.yorum-balon p{margin:2px 0 0;font-size:.93rem;white-space:pre-wrap;word-wrap:break-word}
+.yorum-alt{font-size:.75rem;color:var(--soluk);margin:2px 0 0 12px}.yorum-alt button{border:0;background:none;color:var(--soluk);cursor:pointer;font-size:.75rem;padding:0 0 0 8px}
+.yorum-yaz{display:flex;gap:8px;margin-top:10px}
+.yorum-yaz input{flex:1;border:1px solid var(--cizgi);background:#faf7ef;border-radius:99px;padding:10px 16px;font:inherit;font-size:.93rem;outline:0}
+.yorum-yaz button{border:0;background:var(--koyu);color:#fff;border-radius:99px;padding:0 16px;font:inherit;font-weight:600;cursor:pointer}
+.uye-ol-not{margin-top:10px;font-size:.88rem;color:var(--soluk);text-align:center}.uye-ol-not a{color:#1f6b33;font-weight:600}
+.daha{justify-self:center;border:1px solid var(--cizgi);background:#fff;font:inherit;font-weight:600;padding:10px 22px;border-radius:12px;cursor:pointer}
+.akis-bos{text-align:center;color:var(--soluk);padding:30px;background:#fff;border:1px dashed var(--cizgi);border-radius:20px}
+.buyut{position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;z-index:30;cursor:zoom-out;padding:20px}.buyut img{max-width:100%;max-height:100%;border-radius:8px}
 @media(max-width:640px){.ust nav a:not(.uye-dugme):not(#girisLink):not(.gub){display:none}.ust nav a{margin-left:12px;font-size:.85rem}.ust nav a.gub{color:var(--sari)}.ust nav a{white-space:nowrap;margin-left:9px;font-size:.8rem}.ust nav a.uye-dugme{padding:7px 11px}.gub-ek{display:none}.sayilar{gap:28px}}
 </style>
 </head>
@@ -159,7 +202,7 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
 <header class="hero">
   <div class="ust">
     <a class="marka" href="./"><img src="logo.svg" alt="">muz<b>bir</b></a>
-    <nav><a href="#birlikler">Birlikler</a><a href="#hava">Hava</a><a href="#rehber">Rehber</a><a href="gubreleme.html" class="gub">Gübreleme<span class="gub-ek"> rehberi</span></a><a href="#tarih">Muzun tarihi</a><a href="#" data-ac="giris" id="girisLink">Giriş yap</a><a href="#" class="uye-dugme" data-uye id="uyeLink">Üye ol</a></nav>
+    <nav><a href="#birlikler">Birlikler</a><a href="#duvar">Duvar</a><a href="#hava">Hava</a><a href="#rehber">Rehber</a><a href="gubreleme.html" class="gub">Gübreleme<span class="gub-ek"> rehberi</span></a><a href="#tarih">Muzun tarihi</a><a href="#" data-ac="giris" id="girisLink">Giriş yap</a><a href="#" class="uye-dugme" data-uye id="uyeLink">Üye ol</a></nav>
   </div>
   <div class="yapraklar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="hero-ic"><div class="hero-yazi">
@@ -193,6 +236,14 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
       <div><strong>~%50</strong>ülke üretimindeki payı</div>
       <div><strong>8.000+</strong>aile işletmesi</div>
       <div><strong>Tescilli</strong>coğrafi işaret</div>
+    </div>
+  </section>
+  <section class="duvar" id="duvar">
+    <div class="baslik"><div><span class="il">Topluluk</span><h2>Üretici duvarı</h2></div></div>
+    <div class="duvar-ic">
+      <div class="yaz-kutu" id="yazKutu"></div>
+      <div id="akis"></div>
+      <button type="button" class="daha" id="dahaFazla" hidden>Daha fazla göster</button>
     </div>
   </section>
   <section class="hava" id="hava">
@@ -406,6 +457,122 @@ havaGetir('Anamur');
   }
   nabiz(); setInterval(() => { if (!document.hidden) nabiz(); }, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) nabiz(); });
+})();
+
+// ---- Üretici duvarı ----
+(function () {
+  const akisEl = document.getElementById('akis'), yazKutu = document.getElementById('yazKutu'), dahaBtn = document.getElementById('dahaFazla');
+  let liste = [], seciliFoto = null;
+  const kac = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const bas = ad => String(ad || '?').split(' ').filter(Boolean).slice(0, 2).map(x => x[0].toLocaleUpperCase('tr')).join('');
+  const renk = ad => { let h = 0; for (const c of String(ad)) h = (h * 31 + c.charCodeAt(0)) % 360; return `linear-gradient(135deg,hsl(${h} 45% 42%),hsl(${(h + 40) % 360} 50% 30%))`; };
+  const av = y => `<span class="avatar" style="background:${renk(y.ad)}">${kac(bas(y.ad))}</span>`;
+  function once(t) {
+    const s = (Date.now() - Date.parse(t)) / 1000;
+    if (s < 60) return 'az önce'; if (s < 3600) return Math.floor(s / 60) + ' dk önce'; if (s < 86400) return Math.floor(s / 3600) + ' sa önce';
+    if (s < 604800) return Math.floor(s / 86400) + ' gün önce';
+    return new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  function yazKutuCiz() {
+    if (!uye) {
+      yazKutu.innerHTML = `<div class="davet-kutu"><b>🍌 Muz üreticileriyle sohbete katılın</b>Paylaşım yapmak, beğenmek ve yorum yazmak için üye olun.<div class="dugmeler"><a href="#" class="ana" data-uye>Üye ol</a><a href="#" data-giris>Giriş yap</a></div></div>`;
+      return;
+    }
+    yazKutu.innerHTML = `<div class="yaz-ust">${av({ ad: uye.ad + ' ' + uye.soyad })}<textarea id="yazMetin" maxlength="3000" placeholder="${kac(uye.ad)}, bahçende neler oluyor?"></textarea></div>
+      <div id="onIzleme"></div>
+      <div class="yaz-alt"><label class="foto-sec">📷 Fotoğraf<input type="file" id="fotoSec" accept="image/*" hidden></label><button type="button" class="paylas" id="paylasBtn">Paylaş</button></div>
+      <p class="mesaj" id="yazMesaj"></p>`;
+    const ta = document.getElementById('yazMetin');
+    ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 300) + 'px'; });
+    document.getElementById('fotoSec').addEventListener('change', async e => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      try { seciliFoto = await kucult(f); onIzle(); } catch { mesaj('Fotoğraf açılamadı.', true); }
+    });
+    document.getElementById('paylasBtn').addEventListener('click', paylas);
+    onIzle();
+  }
+  function onIzle() {
+    const el = document.getElementById('onIzleme'); if (!el) return;
+    el.innerHTML = seciliFoto ? `<div class="on-izleme"><img src="${seciliFoto}" alt=""><button type="button" aria-label="Fotoğrafı kaldır">×</button></div>` : '';
+    if (seciliFoto) el.querySelector('button').onclick = () => { seciliFoto = null; onIzle(); };
+  }
+  function mesaj(t, hata) { const m = document.getElementById('yazMesaj'); if (m) { m.className = 'mesaj ' + (hata ? 'hata' : 'ok'); m.textContent = t; } }
+  function kucult(file) {
+    return new Promise((ok, no) => {
+      const img = new Image(); const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const max = 1600, o = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * o); c.height = Math.round(img.height * o);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        let q = 0.85, d = c.toDataURL('image/jpeg', q);
+        while (d.length > 2.6e6 && q > 0.4) { q -= 0.15; d = c.toDataURL('image/jpeg', q); }
+        ok(d);
+      };
+      img.onerror = no; img.src = url;
+    });
+  }
+  async function paylas() {
+    const ta = document.getElementById('yazMetin'), btn = document.getElementById('paylasBtn');
+    const metin = ta.value.trim();
+    if (!metin && !seciliFoto) return mesaj('Bir şey yazın ya da fotoğraf ekleyin.', true);
+    btn.disabled = true; btn.textContent = seciliFoto ? 'Yükleniyor…' : 'Paylaşılıyor…';
+    try {
+      const v = await istek('paylasim', { metin, foto: seciliFoto || undefined });
+      liste.unshift(v.paylasim); seciliFoto = null; ta.value = ''; ta.style.height = ''; onIzle(); mesaj('');
+      ciz();
+    } catch (e) { mesaj(e.message, true); }
+    finally { btn.disabled = false; btn.textContent = 'Paylaş'; }
+  }
+  function kart(p) {
+    return `<article class="gonderi" data-id="${p.id}">
+      <div class="g-ust">${av(p.yazar)}<div><div class="g-ad">${kac(p.yazar.ad)}${p.yazar.no ? `<small>#${p.yazar.no}</small>` : ''}</div><div class="g-zaman">${once(p.tarih)}</div></div>${p.benim ? '<button class="g-sil" data-sil title="Paylaşımı sil">🗑</button>' : ''}</div>
+      ${p.metin ? `<p class="g-metin">${kac(p.metin)}</p>` : ''}
+      ${p.foto ? `<img class="g-foto" src="${kac(p.foto)}" alt="Paylaşım fotoğrafı" loading="lazy">` : ''}
+      <div class="g-sayilar"><span>${p.begeni ? '🍌 ' + p.begeni + ' beğeni' : ''}</span><span>${p.yorumlar.length ? p.yorumlar.length + ' yorum' : ''}</span></div>
+      <div class="g-dugmeler"><button data-begen class="${p.begendim ? 'begendi' : ''}"><span class="kalp">${p.begendim ? '🍌' : '👍'}</span>${p.begendim ? 'Beğendin' : 'Beğen'}</button><button data-yorum-ac>💬 Yorum yap</button></div>
+      <div class="yorumlar">${p.yorumlar.map(y => `<div class="yorum">${av(y.yazar)}<div><div class="yorum-balon"><b>${kac(y.yazar.ad)}</b><p>${kac(y.metin)}</p></div><div class="yorum-alt">${once(y.tarih)}${y.benim || p.benim ? `<button data-yorum-sil="${y.id}">Sil</button>` : ''}</div></div></div>`).join('')}</div>
+      ${uye ? `<form class="yorum-yaz">${av({ ad: uye.ad + ' ' + uye.soyad })}<input maxlength="1000" placeholder="Yorum yaz…" required><button>Gönder</button></form>` : '<p class="uye-ol-not">Beğenmek ve yorum yapmak için <a href="#" data-uye>üye olun</a> ya da <a href="#" data-giris>giriş yapın</a>.</p>'}
+    </article>`;
+  }
+  function ciz() {
+    akisEl.innerHTML = liste.length ? liste.map(kart).join('') : '<p class="akis-bos">Henüz paylaşım yok. İlk paylaşımı sen yap! 🍌</p>';
+  }
+  let dahaVar = false;
+  async function yukle(ekle) {
+    try {
+      const once_ = ekle && liste.length ? '?once=' + encodeURIComponent(liste[liste.length - 1].tarih) : '';
+      const v = await istek('akis' + once_);
+      liste = ekle ? liste.concat(v.paylasimlar) : v.paylasimlar; dahaVar = v.dahaVar;
+      ciz(); dahaBtn.hidden = !dahaVar;
+    } catch { if (!ekle) akisEl.innerHTML = '<p class="akis-bos">Paylaşımlar şu an yüklenemedi.</p>'; }
+  }
+  dahaBtn.onclick = () => yukle(true);
+  function guncelle(p) { const i = liste.findIndex(x => x.id === p.id); if (i >= 0) { liste[i] = p; const el = akisEl.querySelector(`[data-id="${p.id}"]`); if (el) el.outerHTML = kart(p); } }
+  document.getElementById('duvar').addEventListener('click', async e => {
+    const t = e.target;
+    if (t.closest('[data-uye]')) { e.preventDefault(); goster('kayit'); return; }
+    if (t.closest('[data-giris]')) { e.preventDefault(); goster('giris'); return; }
+    const kartEl = t.closest('.gonderi'); if (!kartEl) return;
+    const id = kartEl.dataset.id;
+    if (t.classList.contains('g-foto')) { const d = document.createElement('div'); d.className = 'buyut'; d.innerHTML = `<img src="${t.src}" alt="">`; d.onclick = () => d.remove(); document.body.appendChild(d); return; }
+    if (!uye && (t.closest('[data-begen]') || t.closest('[data-yorum-ac]'))) { goster('kayit'); return; }
+    try {
+      if (t.closest('[data-begen]')) guncelle((await istek(`paylasim/${id}/begen`, {})).paylasim);
+      else if (t.closest('[data-yorum-ac]')) kartEl.querySelector('.yorum-yaz input')?.focus();
+      else if (t.closest('[data-yorum-sil]')) { if (confirm('Yorum silinsin mi?')) guncelle((await istek(`paylasim/${id}/yorum-sil`, { yorumId: t.closest('[data-yorum-sil]').dataset.yorumSil })).paylasim); }
+      else if (t.closest('[data-sil]')) { if (confirm('Paylaşımın silinsin mi?')) { await istek(`paylasim/${id}/sil`, {}); liste = liste.filter(x => x.id !== id); ciz(); } }
+    } catch (err) { alert(err.message); }
+  });
+  document.getElementById('duvar').addEventListener('submit', async e => {
+    const f = e.target.closest('.yorum-yaz'); if (!f) return; e.preventDefault();
+    const inp = f.querySelector('input'), metin = inp.value.trim(); if (!metin) return;
+    const id = f.closest('.gonderi').dataset.id; inp.disabled = true;
+    try { guncelle((await istek(`paylasim/${id}/yorum`, { metin })).paylasim); const yeni = akisEl.querySelector(`[data-id="${id}"] .yorum-yaz input`); if (yeni) yeni.focus(); }
+    catch (err) { alert(err.message); inp.disabled = false; }
+  });
+  const eskiUyeGuncelle = uyeGuncelle;
+  uyeGuncelle = function (u) { eskiUyeGuncelle(u); yazKutuCiz(); yukle(false); };
+  yazKutuCiz(); yukle(false);
 })();
 </script>
 </body>

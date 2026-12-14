@@ -154,6 +154,129 @@ module.exports = function muzbir(app, { db, getIp }) {
     }
   });
 
+  // ---- Paylaşımlar (akış): herkes görür; yalnız üyeler paylaşır, beğenir, yorum yapar ----
+  const AKIS_DOSYA = 'muzbir-paylasimlar.json';
+  const AKIS_SINIRI = 1000;
+  let akis = null;
+  let akisKuyruk = Promise.resolve();
+  async function akisYukle() {
+    if (!akis) { const v = await db.getPrivateJson(AKIS_DOSYA).catch(() => null); akis = Array.isArray(v) ? v : []; }
+    return akis;
+  }
+  const akisYaz = (fn) => (akisKuyruk = akisKuyruk.then(async () => {
+    const liste = await akisYukle();
+    const sonuc = await fn(liste);
+    await db.savePrivateJson(AKIS_DOSYA, liste);
+    return sonuc;
+  }).catch((e) => { akis = null; throw e; }));
+  const paylasimSayac = new Map();
+  function paylasimSiniri(uyeId, adet) {
+    const simdi = Date.now();
+    const l = (paylasimSayac.get(uyeId) || []).filter((t) => simdi - t < 3600 * 1000);
+    if (l.length >= adet) return true;
+    l.push(simdi); paylasimSayac.set(uyeId, l); return false;
+  }
+  function resimTuru(b) {
+    if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return { ext: 'jpg', type: 'image/jpeg' };
+    if (b.length > 8 && b.slice(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return { ext: 'png', type: 'image/png' };
+    if (b.length > 12 && b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') return { ext: 'webp', type: 'image/webp' };
+    return null;
+  }
+  function disaPaylasim(p, ben) {
+    return {
+      id: p.id, metin: p.metin, foto: p.foto || null, tarih: p.tarih,
+      yazar: { ad: p.ad, no: p.no }, benim: !!ben && p.uyeId === ben.id,
+      begeni: (p.begeniler || []).length, begendim: !!ben && (p.begeniler || []).includes(ben.id),
+      yorumlar: (p.yorumlar || []).map((y) => ({ id: y.id, metin: y.metin, tarih: y.tarih, yazar: { ad: y.ad, no: y.no }, benim: !!ben && y.uyeId === ben.id })),
+    };
+  }
+
+  app.get('/muzbir/api/akis', async (req, res) => {
+    try {
+      const ben = await uyeBul(req).catch(() => null);
+      const liste = await akisYukle();
+      const once = Date.parse(String(req.query.once || '')) || Infinity;
+      const sayfa = liste.filter((p) => Date.parse(p.tarih) < once).sort((a, b) => b.tarih.localeCompare(a.tarih)).slice(0, 15);
+      res.json({ paylasimlar: sayfa.map((p) => disaPaylasim(p, ben)), dahaVar: liste.filter((p) => Date.parse(p.tarih) < once).length > 15 });
+    } catch (e) {
+      res.status(500).json({ hata: 'Paylaşımlar yüklenemedi.' });
+    }
+  });
+
+  app.post('/muzbir/api/paylasim', express.json({ limit: '3mb' }), async (req, res) => {
+    try {
+      const ben = await uyeBul(req);
+      if (!ben) return res.status(401).json({ hata: 'Paylaşım yapmak için giriş yapın.' });
+      const metin = String(req.body?.metin || '').trim();
+      const fotoVeri = String(req.body?.foto || '');
+      if (!metin && !fotoVeri) return res.status(400).json({ hata: 'Bir şey yazın ya da fotoğraf ekleyin.' });
+      if (metin.length > 3000) return res.status(400).json({ hata: 'Paylaşım en fazla 3000 karakter olabilir.' });
+      if (paylasimSiniri('p:' + ben.id, 10)) return res.status(429).json({ hata: 'Bir saatte en fazla 10 paylaşım yapabilirsiniz.' });
+      let foto = null;
+      if (fotoVeri) {
+        const m = /^data:image\/[a-z]+;base64,(.+)$/.exec(fotoVeri);
+        if (!m) return res.status(400).json({ hata: 'Fotoğraf okunamadı.' });
+        const buf = Buffer.from(m[1], 'base64');
+        if (buf.length > 2 * 1024 * 1024) return res.status(400).json({ hata: 'Fotoğraf en fazla 2 MB olabilir.' });
+        const tur = resimTuru(buf);
+        if (!tur) return res.status(400).json({ hata: 'Sadece JPG, PNG ya da WEBP fotoğraf yüklenebilir.' });
+        foto = await db.uploadPinImage(`muzbir/${ben.id}/${Date.now()}-${crypto.randomUUID()}.${tur.ext}`, buf, tur.type);
+        if (!foto) return res.status(500).json({ hata: 'Fotoğraf yüklenemedi, tekrar deneyin.' });
+      }
+      const p = await akisYaz((liste) => {
+        const yeni = { id: crypto.randomUUID(), uyeId: ben.id, ad: `${ben.ad} ${ben.soyad}`, no: ben.no, metin, foto, tarih: new Date().toISOString(), begeniler: [], yorumlar: [] };
+        liste.push(yeni);
+        if (liste.length > AKIS_SINIRI) liste.sort((a, b) => a.tarih.localeCompare(b.tarih)).splice(0, liste.length - AKIS_SINIRI);
+        return yeni;
+      });
+      res.json({ paylasim: disaPaylasim(p, ben) });
+    } catch (e) {
+      console.error('Muzbir paylaşım hatası:', e.message);
+      res.status(500).json({ hata: 'Paylaşım yapılamadı.' });
+    }
+  });
+
+  app.post('/muzbir/api/paylasim/:id/:islem', express.json({ limit: '10kb' }), async (req, res) => {
+    try {
+      const ben = await uyeBul(req);
+      if (!ben) return res.status(401).json({ hata: 'Beğenmek ve yorum yapmak için üye girişi yapın.' });
+      const { id, islem } = req.params;
+      if (islem === 'yorum') {
+        const metin = String(req.body?.metin || '').trim();
+        if (!metin) return res.status(400).json({ hata: 'Yorum boş olamaz.' });
+        if (metin.length > 1000) return res.status(400).json({ hata: 'Yorum en fazla 1000 karakter olabilir.' });
+        if (paylasimSiniri('y:' + ben.id, 60)) return res.status(429).json({ hata: 'Çok hızlı yorum yapıyorsunuz, biraz bekleyin.' });
+      }
+      const sonuc = await akisYaz((liste) => {
+        const p = liste.find((x) => x.id === id);
+        if (!p) return { kod: 404 };
+        p.begeniler = p.begeniler || []; p.yorumlar = p.yorumlar || [];
+        if (islem === 'begen') {
+          const i = p.begeniler.indexOf(ben.id);
+          if (i >= 0) p.begeniler.splice(i, 1); else p.begeniler.push(ben.id);
+        } else if (islem === 'yorum') {
+          if (p.yorumlar.length >= 300) return { kod: 400, hata: 'Bu paylaşım yorum sınırına ulaştı.' };
+          p.yorumlar.push({ id: crypto.randomUUID(), uyeId: ben.id, ad: `${ben.ad} ${ben.soyad}`, no: ben.no, metin: String(req.body.metin).trim(), tarih: new Date().toISOString() });
+        } else if (islem === 'yorum-sil') {
+          const i = p.yorumlar.findIndex((y) => y.id === req.body?.yorumId && (y.uyeId === ben.id || p.uyeId === ben.id));
+          if (i < 0) return { kod: 403, hata: 'Bu yorumu silemezsiniz.' };
+          p.yorumlar.splice(i, 1);
+        } else if (islem === 'sil') {
+          if (p.uyeId !== ben.id) return { kod: 403, hata: 'Sadece kendi paylaşımınızı silebilirsiniz.' };
+          liste.splice(liste.indexOf(p), 1);
+          if (p.foto) db.deletePinImages([p.foto]).catch(() => {});
+          return { kod: 200, silindi: true };
+        } else return { kod: 400, hata: 'Geçersiz işlem.' };
+        return { kod: 200, paylasim: p };
+      });
+      if (sonuc.kod !== 200) return res.status(sonuc.kod).json({ hata: sonuc.hata || 'Paylaşım bulunamadı.' });
+      res.json(sonuc.silindi ? { silindi: true } : { paylasim: disaPaylasim(sonuc.paylasim, ben) });
+    } catch (e) {
+      console.error('Muzbir akış hatası:', e.message);
+      res.status(500).json({ hata: 'İşlem yapılamadı.' });
+    }
+  });
+
   // ---- Ziyaretçi ve çevrimiçi sayısı ----
   // Toplam: tarayıcı ilk kez gelince bir kez sayılır. Çevrimiçi: son 60 sn içinde nabız gönderenler.
   const SAYAC_DOSYA = 'muzbir-sayac.json';
@@ -243,6 +366,31 @@ module.exports = function muzbir(app, { db, getIp }) {
       res.json({ tamam: true });
     } catch (e) {
       console.error('Muzbir üye düzenleme hatası:', e.message);
+      res.status(500).json({ hata: 'İşlem yapılamadı.' });
+    }
+  });
+
+  // Paylaşımları yönet (yönetici): listele, paylaşım ya da yorum sil
+  app.get('/muzbir/api/yonetim/akis', async (req, res) => {
+    if (!yoneticiMi(req)) return res.status(401).json({ hata: 'Şifre yanlış.' });
+    const liste = (await akisYukle()).slice().sort((a, b) => b.tarih.localeCompare(a.tarih));
+    res.json({ paylasimlar: liste.map((p) => ({ ...disaPaylasim(p, null), yorumlar: (p.yorumlar || []).map((y) => ({ id: y.id, metin: y.metin, tarih: y.tarih, yazar: { ad: y.ad, no: y.no } })) })) });
+  });
+  app.post('/muzbir/api/yonetim/paylasim', express.json({ limit: '2kb' }), async (req, res) => {
+    if (!yoneticiMi(req)) return res.status(401).json({ hata: 'Şifre yanlış.' });
+    const { id, yorumId } = req.body || {};
+    try {
+      const ok = await akisYaz((liste) => {
+        const p = liste.find((x) => x.id === id);
+        if (!p) return false;
+        if (yorumId) { p.yorumlar = (p.yorumlar || []).filter((y) => y.id !== yorumId); return true; }
+        liste.splice(liste.indexOf(p), 1);
+        if (p.foto) db.deletePinImages([p.foto]).catch(() => {});
+        return true;
+      });
+      if (!ok) return res.status(404).json({ hata: 'Paylaşım bulunamadı.' });
+      res.json({ tamam: true });
+    } catch (e) {
       res.status(500).json({ hata: 'İşlem yapılamadı.' });
     }
   });

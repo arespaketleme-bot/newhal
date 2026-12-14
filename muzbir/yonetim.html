@@ -37,6 +37,8 @@ input{width:100%;padding:13px 14px;border:1px solid var(--cizgi);border-radius:1
 table{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;border:1px solid var(--cizgi)}
 th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--cizgi);font-size:.92rem}th{background:#fdf3cf;font-weight:600}
 td a{color:#1f7a3f;font-weight:600;text-decoration:none}
+.yorum-satir{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--cizgi);padding:8px 0;font-size:.9rem}
+.yorum-satir button{font:inherit;font-size:.8rem;padding:4px 10px;border-radius:8px;border:1px solid #f3c9c5;background:#fff;color:#b3261e;cursor:pointer}
 .rozet{display:inline-block;background:#dcf8e6;color:#1f6b33;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:99px;margin-left:6px}
 .davetli{color:var(--soluk)}
 .no{display:inline-block;background:#fdf3cf;color:#8a6414;font-weight:700;border-radius:8px;padding:2px 8px;font-size:.85rem}
@@ -70,9 +72,10 @@ td a{color:#1f7a3f;font-weight:600;text-decoration:none}
       <div class="kutu"><strong id="sFikir">0</strong><span>fikir</span></div>
       <div class="kutu"><strong id="sYeni">0</strong><span>okunmamış fikir</span></div>
     </div>
-    <div class="sekmeler"><button class="aktif" data-sekme="fikirler">Fikirler</button><button data-sekme="uyeler">Üyeler</button></div>
+    <div class="sekmeler"><button class="aktif" data-sekme="fikirler">Fikirler</button><button data-sekme="uyeler">Üyeler</button><button data-sekme="paylasimlar">Paylaşımlar</button></div>
     <div id="fikirler"></div>
     <div id="uyeler" hidden></div>
+    <div id="paylasimlar" hidden></div>
   </main>
 </div>
 <div class="perde" id="duzenPerde" hidden>
@@ -129,6 +132,27 @@ document.querySelector('.sekmeler').addEventListener('click', e => {
   document.querySelectorAll('[data-sekme]').forEach(x => x.classList.toggle('aktif', x === b));
   document.getElementById('fikirler').hidden = b.dataset.sekme !== 'fikirler';
   document.getElementById('uyeler').hidden = b.dataset.sekme !== 'uyeler';
+  document.getElementById('paylasimlar').hidden = b.dataset.sekme !== 'paylasimlar';
+  if (b.dataset.sekme === 'paylasimlar') akisYukle();
+});
+async function akisYukle() {
+  const el = document.getElementById('paylasimlar');
+  const r = await fetch('api/yonetim/akis', { headers: { 'x-yonetici-sifre': sifre } });
+  const v = await r.json().catch(() => ({ paylasimlar: [] }));
+  el.innerHTML = (v.paylasimlar || []).map(p => `
+    <div class="kart">
+      <div class="ust"><b>${kac(p.yazar.ad)} <span class="no">#${p.yazar.no ?? '?'}</span></b><span>${tarih(p.tarih)} · 🍌 ${p.begeni} · 💬 ${p.yorumlar.length}</span></div>
+      ${p.metin ? `<div class="metin">${kac(p.metin)}</div>` : ''}
+      ${p.foto ? `<a href="${kac(p.foto)}" target="_blank" rel="noopener"><img src="${kac(p.foto)}" alt="" style="max-width:220px;max-height:160px;border-radius:10px;margin-bottom:10px"></a>` : ''}
+      <div class="islemler"><button class="sil" data-akis-sil="${p.id}">Paylaşımı sil</button></div>
+      ${p.yorumlar.map(y => `<div class="yorum-satir"><span><b>${kac(y.yazar.ad)}</b> ${kac(y.metin)}</span><button class="sil" data-akis-sil="${p.id}" data-yorum="${y.id}">Sil</button></div>`).join('')}
+    </div>`).join('') || '<p class="bos">Henüz paylaşım yok.</p>';
+}
+document.getElementById('paylasimlar').addEventListener('click', async e => {
+  const b = e.target.closest('[data-akis-sil]'); if (!b) return;
+  if (!confirm(b.dataset.yorum ? 'Bu yorum silinsin mi?' : 'Bu paylaşım ve yorumları silinsin mi?')) return;
+  await fetch('api/yonetim/paylasim', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-yonetici-sifre': sifre }, body: JSON.stringify({ id: b.dataset.akisSil, yorumId: b.dataset.yorum }) });
+  akisYukle();
 });
 document.getElementById('fikirler').addEventListener('click', async e => {
   const b = e.target.closest('[data-islem]'); if (!b) return;
