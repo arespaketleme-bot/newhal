@@ -227,6 +227,19 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
 .on-ekle{width:92px;height:92px;border:2px dashed var(--cizgi);border-radius:12px;display:grid;place-items:center;font-size:2rem;color:var(--soluk);cursor:pointer}
 .on-ekle:hover{border-color:var(--sari);color:#8a6414}
 .yaz-kutu.surukle{outline:3px dashed var(--sari);outline-offset:-6px}
+.serit{position:relative;overflow:hidden;margin:0 calc(-1 * clamp(20px,5vw,56px)) 34px;padding:6px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.serit-ic{display:flex;width:max-content;animation:serit-ak 55s linear infinite}
+.serit:hover .serit-ic,.serit:focus-within .serit-ic{animation-play-state:paused}
+.serit-grup{display:flex;gap:12px;padding-right:12px}
+.serit a{flex:none;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:99px;background:#fff;border:1px solid var(--cizgi);color:var(--yazi);text-decoration:none;font-weight:600;font-size:.92rem;white-space:nowrap;box-shadow:0 6px 16px -12px #0e2a1c55;transition:background .2s,border-color .2s,transform .2s}
+.serit a:hover{background:#fdf3cf;border-color:var(--sari);transform:translateY(-2px)}
+.serit a span{font-size:1.1rem}
+.serit-ust{position:relative;z-index:2;max-width:none;margin:-62px calc(-1 * clamp(20px,5vw,56px)) 34px}
+@media(max-width:640px){.serit-ust{margin-top:-58px;margin-bottom:24px}.serit-ust a{padding:8px 14px;font-size:.85rem}}
+.serit-ust a{background:#ffffff1f;border-color:#ffffff38;color:#fff;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:none}
+.serit-ust a:hover{background:#f7c948;border-color:#f7c948;color:#0e2a1c}
+@keyframes serit-ak{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.serit-ic{animation:none}.serit{overflow-x:auto}}
 @media(max-width:640px){.ust nav a:not(.uye-dugme):not(#girisLink):not(.gub){display:none}.ust nav a{margin-left:12px;font-size:.85rem}.ust nav a.gub{color:var(--sari)}.ust nav a{white-space:nowrap;margin-left:9px;font-size:.8rem}.ust nav a.uye-dugme{padding:7px 11px}.gub-ek{display:none}.sayilar{gap:28px}}
 </style>
 </head>
@@ -237,6 +250,9 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
     <nav><a href="#duvar">Duvar</a><a href="#birlikler">Birlikler</a><a href="#hava">Hava</a><a href="#rehber">Rehber</a><a href="gubreleme.html" class="gub">Gübreleme<span class="gub-ek"> rehberi</span></a><a href="#tarih">Muzun tarihi</a><a href="#" data-ac="giris" id="girisLink">Giriş yap</a><a href="#" class="uye-dugme" data-uye id="uyeLink">Üye ol</a></nav>
   </div>
   <div class="yapraklar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="serit serit-ust" aria-label="Muzbir'deki özellikler">
+    <div class="serit-ic"><div class="serit-grup"><a href="#duvar"><span>📝</span>Üretici duvarı</a><a href="#duvar"><span>📷</span>Çoklu fotoğraf paylaşımı</a><a href="#duvar"><span>🎬</span>Video paylaşımı</a><a href="#duvar"><span>🍌</span>Beğeni ve yorum</a><a href="#duvar"><span>💬</span>WhatsApp'ta paylaş</a><a href="#katil"><span>📨</span>WhatsApp ile davet et</a><a href="#" data-uye><span>👥</span>WhatsApp grubu</a><a href="#" data-uye><span>💡</span>Bir fikrim var</a><a href="#" data-uye><span>🎫</span>Ücretsiz üyelik ve üye numarası</a><a href="#hava"><span>🌤️</span>Bölgeye göre hava durumu</a><a href="#hava"><span>❄️</span>Don ve soğuk uyarısı</a><a href="#rehber"><span>📖</span>Muz yetiştirme rehberi</a><a href="gubreleme.html"><span>🧪</span>Gübreleme rehberi</a><a href="#birlikler"><span>🤝</span>Muz birlikleri rehberi</a><a href="#tarih"><span>🏛️</span>Muzun tarihi</a></div><div class="serit-grup" aria-hidden="true"><a tabindex="-1" href="#duvar"><span>📝</span>Üretici duvarı</a><a tabindex="-1" href="#duvar"><span>📷</span>Çoklu fotoğraf paylaşımı</a><a tabindex="-1" href="#duvar"><span>🎬</span>Video paylaşımı</a><a tabindex="-1" href="#duvar"><span>🍌</span>Beğeni ve yorum</a><a tabindex="-1" href="#duvar"><span>💬</span>WhatsApp'ta paylaş</a><a tabindex="-1" href="#katil"><span>📨</span>WhatsApp ile davet et</a><a tabindex="-1" href="#" data-uye><span>👥</span>WhatsApp grubu</a><a tabindex="-1" href="#" data-uye><span>💡</span>Bir fikrim var</a><a tabindex="-1" href="#" data-uye><span>🎫</span>Ücretsiz üyelik ve üye numarası</a><a tabindex="-1" href="#hava"><span>🌤️</span>Bölgeye göre hava durumu</a><a tabindex="-1" href="#hava"><span>❄️</span>Don ve soğuk uyarısı</a><a tabindex="-1" href="#rehber"><span>📖</span>Muz yetiştirme rehberi</a><a tabindex="-1" href="gubreleme.html"><span>🧪</span>Gübreleme rehberi</a><a tabindex="-1" href="#birlikler"><span>🤝</span>Muz birlikleri rehberi</a><a tabindex="-1" href="#tarih"><span>🏛️</span>Muzun tarihi</a></div></div>
+  </div>
   <div class="hero-ic"><div class="hero-yazi">
     <span class="etiket"><i></i>Akdeniz kıyısından tek çatı</span>
     <h1>Türkiye'nin <em>muz birlikleri</em>, tek sayfada.</h1>
