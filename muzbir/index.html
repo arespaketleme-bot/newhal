@@ -8,8 +8,17 @@
 <link rel="canonical" href="https://muzbir.com/">
 <link rel="preload" as="image" href="img/sera.webp">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<meta property="og:title" content="Muzbir | Muz birlikleri tek sayfada">
-<meta property="og:image" content="https://muzbir.com/logo.svg">
+<!--og-->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Muzbir">
+<meta property="og:url" content="https://muzbir.com/">
+<meta property="og:title" content="Muzbir | Türkiye'nin muz üreticileri bir arada">
+<meta property="og:description" content="Muz üreticileri ve birlikleri tek sayfada: paylaşımlar, hava durumu ve don uyarıları, muz rehberi.">
+<meta property="og:image" content="https://muzbir.com/img/paylas.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<!--/og-->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -412,7 +421,7 @@ if (/^\d{1,6}$/.test(gelenDavet || '')) localStorage.setItem('muzbirDavet', gele
 document.querySelectorAll('[data-davet]').forEach(a => a.addEventListener('click', () => {
   const link = 'https://muzbir.com/' + (uye && uye.no ? '?davet=' + uye.no : '');
   const metin = (uye ? `Merhaba! Ben ${uye.ad}, Muzbir'e üyeyim. ` : 'Merhaba! ') +
-    `Türkiye'nin muz üreticilerini ve birliklerini bir araya getiren Muzbir'e sen de katıl 🍌\n\nÜcretsiz üye olabilir, bölgenin hava durumunu ve don uyarılarını takip edebilir, fikirlerini paylaşabilirsin.\n\n👉 ${link}`;
+    `Türkiye'nin muz üreticilerini ve birliklerini bir araya getiren Muzbir'e sen de katıl.\n\nÜcretsiz üye olabilir, bölgenin hava durumunu ve don uyarılarını takip edebilir, fikirlerini paylaşabilirsin.\n\n${link}`;
   a.href = 'https://wa.me/?text=' + encodeURIComponent(metin);
 }));
 formBagla('girisForm', async f => { oturumKaydet(await istek('giris', { telefon: f.telefon.value, sifre: f.sifre.value })); f.reset(); });
@@ -556,8 +565,10 @@ havaGetir('Anamur');
   const paylasimLinki = id => 'https://muzbir.com/?p=' + id;
   function waLinki(p) {
     const ozet = (p.metin || '').slice(0, 160) + ((p.metin || '').length > 160 ? '…' : '');
-    const tur = p.video ? '🎬 ' : p.foto ? '📷 ' : '';
-    return 'https://wa.me/?text=' + encodeURIComponent(`${tur}${p.yazar.ad} Muzbir'de paylaştı:\n\n${ozet ? '“' + ozet + '”\n\n' : ''}👉 ${paylasimLinki(p.id)}`);
+    const tur = p.video ? ' bir video' : p.foto ? ' bir fotoğraf' : '';
+    // Emoji kullanılmaz: bazı WhatsApp sürümleri paylaşım bağlantısındaki emojileri bozuk gösteriyor
+    const temiz = t => t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/[ \t]{2,}/g, ' ').trim();
+    return 'https://wa.me/?text=' + encodeURIComponent(`${paylasimLinki(p.id)}\n\n${temiz(p.yazar.ad)} Muzbir'de${tur} paylaştı${ozet ? ':\n' + temiz(ozet) : '.'}`);
   }
   function kart(p) {
     return `<article class="gonderi" data-id="${p.id}">

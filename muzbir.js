@@ -2,6 +2,7 @@
 // Üyeler herkese kapalı depoda tek dosyada tutulur; şifreler yalnızca karma (scrypt) olarak saklanır.
 const express = require('express');
 const path = require('path');
+const fs = require('fs');
 const crypto = require('crypto');
 
 const DOSYA = 'muzbir-uyeler.json';
@@ -460,6 +461,36 @@ module.exports = function muzbir(app, { db, getIp }) {
     } catch (e) {
       res.status(500).json({ hata: 'İşlem yapılamadı.' });
     }
+  });
+
+  // Paylaşım bağlantısı (?p=...) WhatsApp vb. önizlemesinde o paylaşımın yazısı ve fotoğrafı görünsün
+  const INDEX = path.join(__dirname, 'muzbir', 'index.html');
+  const ogKac = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  app.get(['/muzbir/', '/muzbir/index.html'], async (req, res, next) => {
+    const id = String(req.query.p || '');
+    if (!id) return next();
+    try {
+      const p = (await akisYukle()).find((x) => x.id === id);
+      if (!p) return next();
+      const tur = p.video ? ' bir video' : p.foto ? ' bir fotoğraf' : '';
+      const ozet = String(p.metin || '').replace(/\s+/g, ' ').trim();
+      const baslik = `${p.ad} Muzbir'de${tur} paylaştı`;
+      const aciklama = ozet ? (ozet.length > 200 ? ozet.slice(0, 197) + '…' : ozet) : 'Muz üreticilerinin buluşma yeri: muzbir.com';
+      const resim = p.foto || 'https://muzbir.com/img/paylas.jpg';
+      const og = [
+        '<meta property="og:type" content="article">',
+        '<meta property="og:site_name" content="Muzbir">',
+        `<meta property="og:url" content="https://muzbir.com/?p=${ogKac(p.id)}">`,
+        `<meta property="og:title" content="${ogKac(baslik)}">`,
+        `<meta property="og:description" content="${ogKac(aciklama)}">`,
+        `<meta property="og:image" content="${ogKac(resim)}">`,
+        p.foto ? '' : '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">',
+        p.video ? `<meta property="og:video" content="${ogKac(p.video)}">` : '',
+        '<meta name="twitter:card" content="summary_large_image">',
+      ].join('\n');
+      const html = (await fs.promises.readFile(INDEX, 'utf8')).replace(/<!--og-->[\s\S]*?<!--\/og-->/, og);
+      res.set('Cache-Control', 'no-cache').type('html').send(html);
+    } catch (e) { next(); }
   });
 
   app.get('/muzbir', (req, res, next) => (req.originalUrl.split('?')[0] === '/muzbir' ? res.redirect(301, '/muzbir/') : next()));
