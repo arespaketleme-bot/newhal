@@ -184,8 +184,8 @@ module.exports = function muzbir(app, { db, getIp }) {
   }
   function disaPaylasim(p, ben) {
     return {
-      id: p.id, metin: p.metin, foto: p.foto || null, tarih: p.tarih,
-      yazar: { ad: p.ad, no: p.no }, benim: !!ben && p.uyeId === ben.id,
+      id: p.id, metin: p.metin, foto: p.foto || null, video: p.video || null, tarih: p.tarih,
+      yazar: { ad: p.ad, no: p.no, yonetim: !!p.yonetim }, benim: !!ben && p.uyeId === ben.id,
       begeni: (p.begeniler || []).length, begendim: !!ben && (p.begeniler || []).includes(ben.id),
       yorumlar: (p.yorumlar || []).map((y) => ({ id: y.id, metin: y.metin, tarih: y.tarih, yazar: { ad: y.ad, no: y.no }, benim: !!ben && y.uyeId === ben.id })),
     };
@@ -203,35 +203,85 @@ module.exports = function muzbir(app, { db, getIp }) {
     }
   });
 
+  // Tek paylaşım (WhatsApp'ta paylaşılan bağlantı için)
+  app.get('/muzbir/api/akis/:id', async (req, res) => {
+    const ben = await uyeBul(req).catch(() => null);
+    const p = (await akisYukle()).find((x) => x.id === req.params.id);
+    if (!p) return res.status(404).json({ hata: 'Bu paylaşım kaldırılmış.' });
+    res.json({ paylasim: disaPaylasim(p, ben) });
+  });
+
+  // Video: tarayıcı doğrudan depoya yükler, sunucu yalnız tek kullanımlık yükleme adresi verir
+  const VIDEO_TURLERI = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
+  const VIDEO_SINIR = 50 * 1024 * 1024;
+  app.post('/muzbir/api/video-url', express.json({ limit: '2kb' }), async (req, res) => {
+    const ben = await uyeBul(req).catch(() => null);
+    const yonetici = yoneticiMi(req);
+    if (!ben && !yonetici) return res.status(401).json({ hata: 'Video paylaşmak için giriş yapın.' });
+    const ext = VIDEO_TURLERI[req.body?.type];
+    if (!ext) return res.status(400).json({ hata: 'Sadece MP4, WEBM ya da MOV video yüklenebilir.' });
+    if (!(req.body.size > 0) || req.body.size > VIDEO_SINIR) return res.status(400).json({ hata: 'Video en fazla 50 MB olabilir.' });
+    if (!yonetici && paylasimSiniri('v:' + ben.id, 10)) return res.status(429).json({ hata: 'Bir saatte en fazla 10 video yükleyebilirsiniz.' });
+    const r = await db.createAdUploadUrl(`muzbir/${yonetici ? 'yonetim' : ben.id}/${Date.now()}-${crypto.randomUUID()}.${ext}`);
+    if (!r) return res.status(500).json({ hata: 'Video yüklemesi başlatılamadı.' });
+    res.json(r);
+  });
+
+  // Ortak paylaşım oluşturma (üye ya da yönetim)
+  async function paylasimOlustur(yazar, body) {
+    const metin = String(body?.metin || '').trim();
+    const fotoVeri = String(body?.foto || '');
+    const video = body?.video ? String(body.video) : null;
+    if (!metin && !fotoVeri && !video) return { kod: 400, hata: 'Bir şey yazın ya da fotoğraf veya video ekleyin.' };
+    if (metin.length > 3000) return { kod: 400, hata: 'Paylaşım en fazla 3000 karakter olabilir.' };
+    if (video && !video.startsWith(db.adMediaUrlPrefix() + 'muzbir/')) return { kod: 400, hata: 'Video bulunamadı, tekrar yükleyin.' };
+    let foto = null;
+    if (fotoVeri) {
+      const m = /^data:image\/[a-z]+;base64,(.+)$/.exec(fotoVeri);
+      if (!m) return { kod: 400, hata: 'Fotoğraf okunamadı.' };
+      const buf = Buffer.from(m[1], 'base64');
+      if (buf.length > 2 * 1024 * 1024) return { kod: 400, hata: 'Fotoğraf en fazla 2 MB olabilir.' };
+      const tur = resimTuru(buf);
+      if (!tur) return { kod: 400, hata: 'Sadece JPG, PNG ya da WEBP fotoğraf yüklenebilir.' };
+      foto = await db.uploadPinImage(`muzbir/${yazar.uyeId}/${Date.now()}-${crypto.randomUUID()}.${tur.ext}`, buf, tur.type);
+      if (!foto) return { kod: 500, hata: 'Fotoğraf yüklenemedi, tekrar deneyin.' };
+    }
+    const p = await akisYaz((liste) => {
+      const yeni = { id: crypto.randomUUID(), ...yazar, metin, foto, video, tarih: new Date().toISOString(), begeniler: [], yorumlar: [] };
+      liste.push(yeni);
+      if (liste.length > AKIS_SINIRI) liste.sort((a, b) => a.tarih.localeCompare(b.tarih)).splice(0, liste.length - AKIS_SINIRI);
+      return yeni;
+    });
+    return { kod: 200, p };
+  }
+  function medyaSil(p) {
+    if (p.foto) db.deletePinImages([p.foto]).catch(() => {});
+    if (p.video) db.deleteAdMedia([p.video]).catch(() => {});
+  }
+
   app.post('/muzbir/api/paylasim', express.json({ limit: '3mb' }), async (req, res) => {
     try {
       const ben = await uyeBul(req);
       if (!ben) return res.status(401).json({ hata: 'Paylaşım yapmak için giriş yapın.' });
-      const metin = String(req.body?.metin || '').trim();
-      const fotoVeri = String(req.body?.foto || '');
-      if (!metin && !fotoVeri) return res.status(400).json({ hata: 'Bir şey yazın ya da fotoğraf ekleyin.' });
-      if (metin.length > 3000) return res.status(400).json({ hata: 'Paylaşım en fazla 3000 karakter olabilir.' });
       if (paylasimSiniri('p:' + ben.id, 10)) return res.status(429).json({ hata: 'Bir saatte en fazla 10 paylaşım yapabilirsiniz.' });
-      let foto = null;
-      if (fotoVeri) {
-        const m = /^data:image\/[a-z]+;base64,(.+)$/.exec(fotoVeri);
-        if (!m) return res.status(400).json({ hata: 'Fotoğraf okunamadı.' });
-        const buf = Buffer.from(m[1], 'base64');
-        if (buf.length > 2 * 1024 * 1024) return res.status(400).json({ hata: 'Fotoğraf en fazla 2 MB olabilir.' });
-        const tur = resimTuru(buf);
-        if (!tur) return res.status(400).json({ hata: 'Sadece JPG, PNG ya da WEBP fotoğraf yüklenebilir.' });
-        foto = await db.uploadPinImage(`muzbir/${ben.id}/${Date.now()}-${crypto.randomUUID()}.${tur.ext}`, buf, tur.type);
-        if (!foto) return res.status(500).json({ hata: 'Fotoğraf yüklenemedi, tekrar deneyin.' });
-      }
-      const p = await akisYaz((liste) => {
-        const yeni = { id: crypto.randomUUID(), uyeId: ben.id, ad: `${ben.ad} ${ben.soyad}`, no: ben.no, metin, foto, tarih: new Date().toISOString(), begeniler: [], yorumlar: [] };
-        liste.push(yeni);
-        if (liste.length > AKIS_SINIRI) liste.sort((a, b) => a.tarih.localeCompare(b.tarih)).splice(0, liste.length - AKIS_SINIRI);
-        return yeni;
-      });
-      res.json({ paylasim: disaPaylasim(p, ben) });
+      const r = await paylasimOlustur({ uyeId: ben.id, ad: `${ben.ad} ${ben.soyad}`, no: ben.no }, req.body);
+      if (r.kod !== 200) return res.status(r.kod).json({ hata: r.hata });
+      res.json({ paylasim: disaPaylasim(r.p, ben) });
     } catch (e) {
       console.error('Muzbir paylaşım hatası:', e.message);
+      res.status(500).json({ hata: 'Paylaşım yapılamadı.' });
+    }
+  });
+
+  // Yönetim adına paylaşım
+  app.post('/muzbir/api/yonetim/paylas', express.json({ limit: '3mb' }), async (req, res) => {
+    if (!yoneticiMi(req)) return res.status(401).json({ hata: 'Şifre yanlış.' });
+    try {
+      const r = await paylasimOlustur({ uyeId: 'yonetim', ad: 'Muzbir Yönetimi', no: null, yonetim: true }, req.body);
+      if (r.kod !== 200) return res.status(r.kod).json({ hata: r.hata });
+      res.json({ paylasim: disaPaylasim(r.p, null) });
+    } catch (e) {
+      console.error('Muzbir yönetim paylaşım hatası:', e.message);
       res.status(500).json({ hata: 'Paylaşım yapılamadı.' });
     }
   });
@@ -264,7 +314,7 @@ module.exports = function muzbir(app, { db, getIp }) {
         } else if (islem === 'sil') {
           if (p.uyeId !== ben.id) return { kod: 403, hata: 'Sadece kendi paylaşımınızı silebilirsiniz.' };
           liste.splice(liste.indexOf(p), 1);
-          if (p.foto) db.deletePinImages([p.foto]).catch(() => {});
+          medyaSil(p);
           return { kod: 200, silindi: true };
         } else return { kod: 400, hata: 'Geçersiz işlem.' };
         return { kod: 200, paylasim: p };
@@ -385,7 +435,7 @@ module.exports = function muzbir(app, { db, getIp }) {
         if (!p) return false;
         if (yorumId) { p.yorumlar = (p.yorumlar || []).filter((y) => y.id !== yorumId); return true; }
         liste.splice(liste.indexOf(p), 1);
-        if (p.foto) db.deletePinImages([p.foto]).catch(() => {});
+        medyaSil(p);
         return true;
       });
       if (!ok) return res.status(404).json({ hata: 'Paylaşım bulunamadı.' });

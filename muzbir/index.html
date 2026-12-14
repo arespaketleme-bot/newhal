@@ -177,6 +177,14 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
 .g-foto{margin:12px -20px 0;display:block;width:calc(100% + 40px);max-height:520px;object-fit:cover;background:#eee;cursor:zoom-in}
 .g-sayilar{display:flex;justify-content:space-between;color:var(--soluk);font-size:.85rem;margin-top:12px;padding-bottom:8px;border-bottom:1px solid var(--cizgi)}
 .g-dugmeler{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.g-uclu{grid-template-columns:1fr 1fr 1fr}
+.g-wa{display:flex;align-items:center;justify-content:center;gap:7px;font-weight:600;color:#1aa452;text-decoration:none;padding:9px;border-radius:10px}
+.g-wa:hover{background:#e4f8ec}
+.g-video{cursor:auto;background:#000;max-height:560px;object-fit:contain}
+.on-izleme video{max-width:100%;max-height:280px;border-radius:14px;display:block;background:#000}
+.yonetim-rozet{background:#dff3e4!important;color:#1f6b33!important}
+.gonderi.vurgu{box-shadow:0 0 0 3px var(--sari),0 20px 40px -20px #0e2a1c66}
+@media(max-width:480px){.g-dugmeler button,.g-wa{font-size:.85rem;gap:5px;padding:9px 4px}}
 .g-dugmeler button{border:0;background:none;font:inherit;font-weight:600;color:var(--soluk);padding:9px;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
 .g-dugmeler button:hover{background:#f4f1e8}
 .g-dugmeler button.begendi{color:#e0a21c}
@@ -462,7 +470,7 @@ havaGetir('Anamur');
 // ---- Üretici duvarı ----
 (function () {
   const akisEl = document.getElementById('akis'), yazKutu = document.getElementById('yazKutu'), dahaBtn = document.getElementById('dahaFazla');
-  let liste = [], seciliFoto = null;
+  let liste = [], seciliFoto = null, seciliVideo = null;
   const kac = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const bas = ad => String(ad || '?').split(' ').filter(Boolean).slice(0, 2).map(x => x[0].toLocaleUpperCase('tr')).join('');
   const renk = ad => { let h = 0; for (const c of String(ad)) h = (h * 31 + c.charCodeAt(0)) % 360; return `linear-gradient(135deg,hsl(${h} 45% 42%),hsl(${(h + 40) % 360} 50% 30%))`; };
@@ -480,21 +488,30 @@ havaGetir('Anamur');
     }
     yazKutu.innerHTML = `<div class="yaz-ust">${av({ ad: uye.ad + ' ' + uye.soyad })}<textarea id="yazMetin" maxlength="3000" placeholder="${kac(uye.ad)}, bahçende neler oluyor?"></textarea></div>
       <div id="onIzleme"></div>
-      <div class="yaz-alt"><label class="foto-sec">📷 Fotoğraf<input type="file" id="fotoSec" accept="image/*" hidden></label><button type="button" class="paylas" id="paylasBtn">Paylaş</button></div>
+      <div class="yaz-alt"><span><label class="foto-sec">📷 Fotoğraf<input type="file" id="fotoSec" accept="image/*" hidden></label><label class="foto-sec">🎬 Video<input type="file" id="videoSec" accept="video/mp4,video/webm,video/quicktime" hidden></label></span><button type="button" class="paylas" id="paylasBtn">Paylaş</button></div>
       <p class="mesaj" id="yazMesaj"></p>`;
     const ta = document.getElementById('yazMetin');
     ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 300) + 'px'; });
     document.getElementById('fotoSec').addEventListener('change', async e => {
       const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-      try { seciliFoto = await kucult(f); onIzle(); } catch { mesaj('Fotoğraf açılamadı.', true); }
+      try { seciliFoto = await kucult(f); seciliVideo = null; onIzle(); } catch { mesaj('Fotoğraf açılamadı.', true); }
+    });
+    document.getElementById('videoSec').addEventListener('change', e => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      if (!/^video\/(mp4|webm|quicktime)$/.test(f.type)) return mesaj('Sadece MP4, WEBM ya da MOV video yüklenebilir.', true);
+      if (f.size > 50 * 1024 * 1024) return mesaj('Video en fazla 50 MB olabilir. Daha kısa bir video seçin.', true);
+      seciliVideo = f; seciliFoto = null; onIzle(); mesaj('');
     });
     document.getElementById('paylasBtn').addEventListener('click', paylas);
     onIzle();
   }
   function onIzle() {
     const el = document.getElementById('onIzleme'); if (!el) return;
-    el.innerHTML = seciliFoto ? `<div class="on-izleme"><img src="${seciliFoto}" alt=""><button type="button" aria-label="Fotoğrafı kaldır">×</button></div>` : '';
-    if (seciliFoto) el.querySelector('button').onclick = () => { seciliFoto = null; onIzle(); };
+    if (el.dataset.url) { URL.revokeObjectURL(el.dataset.url); delete el.dataset.url; }
+    if (seciliVideo) { el.dataset.url = URL.createObjectURL(seciliVideo); }
+    el.innerHTML = seciliFoto ? `<div class="on-izleme"><img src="${seciliFoto}" alt=""><button type="button" aria-label="Fotoğrafı kaldır">×</button></div>`
+      : seciliVideo ? `<div class="on-izleme"><video src="${el.dataset.url}" controls playsinline muted></video><button type="button" aria-label="Videoyu kaldır">×</button></div>` : '';
+    if (seciliFoto || seciliVideo) el.querySelector('button').onclick = () => { seciliFoto = null; seciliVideo = null; onIzle(); };
   }
   function mesaj(t, hata) { const m = document.getElementById('yazMesaj'); if (m) { m.className = 'mesaj ' + (hata ? 'hata' : 'ok'); m.textContent = t; } }
   function kucult(file) {
@@ -514,22 +531,42 @@ havaGetir('Anamur');
   async function paylas() {
     const ta = document.getElementById('yazMetin'), btn = document.getElementById('paylasBtn');
     const metin = ta.value.trim();
-    if (!metin && !seciliFoto) return mesaj('Bir şey yazın ya da fotoğraf ekleyin.', true);
-    btn.disabled = true; btn.textContent = seciliFoto ? 'Yükleniyor…' : 'Paylaşılıyor…';
+    if (!metin && !seciliFoto && !seciliVideo) return mesaj('Bir şey yazın ya da fotoğraf veya video ekleyin.', true);
+    btn.disabled = true; btn.textContent = seciliFoto || seciliVideo ? 'Yükleniyor…' : 'Paylaşılıyor…';
     try {
-      const v = await istek('paylasim', { metin, foto: seciliFoto || undefined });
-      liste.unshift(v.paylasim); seciliFoto = null; ta.value = ''; ta.style.height = ''; onIzle(); mesaj('');
+      let video;
+      if (seciliVideo) video = await videoYukle(seciliVideo, (o) => { btn.textContent = `Video yükleniyor %${Math.round(o * 100)}`; });
+      const v = await istek('paylasim', { metin, foto: seciliFoto || undefined, video });
+      liste.unshift(v.paylasim); seciliFoto = null; seciliVideo = null; ta.value = ''; ta.style.height = ''; onIzle(); mesaj('');
       ciz();
     } catch (e) { mesaj(e.message, true); }
     finally { btn.disabled = false; btn.textContent = 'Paylaş'; }
   }
+  async function videoYukle(file, ilerle) {
+    const r = await istek('video-url', { type: file.type, size: file.size });
+    await new Promise((ok, no) => {
+      const x = new XMLHttpRequest(); x.open('PUT', r.uploadUrl); x.setRequestHeader('Content-Type', file.type);
+      x.upload.onprogress = e => { if (e.lengthComputable) ilerle(e.loaded / e.total); };
+      x.onload = () => x.status < 300 ? ok() : no(new Error('Video yüklenemedi, tekrar deneyin.'));
+      x.onerror = () => no(new Error('Bağlantı koptu, video yüklenemedi.'));
+      x.send(file);
+    });
+    return r.publicUrl;
+  }
+  const paylasimLinki = id => 'https://muzbir.com/?p=' + id;
+  function waLinki(p) {
+    const ozet = (p.metin || '').slice(0, 160) + ((p.metin || '').length > 160 ? '…' : '');
+    const tur = p.video ? '🎬 ' : p.foto ? '📷 ' : '';
+    return 'https://wa.me/?text=' + encodeURIComponent(`${tur}${p.yazar.ad} Muzbir'de paylaştı:\n\n${ozet ? '“' + ozet + '”\n\n' : ''}👉 ${paylasimLinki(p.id)}`);
+  }
   function kart(p) {
     return `<article class="gonderi" data-id="${p.id}">
-      <div class="g-ust">${av(p.yazar)}<div><div class="g-ad">${kac(p.yazar.ad)}${p.yazar.no ? `<small>#${p.yazar.no}</small>` : ''}</div><div class="g-zaman">${once(p.tarih)}</div></div>${p.benim ? '<button class="g-sil" data-sil title="Paylaşımı sil">🗑</button>' : ''}</div>
+      <div class="g-ust">${av(p.yazar)}<div><div class="g-ad">${kac(p.yazar.ad)}${p.yazar.yonetim ? '<small class="yonetim-rozet">✔ Yönetim</small>' : p.yazar.no ? `<small>#${p.yazar.no}</small>` : ''}</div><div class="g-zaman">${once(p.tarih)}</div></div>${p.benim ? '<button class="g-sil" data-sil title="Paylaşımı sil">🗑</button>' : ''}</div>
       ${p.metin ? `<p class="g-metin">${kac(p.metin)}</p>` : ''}
       ${p.foto ? `<img class="g-foto" src="${kac(p.foto)}" alt="Paylaşım fotoğrafı" loading="lazy">` : ''}
+      ${p.video ? `<video class="g-foto g-video" src="${kac(p.video)}#t=0.1" controls playsinline preload="metadata"></video>` : ''}
       <div class="g-sayilar"><span>${p.begeni ? '🍌 ' + p.begeni + ' beğeni' : ''}</span><span>${p.yorumlar.length ? p.yorumlar.length + ' yorum' : ''}</span></div>
-      <div class="g-dugmeler"><button data-begen class="${p.begendim ? 'begendi' : ''}"><span class="kalp">${p.begendim ? '🍌' : '👍'}</span>${p.begendim ? 'Beğendin' : 'Beğen'}</button><button data-yorum-ac>💬 Yorum yap</button></div>
+      <div class="g-dugmeler g-uclu"><button data-begen class="${p.begendim ? 'begendi' : ''}"><span class="kalp">${p.begendim ? '🍌' : '👍'}</span>${p.begendim ? 'Beğendin' : 'Beğen'}</button><button data-yorum-ac>💬 Yorum yap</button><a class="g-wa" href="${waLinki(p)}" target="_blank" rel="noopener"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm4.5 12.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3z"/></svg>Paylaş</a></div>
       <div class="yorumlar">${p.yorumlar.map(y => `<div class="yorum">${av(y.yazar)}<div><div class="yorum-balon"><b>${kac(y.yazar.ad)}</b><p>${kac(y.metin)}</p></div><div class="yorum-alt">${once(y.tarih)}${y.benim || p.benim ? `<button data-yorum-sil="${y.id}">Sil</button>` : ''}</div></div></div>`).join('')}</div>
       ${uye ? `<form class="yorum-yaz">${av({ ad: uye.ad + ' ' + uye.soyad })}<input maxlength="1000" placeholder="Yorum yaz…" required><button>Gönder</button></form>` : '<p class="uye-ol-not">Beğenmek ve yorum yapmak için <a href="#" data-uye>üye olun</a> ya da <a href="#" data-giris>giriş yapın</a>.</p>'}
     </article>`;
@@ -538,14 +575,14 @@ havaGetir('Anamur');
     akisEl.innerHTML = liste.length ? liste.map(kart).join('') : '<p class="akis-bos">Henüz paylaşım yok. İlk paylaşımı sen yap! 🍌</p>';
   }
   let dahaVar = false;
-  async function yukle(ekle) {
+  let yukle = async function (ekle) {
     try {
       const once_ = ekle && liste.length ? '?once=' + encodeURIComponent(liste[liste.length - 1].tarih) : '';
       const v = await istek('akis' + once_);
       liste = ekle ? liste.concat(v.paylasimlar) : v.paylasimlar; dahaVar = v.dahaVar;
       ciz(); dahaBtn.hidden = !dahaVar;
     } catch { if (!ekle) akisEl.innerHTML = '<p class="akis-bos">Paylaşımlar şu an yüklenemedi.</p>'; }
-  }
+  };
   dahaBtn.onclick = () => yukle(true);
   function guncelle(p) { const i = liste.findIndex(x => x.id === p.id); if (i >= 0) { liste[i] = p; const el = akisEl.querySelector(`[data-id="${p.id}"]`); if (el) el.outerHTML = kart(p); } }
   document.getElementById('duvar').addEventListener('click', async e => {
@@ -554,7 +591,7 @@ havaGetir('Anamur');
     if (t.closest('[data-giris]')) { e.preventDefault(); goster('giris'); return; }
     const kartEl = t.closest('.gonderi'); if (!kartEl) return;
     const id = kartEl.dataset.id;
-    if (t.classList.contains('g-foto')) { const d = document.createElement('div'); d.className = 'buyut'; d.innerHTML = `<img src="${t.src}" alt="">`; d.onclick = () => d.remove(); document.body.appendChild(d); return; }
+    if (t.tagName === 'IMG' && t.classList.contains('g-foto')) { const d = document.createElement('div'); d.className = 'buyut'; d.innerHTML = `<img src="${t.src}" alt="">`; d.onclick = () => d.remove(); document.body.appendChild(d); return; }
     if (!uye && (t.closest('[data-begen]') || t.closest('[data-yorum-ac]'))) { goster('kayit'); return; }
     try {
       if (t.closest('[data-begen]')) guncelle((await istek(`paylasim/${id}/begen`, {})).paylasim);
@@ -572,6 +609,18 @@ havaGetir('Anamur');
   });
   const eskiUyeGuncelle = uyeGuncelle;
   uyeGuncelle = function (u) { eskiUyeGuncelle(u); yazKutuCiz(); yukle(false); };
+  const hedef = new URLSearchParams(location.search).get('p');
+  async function hedefGoster() {
+    if (!hedef) return;
+    try {
+      const v = await istek('akis/' + encodeURIComponent(hedef));
+      liste = [v.paylasim].concat(liste.filter(x => x.id !== hedef)); ciz();
+      const el = akisEl.querySelector(`[data-id="${hedef}"]`);
+      if (el) { el.classList.add('vurgu'); setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); }
+    } catch { }
+  }
+  const eskiYukle = yukle;
+  yukle = async (ekle) => { await eskiYukle(ekle); if (!ekle) await hedefGoster(); };
   yazKutuCiz(); yukle(false);
 })();
 </script>
