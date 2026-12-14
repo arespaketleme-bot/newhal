@@ -183,9 +183,10 @@ module.exports = function muzbir(app, { db, getIp }) {
     if (b.length > 12 && b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') return { ext: 'webp', type: 'image/webp' };
     return null;
   }
+  const fotolarOf = (p) => (Array.isArray(p.fotolar) && p.fotolar.length ? p.fotolar : p.foto ? [p.foto] : []);
   function disaPaylasim(p, ben) {
     return {
-      id: p.id, metin: p.metin, foto: p.foto || null, video: p.video || null, tarih: p.tarih,
+      id: p.id, metin: p.metin, fotolar: fotolarOf(p), foto: fotolarOf(p)[0] || null, video: p.video || null, tarih: p.tarih,
       yazar: { ad: p.ad, no: p.no, yonetim: !!p.yonetim }, benim: !!ben && p.uyeId === ben.id,
       begeni: (p.begeniler || []).length, begendim: !!ben && (p.begeniler || []).includes(ben.id),
       yorumlar: (p.yorumlar || []).map((y) => ({ id: y.id, metin: y.metin, tarih: y.tarih, yazar: { ad: y.ad, no: y.no }, benim: !!ben && y.uyeId === ben.id })),
@@ -228,12 +229,37 @@ module.exports = function muzbir(app, { db, getIp }) {
     res.json(r);
   });
 
+  app.post('/muzbir/api/foto', express.json({ limit: '3mb' }), async (req, res) => {
+    try {
+      const ben = await uyeBul(req).catch(() => null);
+      const yonetici = yoneticiMi(req);
+      if (!ben && !yonetici) return res.status(401).json({ hata: 'Fotoğraf paylaşmak için giriş yapın.' });
+      if (!yonetici && paylasimSiniri('f:' + ben.id, 60)) return res.status(429).json({ hata: 'Çok fazla fotoğraf yüklediniz, biraz sonra tekrar deneyin.' });
+      const m = /^data:image\/[a-z]+;base64,(.+)$/.exec(String(req.body?.veri || ''));
+      if (!m) return res.status(400).json({ hata: 'Fotoğraf okunamadı.' });
+      const buf = Buffer.from(m[1], 'base64');
+      if (buf.length > 2 * 1024 * 1024) return res.status(400).json({ hata: 'Fotoğraf en fazla 2 MB olabilir.' });
+      const tur = resimTuru(buf);
+      if (!tur) return res.status(400).json({ hata: 'Sadece JPG, PNG ya da WEBP fotoğraf yüklenebilir.' });
+      const url = await db.uploadPinImage(`muzbir/${yonetici ? 'yonetim' : ben.id}/${Date.now()}-${crypto.randomUUID()}.${tur.ext}`, buf, tur.type);
+      if (!url) return res.status(500).json({ hata: 'Fotoğraf yüklenemedi, tekrar deneyin.' });
+      res.json({ url });
+    } catch (e) {
+      console.error('Muzbir fotoğraf hatası:', e.message);
+      res.status(500).json({ hata: 'Fotoğraf yüklenemedi.' });
+    }
+  });
+
   // Ortak paylaşım oluşturma (üye ya da yönetim)
   async function paylasimOlustur(yazar, body) {
     const metin = String(body?.metin || '').trim();
     const fotoVeri = String(body?.foto || '');
+    const onEk = db.pinImageUrlPrefix() + 'muzbir/';
+    const fotoAdresleri = Array.isArray(body?.fotolar) ? body.fotolar.map(String) : [];
+    if (fotoAdresleri.length > 10) return { kod: 400, hata: 'Bir paylaşıma en fazla 10 fotoğraf eklenebilir.' };
+    if (fotoAdresleri.some((u) => !u.startsWith(onEk))) return { kod: 400, hata: 'Fotoğraf bulunamadı, tekrar yükleyin.' };
     const video = body?.video ? String(body.video) : null;
-    if (!metin && !fotoVeri && !video) return { kod: 400, hata: 'Bir şey yazın ya da fotoğraf veya video ekleyin.' };
+    if (!metin && !fotoVeri && !fotoAdresleri.length && !video) return { kod: 400, hata: 'Bir şey yazın ya da fotoğraf veya video ekleyin.' };
     if (metin.length > 3000) return { kod: 400, hata: 'Paylaşım en fazla 3000 karakter olabilir.' };
     if (video && !video.startsWith(db.adMediaUrlPrefix() + 'muzbir/')) return { kod: 400, hata: 'Video bulunamadı, tekrar yükleyin.' };
     let foto = null;
@@ -248,7 +274,8 @@ module.exports = function muzbir(app, { db, getIp }) {
       if (!foto) return { kod: 500, hata: 'Fotoğraf yüklenemedi, tekrar deneyin.' };
     }
     const p = await akisYaz((liste) => {
-      const yeni = { id: crypto.randomUUID(), ...yazar, metin, foto, video, tarih: new Date().toISOString(), begeniler: [], yorumlar: [] };
+      const fotolar = foto ? [foto, ...fotoAdresleri] : fotoAdresleri;
+      const yeni = { id: crypto.randomUUID(), ...yazar, metin, fotolar, foto: fotolar[0] || null, video, tarih: new Date().toISOString(), begeniler: [], yorumlar: [] };
       liste.push(yeni);
       if (liste.length > AKIS_SINIRI) liste.sort((a, b) => a.tarih.localeCompare(b.tarih)).splice(0, liste.length - AKIS_SINIRI);
       return yeni;
@@ -256,7 +283,7 @@ module.exports = function muzbir(app, { db, getIp }) {
     return { kod: 200, p };
   }
   function medyaSil(p) {
-    if (p.foto) db.deletePinImages([p.foto]).catch(() => {});
+    const f = fotolarOf(p); if (f.length) db.deletePinImages(f).catch(() => {});
     if (p.video) db.deleteAdMedia([p.video]).catch(() => {});
   }
 
@@ -472,11 +499,12 @@ module.exports = function muzbir(app, { db, getIp }) {
     try {
       const p = (await akisYukle()).find((x) => x.id === id);
       if (!p) return next();
-      const tur = p.video ? ' bir video' : p.foto ? ' bir fotoğraf' : '';
+      const fl = fotolarOf(p);
+      const tur = p.video ? ' bir video' : fl.length > 1 ? ` ${fl.length} fotoğraf` : fl.length ? ' bir fotoğraf' : '';
       const ozet = String(p.metin || '').replace(/\s+/g, ' ').trim();
       const baslik = `${p.ad} Muzbir'de${tur} paylaştı`;
       const aciklama = ozet ? (ozet.length > 200 ? ozet.slice(0, 197) + '…' : ozet) : 'Muz üreticilerinin buluşma yeri: muzbir.com';
-      const resim = p.foto || 'https://muzbir.com/img/paylas.jpg';
+      const resim = fl[0] || 'https://muzbir.com/img/paylas.jpg';
       const og = [
         '<meta property="og:type" content="article">',
         '<meta property="og:site_name" content="Muzbir">',
@@ -484,7 +512,7 @@ module.exports = function muzbir(app, { db, getIp }) {
         `<meta property="og:title" content="${ogKac(baslik)}">`,
         `<meta property="og:description" content="${ogKac(aciklama)}">`,
         `<meta property="og:image" content="${ogKac(resim)}">`,
-        p.foto ? '' : '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">',
+        fl.length ? '' : '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">',
         p.video ? `<meta property="og:video" content="${ogKac(p.video)}">` : '',
         '<meta name="twitter:card" content="summary_large_image">',
       ].join('\n');

@@ -87,9 +87,9 @@ td a{color:#1f7a3f;font-weight:600;text-decoration:none}
     <div id="paylasimSekme" hidden>
       <div class="kart yonetim-yaz">
         <b>✔ Muzbir Yönetimi olarak paylaş</b>
-        <textarea id="yMetin" rows="3" maxlength="3000" placeholder="Duyuru, haber ya da bilgi paylaşın…"></textarea>
+        <textarea id="yMetin" rows="3" maxlength="3000" placeholder="Duyuru, haber ya da bilgi paylaşın… (Fotoğrafı buraya yapıştırabilirsiniz)"></textarea>
         <div id="yOnIzleme"></div>
-        <div class="yaz-alt"><span><label class="ekle-dugme">📷 Fotoğraf<input type="file" id="yFoto" accept="image/*" hidden></label><label class="ekle-dugme">🎬 Video<input type="file" id="yVideo" accept="video/mp4,video/webm,video/quicktime" hidden></label></span><button type="button" class="paylas-dugme" id="yPaylas">Paylaş</button></div>
+        <div class="yaz-alt"><span><label class="ekle-dugme">📷 Fotoğraf<input type="file" id="yFoto" accept="image/*" multiple hidden></label><label class="ekle-dugme">🎬 Video<input type="file" id="yVideo" accept="video/mp4,video/webm,video/quicktime" hidden></label></span><button type="button" class="paylas-dugme" id="yPaylas">Paylaş</button></div>
         <p class="hata" id="yMesaj"></p>
       </div>
       <div id="paylasimlar"></div>
@@ -161,7 +161,7 @@ async function akisYukle() {
     <div class="kart">
       <div class="ust"><b>${kac(p.yazar.ad)} ${p.yazar.yonetim ? '<span class="rozet">✔ Yönetim</span>' : `<span class="no">#${p.yazar.no ?? '?'}</span>`}</b><span>${tarih(p.tarih)} · 🍌 ${p.begeni} · 💬 ${p.yorumlar.length}</span></div>
       ${p.metin ? `<div class="metin">${kac(p.metin)}</div>` : ''}
-      ${p.foto ? `<a href="${kac(p.foto)}" target="_blank" rel="noopener"><img src="${kac(p.foto)}" alt="" style="max-width:220px;max-height:160px;border-radius:10px;margin-bottom:10px"></a>` : ''}
+      ${(p.fotolar || (p.foto ? [p.foto] : [])).length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${(p.fotolar || [p.foto]).map(u => `<a href="${kac(u)}" target="_blank" rel="noopener"><img src="${kac(u)}" alt="" style="width:110px;height:110px;object-fit:cover;border-radius:10px"></a>`).join('')}</div>` : ''}
       ${p.video ? `<video src="${kac(p.video)}#t=0.1" controls preload="metadata" style="max-width:280px;max-height:200px;border-radius:10px;margin-bottom:10px;background:#000;display:block"></video>` : ''}
       <div class="islemler"><button class="sil" data-akis-sil="${p.id}">Paylaşımı sil</button></div>
       ${p.yorumlar.map(y => `<div class="yorum-satir"><span><b>${kac(y.yazar.ad)}</b> ${kac(y.metin)}</span><button class="sil" data-akis-sil="${p.id}" data-yorum="${y.id}">Sil</button></div>`).join('')}
@@ -207,16 +207,26 @@ document.getElementById('duzenSil').onclick = async () => {
 if (sifre) yukle().catch(() => sessionStorage.removeItem('muzbirYonetim'));
 
 // ---- Yönetim olarak paylaş ----
-let yFoto = null, yVideo = null;
+let yFotolar = [], yVideo = null;
 const yMesaj = t => { document.getElementById('yMesaj').textContent = t || ''; };
 function yOnIzle() {
   const el = document.getElementById('yOnIzleme');
   if (el.dataset.url) { URL.revokeObjectURL(el.dataset.url); delete el.dataset.url; }
   if (yVideo) el.dataset.url = URL.createObjectURL(yVideo);
-  el.innerHTML = yFoto ? `<div class="on-izleme"><img src="${yFoto}" alt=""><button type="button">×</button></div>`
+  el.innerHTML = yFotolar.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap">${yFotolar.map((f, i) => `<div class="on-izleme"><img src="${f}" alt="" style="width:92px;height:92px;object-fit:cover"><button type="button" data-k="${i}">×</button></div>`).join('')}</div>`
     : yVideo ? `<div class="on-izleme"><video src="${el.dataset.url}" controls muted></video><button type="button">×</button></div>` : '';
-  const b = el.querySelector('button'); if (b) b.onclick = () => { yFoto = null; yVideo = null; yOnIzle(); };
+  el.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.k) yFotolar.splice(+b.dataset.k, 1); else yVideo = null; yOnIzle(); });
 }
+async function yFotoEkle(dosyalar) {
+  const r = dosyalar.filter(f => f && f.type.startsWith('image/'));
+  if (!r.length) return;
+  yVideo = null; yMesaj('');
+  for (const f of r) { if (yFotolar.length >= 10) { yMesaj('En fazla 10 fotoğraf eklenebilir.'); break; } try { yFotolar.push(await yKucult(f)); } catch { yMesaj('Bir fotoğraf açılamadı.'); } yOnIzle(); }
+}
+document.querySelector('.yonetim-yaz').addEventListener('paste', e => {
+  const fl = [...(e.clipboardData?.items || [])].filter(i => i.kind === 'file' && i.type.startsWith('image/')).map(i => i.getAsFile()).filter(Boolean);
+  if (fl.length) { e.preventDefault(); yFotoEkle(fl); }
+});
 function yKucult(file) {
   return new Promise((ok, no) => {
     const img = new Image(), url = URL.createObjectURL(file);
@@ -230,16 +240,16 @@ function yKucult(file) {
     img.onerror = no; img.src = url;
   });
 }
-document.getElementById('yFoto').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { yFoto = await yKucult(f); yVideo = null; yOnIzle(); yMesaj(''); } catch { yMesaj('Fotoğraf açılamadı.'); } };
+document.getElementById('yFoto').onchange = e => { const fl = [...e.target.files]; e.target.value = ''; yFotoEkle(fl); };
 document.getElementById('yVideo').onchange = e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   if (f.size > 50 * 1024 * 1024) return yMesaj('Video en fazla 50 MB olabilir.');
-  yVideo = f; yFoto = null; yOnIzle(); yMesaj('');
+  yVideo = f; yFotolar = []; yOnIzle(); yMesaj('');
 };
 document.getElementById('yPaylas').onclick = async () => {
   const btn = document.getElementById('yPaylas'), ta = document.getElementById('yMetin');
   const metin = ta.value.trim();
-  if (!metin && !yFoto && !yVideo) return yMesaj('Bir şey yazın ya da fotoğraf veya video ekleyin.');
+  if (!metin && !yFotolar.length && !yVideo) return yMesaj('Bir şey yazın ya da fotoğraf veya video ekleyin.');
   btn.disabled = true; btn.textContent = 'Paylaşılıyor…'; yMesaj('');
   const h = { 'Content-Type': 'application/json', 'x-yonetici-sifre': sifre };
   try {
@@ -255,9 +265,16 @@ document.getElementById('yPaylas').onclick = async () => {
       });
       video = u.publicUrl;
     }
-    const r = await fetch('api/yonetim/paylas', { method: 'POST', headers: h, body: JSON.stringify({ metin, foto: yFoto || undefined, video }) });
+    const fotolar = [];
+    for (let i = 0; i < yFotolar.length; i++) {
+      btn.textContent = `Fotoğraf ${i + 1}/${yFotolar.length} yükleniyor`;
+      const fr = await fetch('api/foto', { method: 'POST', headers: h, body: JSON.stringify({ veri: yFotolar[i] }) });
+      const fv = await fr.json().catch(() => ({})); if (!fr.ok) throw new Error(fv.hata || 'Fotoğraf yüklenemedi.');
+      fotolar.push(fv.url);
+    }
+    const r = await fetch('api/yonetim/paylas', { method: 'POST', headers: h, body: JSON.stringify({ metin, fotolar, video }) });
     const v = await r.json().catch(() => ({})); if (!r.ok) throw new Error(v.hata || 'Paylaşılamadı.');
-    ta.value = ''; yFoto = null; yVideo = null; yOnIzle(); akisYukle();
+    ta.value = ''; yFotolar = []; yVideo = null; yOnIzle(); akisYukle();
   } catch (err) { yMesaj(err.message); }
   finally { btn.disabled = false; btn.textContent = 'Paylaş'; }
 };
