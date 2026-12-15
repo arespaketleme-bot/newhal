@@ -33,7 +33,7 @@ Kod: `ios-app/` (uygulama), `public/js/native.js` (sitenin uygulama içindeki da
 
 1. <https://developer.apple.com/account/resources/identifiers/list> → **+** → **App IDs** → **App**.
 2. **Bundle ID**: `com.newhal.app` (Explicit). Açıklama: `NewHal`.
-3. **Capabilities** listesinde **Push Notifications**'ı işaretleyin → **Register**.
+3. **Capabilities** listesinde **Push Notifications** ve **Sign in with Apple**'ı işaretleyin → **Register**.
 
 ## Adım 2 — App Store Connect'te uygulamayı açın
 
@@ -59,7 +59,7 @@ Kod: `ios-app/` (uygulama), `public/js/native.js` (sitenin uygulama içindeki da
 ## Adım 4 — iPhone bildirim anahtarı (APNs)
 
 1. <https://developer.apple.com/account/resources/authkeys/list> → **+** →
-   **Apple Push Notifications service (APNs)** işaretli → indirin (`AuthKey_XXXXXXXXXX.p8`).
+   **Apple Push Notifications service (APNs)** ve **Sign in with Apple** (Configure → NewHal) işaretli → indirin (`AuthKey_XXXXXXXXXX.p8`).
 2. Render → NewHal servisi → **Environment** → şu değişkenleri ekleyin:
 
    | Değişken | Değer |
@@ -95,7 +95,7 @@ App Store Connect → NewHal → **iOS Uygulaması 1.0**:
 
 - **Ekran görüntüleri**: 6,9" (1320×2868) ve 6,5" (1284×2778) iPhone boyutlarında en az 3'er tane
   (TestFlight'taki uygulamadan çekebilirsiniz).
-- **Açıklama, anahtar kelimeler**: hal, Mersin, sebze, meyve, komisyoncu, ilan, toptan…
+- **Metinler, gizlilik formu, inceleme notu**: hepsi hazır, `APP_STORE_METINLERI.md`
 - **Destek URL'si**: `https://newhal.com/iletisim.html` · **Gizlilik politikası**: `https://newhal.com/gizlilik.html`
 - **Uygulama Gizliliği** formu: ad, e-posta (hesap için), konum (yalnızca uygulama kullanılırken,
   izleme yok), fotoğraflar (kullanıcı içeriği).
@@ -112,7 +112,12 @@ App Store Connect → NewHal → **iOS Uygulaması 1.0**:
   reddedebilir. Buna karşı uygulamada gerçek iPhone özellikleri var (bildirimler, paylaşım,
   bağlantısız ekran, Safari ile giriş). Yine reddedilirse gerekçesini paylaşın; ek özellik ekleriz.
 - **Giriş seçenekleri (Kural 4.8):** Google ile girişin yanında Apple, **"Apple ile Giriş"**
-  isteyebilir. İstenirse eklerim (Apple hesabında ek bir ayar gerekir).
+  ister. Uygulamada var (`AppleSignInPlugin.swift`, `apple-giris.js`).
+
+## Apple hesabı olmadan deneme
+
+`.github/workflows/ios-deneme.yml`, `ios-app/` her değişince uygulamayı GitHub'ın Mac'inde derler,
+sanal iPhone'da açar ve ekran görüntüsü alır (Actions → iPhone deneme → ekran-goruntuleri).
 
 ## Güncelleme
 

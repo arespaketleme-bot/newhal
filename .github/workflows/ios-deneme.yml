@@ -7,7 +7,7 @@ on:
     branches: [main]
     paths: ['ios-app/**', '.github/workflows/ios-deneme.yml']
 permissions:
-  contents: read
+  contents: write   # yalnız ekran görüntülerini ios-ekran dalına koymak için
 concurrency:
   group: ios-deneme
   cancel-in-progress: true
@@ -43,6 +43,8 @@ jobs:
           mkdir -p ekran
           sleep 8; xcrun simctl io "$ID" screenshot ekran/1-acilis.png
           sleep 40; xcrun simctl io "$ID" screenshot ekran/2-ana-sayfa.png
+          xcrun simctl openurl "$ID" 'newhal://giris?error=1' || true
+          sleep 3; xcrun simctl io "$ID" screenshot ekran/3-geri-donus.png
           xcrun simctl spawn "$ID" launchctl list | grep com.newhal.app
       - uses: actions/upload-artifact@v4
         if: always()
@@ -51,3 +53,12 @@ jobs:
           path: |
             ekran/
             xcodebuild.log
+      - name: Ekran görüntülerini ios-ekran dalına koy
+        working-directory: ekran
+        run: |
+          for f in *.png; do sips -Z 1200 "$f" >/dev/null; done
+          git init -q -b ios-ekran && git add . 
+          git -c user.name=ios-deneme -c user.email=actions@github.com commit -qm "Ekran görüntüleri"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$T" | base64)" push -qf "https://github.com/$GITHUB_REPOSITORY.git" ios-ekran
+        env:
+          T: ${{ github.token }}
