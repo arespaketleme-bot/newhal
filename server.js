@@ -3641,6 +3641,23 @@ function cleanSearchTerm(q) {
   return t;
 }
 
+// Harita filtresi sayacı: yalnız var olan kategoriler ve iki sabit seçim sayılır
+let filterNames = null, filterNamesAt = 0;
+async function knownFilters() {
+  if (!filterNames || Date.now() - filterNamesAt > 5 * 60 * 1000) {
+    const names = (await db.getCategories()).map(c => c.name);
+    if (names.length || !filterNames) filterNames = new Set(['all', 'son24', ...names]);
+    filterNamesAt = Date.now();
+  }
+  return filterNames;
+}
+app.get('/api/filter-counts', async (req, res) => {
+  try {
+    const [s, known] = await Promise.all([loadStats(), knownFilters()]);
+    res.set('Cache-Control', 'no-store').json(Object.fromEntries(Object.entries(s.filters || {}).filter(([k]) => known.has(k))));
+  } catch { res.status(503).json({ error: 'Sayaçlar okunamadı' }); }
+});
+
 app.post('/api/stats', async (req, res) => {
   const events = Array.isArray(req.body && req.body.events) ? req.body.events.slice(0, 50) : [];
   const ip = getIp(req);
@@ -3663,6 +3680,12 @@ app.post('/api/stats', async (req, res) => {
       if (ev.type === 'view') a.views++;
       else if (ev.type === 'open') a.opens++;
       else if (SHARE_CHANNELS.includes(ev.channel)) a.shares[ev.channel] = (a.shares[ev.channel] || 0) + 1;
+      statsDirty = true;
+    } else if (ev.type === 'filter') {
+      const cat = String(ev.cat || '');
+      if (!(await knownFilters().catch(() => new Set())).has(cat)) continue;
+      s.filters = s.filters || {};
+      s.filters[cat] = (s.filters[cat] || 0) + 1;
       statsDirty = true;
     } else if (ev.type === 'search') {
       const term = cleanSearchTerm(ev.q);

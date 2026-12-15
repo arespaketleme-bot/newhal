@@ -765,7 +765,31 @@ function initSearch() {
   L.DomEvent.disableScrollPropagation(wrap);
 }
 
+// Harita filtrelerinin kaç kez seçildiği (tüm ziyaretçiler)
+let filterCounts = {};
+const filterCountText = n => new Intl.NumberFormat('tr-TR', { notation: 'compact', maximumFractionDigits: 1 }).format(n).replace(/\s/g, '');
+function paintFilterCount(chip) {
+  const n = filterCounts[chip.dataset.cat] || 0;
+  let badge = chip.querySelector('.map-cat-count');
+  if (!n) { if (badge) badge.remove(); return; }
+  if (!badge) {
+    badge = document.createElement('span');
+    badge.className = 'map-cat-count';
+    chip.appendChild(badge);
+  }
+  badge.textContent = filterCountText(n);
+  badge.title = `${n.toLocaleString('tr-TR')} kez seçildi`;
+}
+// Sayı hemen artar; sıralama sayfa yeniden açılınca değişir ki düğmeler parmağın altından kaymasın
+function countFilterClick(cat) {
+  filterCounts[cat] = (filterCounts[cat] || 0) + 1;
+  document.querySelectorAll('.map-cat-chip').forEach(c => { if (c.dataset.cat === cat) paintFilterCount(c); });
+  track({ type: 'filter', cat });
+}
+
 function filterPins(cat, btn) {
+  // Zaten seçili olana tekrar basmak sayılmaz
+  if (filterIsDefault || activeFilter !== cat) countFilterClick(cat);
   activeFilter = cat;
   filterIsDefault = false;
   // Haritadaki ve listedeki kategori tuşları birlikte güncellenir
@@ -2030,6 +2054,12 @@ async function loadCategories() {
       CATEGORY_ICONS[cat.name] = cat.icon || '📦';
     });
 
+    // Filtre sayaçları: en çok seçilen kategori öne gelir
+    try {
+      const r = await fetch('/api/filter-counts');
+      if (r.ok) filterCounts = await r.json();
+    } catch {}
+
     // Yönetimin seçtiği açılış kategorileri
     try {
       const ms = await (await fetch('/api/map-start')).json();
@@ -2080,6 +2110,7 @@ function renderMapCategoryBar(categories) {
     b.className = `map-cat-chip${catChipActive(cat) ? ' active' : ''}`;
     b.dataset.cat = cat;
     b.textContent = label;
+    paintFilterCount(b);
     b.onclick = () => {
       filterPins(cat, b);
       b.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
@@ -2088,11 +2119,11 @@ function renderMapCategoryBar(categories) {
   };
   chip(RECENT_FILTER, '🆕 Son 24 saat');
   chip('all', 'Tümü');
-  // En çok işletmesi olan kategori önde; sonda önce "Genel", en sonda "Oto & Servis"
+  // En çok seçilen kategori önde. Sayılar eşitse en çok işletmesi olan önde; sonda önce "Genel", en sonda "Oto & Servis"
   const rank = name => (name === 'Oto & Servis' ? 2 : name === 'Genel' ? 1 : 0);
   const count = name => (allPins || []).filter(p => p.category === name).length;
   [...categories]
-    .sort((a, b) => rank(a.name) - rank(b.name) || count(b.name) - count(a.name))
+    .sort((a, b) => (filterCounts[b.name] || 0) - (filterCounts[a.name] || 0) || rank(a.name) - rank(b.name) || count(b.name) - count(a.name))
     .forEach(cat => chip(cat.name, `${cat.icon || '📦'} ${cat.name}`));
   // Listedeki eski kategori düğmeleri de aynı seçimi gösterir
   document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', catChipActive(b.dataset.cat)));
