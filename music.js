@@ -15,6 +15,13 @@ const TARZLAR = {
   komik: 'funny novelty song, playful bouncy beat, silly memorable chorus',
 };
 
+const MODEL = 'V6';
+function parcaOku(d) {
+  let y = d.response;
+  if (!y) { try { y = JSON.parse(d.resultJson || '{}'); } catch { y = {}; } }
+  return (y.data || []).filter((s) => s.audio_url).map((s) => ({ baslik: s.title, ses: s.audio_url, kapak: s.image_url, sure: Math.round(s.duration || 0) }));
+}
+
 module.exports = function music(app, { db }) {
   const router = express.Router();
   const anahtar = () => process.env.KIE_API_KEY || '';
@@ -50,30 +57,34 @@ module.exports = function music(app, { db }) {
       const prompt = p.enstrumantal
         ? `${TARZLAR[p.tarz]}, instrumental, short viral track about: ${p.konu}. Strong hook in the first 5 seconds.`
         : `${TARZLAR[p.tarz]}, ${dil}, short viral song about: ${p.konu}. Start with the hook in the first 5 seconds, repeat a simple catchy chorus line people can lip-sync.`;
-      const r = await (await fetch('https://api.kie.ai/api/v1/generate', {
+      const r = await (await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
         method: 'POST', headers: { ...H(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: prompt.slice(0, 490), customMode: false, instrumental: !!p.enstrumantal, model: 'V4_5',
-          callBackUrl: 'https://www.newhal.com/music/api/geri' }),
+        body: JSON.stringify({ model: 'ai-music-api/generate',
+          input: { custom_mode: false, instrumental: !!p.enstrumantal, model: MODEL, prompt, style: TARZLAR[p.tarz] } }),
       })).json();
+      if (r.code === 402) throw new Error(`Kie AI krediniz yetmiyor (kalan: ${once ?? 'bilinmiyor'}). Kredi yükleyip tekrar deneyin.`);
       if (r.code !== 200) throw new Error('Üretim başlamadı: ' + (r.msg || ''));
       const tid = r.data.taskId;
       for (let i = 0; i < 80; i++) {
         await new Promise((ok) => setTimeout(ok, 10000));
-        const d = (await (await fetch(`https://api.kie.ai/api/v1/generate/record-info?taskId=${tid}`, { headers: H() })).json()).data || {};
-        DURUM.durum = d.status;
-        if (d.status === 'SUCCESS') {
-          const parcalar = (d.response?.sunoData || []).map((s) => ({ baslik: s.title, ses: s.audioUrl, kapak: s.imageUrl, sure: Math.round(s.duration || 0) }));
-          const sonra = await bakiye();
-          const fark = once != null && sonra != null ? Math.round((once - sonra) * 10) / 10 : null;
-          const m = await maliyet(fark != null && fark > 0 ? fark : KREDI_TAHMIN);
-          m.kesin = fark != null && fark > 0;
+        let d;
+        // Tek bir bağlantı kopması, parası ödenmiş üretimi düşürmesin
+        try { d = (await (await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${tid}`, { headers: H() })).json()).data || {}; }
+        catch { continue; }
+        DURUM.durum = d.state;
+        if (d.state === 'success') {
+          const parcalar = parcaOku(d);
+          if (!parcalar.length) throw new Error('Şarkı bitti ama ses dosyası gelmedi');
+          const kredi = Number(d.creditsConsumed);
+          const m = await maliyet(kredi > 0 ? kredi : KREDI_TAHMIN);
+          m.kesin = kredi > 0;
+          DURUM.sonuc = parcalar; DURUM.maliyet = m;
           const g = await gecmisOku();
           g.push({ konu: p.konu, tarz: p.tarz, parcalar, maliyet: m, tarih: new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }) });
           await db.savePrivateJson(GECMIS, g.slice(-100));
-          DURUM.sonuc = parcalar; DURUM.maliyet = m;
           return;
         }
-        if (/FAIL|ERROR/.test(d.status || '')) throw new Error('Üretim başarısız: ' + (d.errorMessage || d.status));
+        if (d.state === 'fail') throw new Error('Üretim başarısız: ' + (d.failMsg || d.failCode || ''));
       }
       throw new Error('Zaman aşımı');
     } catch (e) { DURUM.hata = e.message; }
@@ -81,7 +92,6 @@ module.exports = function music(app, { db }) {
   }
 
   router.get('/', (req, res) => res.sendFile(path.join(KLASOR, 'index.html')));
-  router.post('/api/geri', (req, res) => res.json({ ok: true }));
   router.post('/api/giris', izin, (req, res) => res.json({ tamam: true }));
   router.get('/api/durum', izin, (req, res) => res.json(DURUM));
   router.get('/api/bakiye', izin, async (req, res) => res.json({ kredi: await bakiye() }));
