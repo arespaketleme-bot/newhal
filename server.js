@@ -1210,6 +1210,25 @@ app.put('/api/admin/pins/:id', requireAdmin, async (req, res) => {
   res.json({ message: 'İğne güncellendi', pin });
 });
 
+// ── ADMIN: Toplu konum güncelle ───────────────────────────────
+app.put('/api/admin/pin-locations', requireAdmin, async (req, res) => {
+  const items = req.body && req.body.items;
+  if (!Array.isArray(items) || !items.length || items.length > 200) {
+    return res.status(400).json({ error: 'Tek seferde 1 ile 200 arası konum gönderilebilir' });
+  }
+  const valid = items.every(i => i && Number.isInteger(i.id) && i.id > 0
+    && Number.isFinite(i.lat) && Math.abs(i.lat) <= 90 && Number.isFinite(i.lng) && Math.abs(i.lng) <= 180);
+  if (!valid) return res.status(400).json({ error: 'Geçersiz konum var' });
+  const updated = [], failed = [];
+  for (let i = 0; i < items.length; i += 10) {
+    await Promise.all(items.slice(i, i + 10).map(async it => {
+      const ok = await db.updatePinLocation(it.id, it.lat, it.lng).catch(() => false);
+      (ok ? updated : failed).push(it.id);
+    }));
+  }
+  res.json({ updated, failed });
+});
+
 // ── ADMIN: İstatistik ─────────────────────────────────────────
 // ── Sistem kullanımı: sunucu (bellek/işlemci), depolama ve veritabanı ──
 const SYS_LIMITS = {

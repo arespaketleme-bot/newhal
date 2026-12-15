@@ -615,6 +615,7 @@ const sectionTitles = {
   dashboard: 'Genel Bakış',
   pending:   'Bekleyen İğneler',
   approved:  'Onaylananlar',
+  bulkLoc:   'Toplu Konum',
   rejected:  'Reddedilenler',
   categories:'Kategori Yönetimi',
   ads:       'İlanlar',
@@ -660,6 +661,8 @@ function showSection(name) {
     loadTgStars();
   } else if (name === 'claims') {
     loadClaims();
+  } else if (name === 'bulkLoc') {
+    loadBulkLoc();
   } else if (name === 'heatmap') {
     loadHeatmap();
   } else if (name === 'today') {

@@ -318,6 +318,13 @@ const db = {
     return data;
   },
 
+  /** Sadece konumu değiştirir; kayıt bulunup yazıldıysa true */
+  async updatePinLocation(id, lat, lng) {
+    const { data, error } = await supabase.from('pins').update({ lat, lng }).eq('id', id).select('id');
+    if (error) console.error('Konum yazılamadı:', id, error.message);
+    return !error && !!(data && data.length);
+  },
+
   /** Kişinin sahibi olduğu yayındaki dükkanlar */
   async getPinsByOwner(ownerId) {
     const { data } = await supabase.from('pins').select('id, title, category')
