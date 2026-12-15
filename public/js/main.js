@@ -3187,7 +3187,7 @@ function openFavorites() {
 // ── İlan takibi penceresi (giriş gerekir) ──────────────────────
 let adAlertWords = [];
 async function adAlertRequest(method, body) {
-  const token = readToken('userToken');
+  const { token } = readToken('userToken') || {};
   const res = await fetch('/api/ad-alerts', {
     method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
     body: body ? JSON.stringify(body) : undefined,
