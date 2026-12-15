@@ -739,3 +739,23 @@ body { font-family: var(--font); background: var(--bg); color: var(--text-1); ov
   #bulkLocMap { height: 60vh; }
   .bulk-side { max-height: 260px; }
 }
+
+/* ── Giden bildirimler ── */
+.sent-log { margin-top: 28px; max-width: 900px; }
+.sent-log-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.sent-log-head h2 { font-family: var(--font-head); font-size: 19px; }
+.sent-log-head p, .sent-log-empty { color: #9ca3af; font-size: 13px; }
+.sent-log-head .btn-sm { background: none; border: 1px solid var(--border-g); border-radius: var(--radius); padding: 7px 12px; white-space: nowrap; }
+.sent-item { border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); margin-bottom: 8px; }
+.sent-item summary { display: grid; grid-template-columns: 160px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 16px; cursor: pointer; font-size: 13.5px; list-style: none; }
+.sent-item summary::-webkit-details-marker { display: none; }
+.sent-item summary:hover { background: rgba(255,255,255,.03); }
+.sent-kind { font-size: 12.5px; font-weight: 600; color: var(--green-400); }
+.sent-meta { font-size: 12px; color: #9ca3af; }
+.sent-item > p { padding: 0 16px 14px; font-size: 13px; color: #d1d5db; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.sent-item ul { list-style: none; padding: 0 16px 10px; }
+.sent-item li { display: grid; grid-template-columns: 160px minmax(0, 1fr) auto; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 13px; }
+.sent-item li em { font-style: normal; color: #9ca3af; font-size: 12px; }
+@media (max-width: 760px) {
+  .sent-item summary, .sent-item li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}

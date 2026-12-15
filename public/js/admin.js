@@ -661,6 +661,8 @@ function showSection(name) {
     loadTgStars();
   } else if (name === 'claims') {
     loadClaims();
+  } else if (name === 'broadcast') {
+    loadSentNotifications();
   } else if (name === 'bulkLoc') {
     loadBulkLoc();
   } else if (name === 'heatmap') {
@@ -1600,6 +1602,33 @@ async function resetEngagement() {
   loadEngagement();
 }
 
+const SENT_KINDS = { duyuru: '📣 Duyuru', bulten: '📰 Haftalık bülten', ozet: '📊 Günlük ilan özeti', takip: '🔔 İlan takibi', pano: '📌 Sanal Hal cevabı' };
+async function loadSentNotifications() {
+  const box = document.getElementById('sentLogList');
+  if (!box.children.length) box.innerHTML = '<p class="sent-log-empty">Yükleniyor...</p>';
+  let data = null;
+  try {
+    const res = await api('/api/admin/notifications/log');
+    if (!res) return;
+    if (res.ok) data = await res.json();
+  } catch {}
+  if (!data) { box.innerHTML = '<p class="sent-log-empty">Giden bildirimler yüklenemedi. Yenile düğmesine basın.</p>'; return; }
+  if (!data.items.length) { box.innerHTML = '<p class="sent-log-empty">Henüz giden bildirim yok.</p>'; return; }
+  box.innerHTML = data.items.map(n => {
+    // Kişiye göre değişen bildirimlerde başlık yerine kaç kişiye gittiği yazar
+    const heading = n.people.length > 1 ? `${n.sent} üyeye ayrı ayrı gönderildi` : n.title;
+    const people = n.people.map(p => `<li><b>${esc(p.name)}</b><span>${esc(p.title)}</span><em>${p.read ? 'Okudu' : 'Okumadı'}</em></li>`).join('');
+    return `<details class="sent-item">
+      <summary>
+        <span class="sent-kind">${SENT_KINDS[n.kind] || SENT_KINDS.duyuru}</span>
+        <strong>${esc(heading)}</strong>
+        <span class="sent-meta">${formatDate(n.created_at)} · ${Number(n.sent)} üye · ${Number(n.read)} okudu</span>
+      </summary>
+      ${people ? `<ul>${people}</ul>` : `<p>${esc(n.body)}</p>`}
+    </details>`;
+  }).join('');
+}
+
 async function sendBroadcast(event) {
   event.preventDefault();
   const title = document.getElementById('broadcastTitle').value.trim();
@@ -1626,6 +1655,7 @@ async function sendBroadcast(event) {
         : ' E-posta gönderimi henüz ayarlanmamış.');
     status.classList.add('success');
     document.getElementById('broadcastForm').reset();
+    loadSentNotifications();
   } catch (err) {
     status.textContent = err.message;
     status.classList.add('error');

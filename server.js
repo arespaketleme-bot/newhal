@@ -395,6 +395,8 @@ app.post('/api/admin/notifications/broadcast', requireAdmin, async (req, res) =>
   res.json({ sent, email: emailResults });
 });
 
+require('./bildirim-kaydi').registerNotificationLog(app, { db, requireAdmin });
+
 // ── PUBLIC: Google Auth Routes ────────────────────────────────
 app.get('/auth/google', (req, res, next) => {
   res.cookie('newhal_referral', cleanReferralCode(req.query.ref), {

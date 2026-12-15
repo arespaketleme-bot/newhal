@@ -774,6 +774,13 @@
             <p class="broadcast-status" id="broadcastStatus" aria-live="polite"></p>
           </form>
         </div>
+        <div class="sent-log">
+          <div class="sent-log-head">
+            <div><h2>Giden Bildirimler</h2><p>Son 90 günde üyelere giden duyurular ve otomatik bildirimler</p></div>
+            <button type="button" class="btn-sm" onclick="loadSentNotifications()">🔄 Yenile</button>
+          </div>
+          <div id="sentLogList" aria-live="polite"></div>
+        </div>
       </section>
 
       <!-- ── LOGS ── -->
