@@ -4,7 +4,7 @@ name: iPhone deneme
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, ios-deneme]
     paths: ['ios-app/**', 'public/js/native.js', '.github/workflows/ios-deneme.yml']
 permissions:
   contents: write   # yalnız ekran görüntülerini ios-ekran dalına koymak için
@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   derle:
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
