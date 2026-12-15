@@ -28,7 +28,11 @@
   style.textContent = `
     .native-app .install-nav-link, .native-app .apk-dl, .native-app #appPromo,
     .native-app #installBanner, .native-app .ads-install-btn,
-    .native-app .pf-buy-row, .native-app #ppPicker, .native-app #ofRail { display: none !important; }`;
+    .native-app .pf-buy-row, .native-app #ppPicker, .native-app #ofRail { display: none !important; }
+    /* Saat ve kamera alanı: sayfa altından başlar, kaydırınca yazılar saatin altına girmez */
+    .native-app body:not(.has-trends) { padding-top: env(safe-area-inset-top); }
+    .native-app::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); z-index: 102; background: #080c16; pointer-events: none; }
+    .native-app[data-theme="light"]::before { background: #f4f7f5; }`;
   document.head.appendChild(style);
 
   const ready = fn => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn) : fn());

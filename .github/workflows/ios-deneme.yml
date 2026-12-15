@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['ios-app/**', '.github/workflows/ios-deneme.yml']
+    paths: ['ios-app/**', 'public/js/native.js', '.github/workflows/ios-deneme.yml']
 permissions:
   contents: write   # yalnız ekran görüntülerini ios-ekran dalına koymak için
 concurrency:
