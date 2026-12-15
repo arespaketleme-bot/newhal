@@ -62,9 +62,13 @@ let activeFilter = 'Komisyoncu';
 let filterIsDefault = true;
 // Yönetimin seçtiği açılış kategorileri (birden çok olabilir; boşsa Tümü). Ziyaretçi bir kategoriye basınca normal seçime döner.
 let startCats = ['Komisyoncu'];
+// "Son 24 saat" seçimi: sitede yayına giriş (onay) zamanı esas alınır
+const RECENT_FILTER = 'son24';
+const isRecentPin = p => Date.now() - Date.parse(p.reviewed_at || p.created_at) < 24 * 60 * 60 * 1000;
 const startMulti = () => filterIsDefault && startCats.length !== 1;
 function pinInFilter(p) {
   if (filterIsDefault) return !startCats.length || startCats.includes(p.category);
+  if (activeFilter === RECENT_FILTER) return isRecentPin(p);
   return activeFilter === 'all' || p.category === activeFilter;
 }
 function catChipActive(cat) {
@@ -531,6 +535,7 @@ function renderPins(pins) {
 
   if (filtered.length === 0) {
     empty.style.display = 'flex';
+    empty.querySelector('h3').textContent = !filterIsDefault && activeFilter === RECENT_FILTER ? 'Son 24 saatte yeni işletme eklenmedi' : 'Henüz işletme yok';
   } else {
     empty.style.display = 'none';
     const listKey = `${filterIsDefault ? startCats.join(',') : activeFilter}|${searchQuery}|${showSpecialPlaces}`;
@@ -640,7 +645,7 @@ function renderSearchResults() {
   if (!searchQuery) { box.hidden = true; return; }
 
   // Varsayılan seçimdeyken arama tüm işletmelerde yapılır
-  const matches = searchPins(activeFilter === 'all' || filterIsDefault ? allPins : allPins.filter(p => p.category === activeFilter), searchQuery);
+  const matches = searchPins(filterIsDefault ? allPins : allPins.filter(pinInFilter), searchQuery);
   // Adı aramayla başlayanlar önce
   const q = normalizeSearch(searchQuery);
   const starts = p => normalizeSearch(p.title).startsWith(q) ? 1 : 0;
@@ -768,8 +773,16 @@ function filterPins(cat, btn) {
   if (btn) btn.classList.add('active');
   renderPins(allPins);
   if (searchQuery) renderSearchResults();
+  if (cat === RECENT_FILTER) showRecentPins();
 
-  logActivity(`Kategoriyi '${cat === 'all' ? 'Tümü' : cat}' olarak filtrelediniz`, true);
+  logActivity(`Kategoriyi '${cat === 'all' ? 'Tümü' : cat === RECENT_FILTER ? 'Son 24 saat' : cat}' olarak filtrelediniz`, true);
+}
+
+// Yeni eklenenler dağınık olabilir: harita hepsini gösterecek şekilde ayarlanır
+function showRecentPins() {
+  const pins = allPins.filter(isRecentPin);
+  if (!pins.length) { showToast('Son 24 saatte yeni işletme eklenmedi', 'success'); return; }
+  if (map) map.fitBounds(pins.map(p => [p.lat, p.lng]), { padding: [50, 50], maxZoom: 17 });
 }
 
 async function updateHeroStats() {
@@ -2043,7 +2056,7 @@ function renderFilters(categories) {
   if (!filterContainer) return;
   
   const prevActive = activeFilter;
-  filterContainer.innerHTML = `<button class="filter-btn ${catChipActive('all') ? 'active' : ''}" data-cat="all" onclick="filterPins('all', this)">Tümü</button>`;
+  filterContainer.innerHTML = `<button class="filter-btn ${catChipActive(RECENT_FILTER) ? 'active' : ''}" data-cat="${RECENT_FILTER}" onclick="filterPins(RECENT_FILTER, this)">🆕 Son 24 saat</button>` + `<button class="filter-btn ${catChipActive('all') ? 'active' : ''}" data-cat="all" onclick="filterPins('all', this)">Tümü</button>`;
   
   categories.forEach(cat => {
     const btn = document.createElement('button');
@@ -2073,6 +2086,7 @@ function renderMapCategoryBar(categories) {
     };
     bar.appendChild(b);
   };
+  chip(RECENT_FILTER, '🆕 Son 24 saat');
   chip('all', 'Tümü');
   // En çok işletmesi olan kategori önde; sonda önce "Genel", en sonda "Oto & Servis"
   const rank = name => (name === 'Oto & Servis' ? 2 : name === 'Genel' ? 1 : 0);
