@@ -65,13 +65,21 @@ let startCats = ['Komisyoncu'];
 // "Son 24 saat" seçimi: sitede yayına giriş (onay) zamanı esas alınır
 const RECENT_FILTER = 'son24';
 const isRecentPin = p => Date.now() - Date.parse(p.reviewed_at || p.created_at) < 24 * 60 * 60 * 1000;
-const startMulti = () => filterIsDefault && startCats.length !== 1;
+// Açılışta "Son 24 saat" seçili gelir; yeni işletme yoksa harita boş kalmasın diye açılış kategorileri geçerli olur
+let startRecent = false;
+function currentFilter() {
+  if (!filterIsDefault) return activeFilter;
+  if (startRecent) return RECENT_FILTER;
+  return startCats.length === 1 ? startCats[0] : startCats.length ? null : 'all';
+}
 function pinInFilter(p) {
+  if (filterIsDefault && startRecent) return isRecentPin(p);
   if (filterIsDefault) return !startCats.length || startCats.includes(p.category);
   if (activeFilter === RECENT_FILTER) return isRecentPin(p);
   return activeFilter === 'all' || p.category === activeFilter;
 }
 function catChipActive(cat) {
+  if (filterIsDefault && startRecent) return cat === RECENT_FILTER;
   if (filterIsDefault) return startCats.length ? startCats.includes(cat) : cat === 'all';
   return activeFilter === cat;
 }
@@ -425,8 +433,13 @@ async function loadPins() {
       headers: userToken ? { Authorization: 'Bearer ' + userToken } : {},
     });
     allPins = await res.json();
+    const firstLoad = !loadPins.done;
+    loadPins.done = true;
+    if (filterIsDefault) startRecent = allPins.some(isRecentPin);
+    document.querySelectorAll('.filter-btn, .map-cat-chip').forEach(b => b.classList.toggle('active', catChipActive(b.dataset.cat)));
     try { window.renderTodayBox?.(); } catch {}
     renderPins(allPins);
+    if (firstLoad && filterIsDefault && startRecent && map.getSize().x) showRecentPins();
     renderStoryBar();
     // İşletmeler geç gelirse vitrindeki işletme kartları şimdi eklenir
     if (featuredPinList.length && document.getElementById('adsGrid')?.children.length) renderAdsGrid();
@@ -486,7 +499,8 @@ function renderPins(pins) {
   const empty = document.getElementById('emptyState');
 
   // Filter by category
-  let filtered = pins.filter(pinInFilter);
+  // Ziyaretçi henüz filtre seçmediyse arama tüm işletmelerde yapılır
+  let filtered = searchQuery && filterIsDefault ? [...pins] : pins.filter(pinInFilter);
 
   // Filter by Special Places (our seeded public places are id <= 6)
   if (!showSpecialPlaces) {
@@ -535,10 +549,10 @@ function renderPins(pins) {
 
   if (filtered.length === 0) {
     empty.style.display = 'flex';
-    empty.querySelector('h3').textContent = !filterIsDefault && activeFilter === RECENT_FILTER ? 'Son 24 saatte yeni işletme eklenmedi' : 'Henüz işletme yok';
+    empty.querySelector('h3').textContent = currentFilter() === RECENT_FILTER ? 'Son 24 saatte yeni işletme eklenmedi' : 'Henüz işletme yok';
   } else {
     empty.style.display = 'none';
-    const listKey = `${filterIsDefault ? startCats.join(',') : activeFilter}|${searchQuery}|${showSpecialPlaces}`;
+    const listKey = `${currentFilter() || startCats.join(',')}|${searchQuery}|${showSpecialPlaces}`;
     if (listKey !== pinsListKey) { pinsListKey = listKey; pinsShown = PINS_PAGE; }
     filtered.slice(0, pinsShown).forEach(pin => {
       const emoji = CATEGORY_ICONS[pin.category] || '📦';
@@ -718,7 +732,7 @@ function focusPin(id) {
   trackSearch('map', searchQuery, true);
   // Açılmak istenen işletme seçili kategoride değilse tüm işletmeler gösterilir
   const target = allPins.find(p => p.id === id);
-  if (target && !pinInFilter(target)) {
+  if (target && !pinInFilter(target) && !pinMarkers[id]) {
     activeFilter = 'all';
     filterIsDefault = false;
     document.querySelectorAll('.filter-btn, .map-cat-chip').forEach(b => b.classList.toggle('active', b.dataset.cat === 'all'));
@@ -789,7 +803,7 @@ function countFilterClick(cat) {
 
 function filterPins(cat, btn) {
   // Zaten seçili olana tekrar basmak sayılmaz
-  if (filterIsDefault || activeFilter !== cat) countFilterClick(cat);
+  if (currentFilter() !== cat) countFilterClick(cat);
   activeFilter = cat;
   filterIsDefault = false;
   // Haritadaki ve listedeki kategori tuşları birlikte güncellenir
