@@ -1895,7 +1895,7 @@ function renderChatMessages(messages) {
     return;
   }
 
-  messages.forEach(msg => {
+  messages.filter(m => NHGuvenlik.textVisible('chat', m.id, m.nickname)).forEach(msg => {
     const row = document.createElement('div');
     row.className = 'chat-msg-row';
     
@@ -1914,6 +1914,7 @@ function renderChatMessages(messages) {
       </div>
       <div class="chat-msg-text">${escHtml(msg.message)}</div>
     `;
+    row.appendChild(NHGuvenlik.textLink('chat', msg.id, msg.nickname, msg.message));
     container.appendChild(row);
   });
 
@@ -2229,6 +2230,7 @@ function renderPinComments(comments) {
   const list = document.getElementById('detailCommentsList');
   const countEl = document.getElementById('detailCommentCount');
   if (!list) return;
+  comments = comments.filter(c => NHGuvenlik.textVisible('pin_comment', c.id, c.nickname));
 
   list.innerHTML = '';
   countEl.textContent = comments.length;
@@ -2266,6 +2268,7 @@ function renderPinComments(comments) {
       </div>
       <div style="font-size: 13px; color: var(--text-1); word-break: break-word; padding: 2px 0;">${escHtml(c.message)}</div>
     `;
+    card.appendChild(NHGuvenlik.textLink('pin_comment', c.id, c.nickname, c.message, () => renderPinComments(comments)));
     list.appendChild(card);
   });
 
@@ -3031,6 +3034,7 @@ function buildWeatherPanel(w) {
 }
 
 function renderAds(ads) {
+  ads = ads.filter(NHGuvenlik.adVisible);
   allAds = ads;
   refreshStories();
   // Alan hep görünür: ilan yokken de kullanıcılar "İlan Ver" diyebilsin
@@ -3944,7 +3948,7 @@ function buildAdEngagement(ad, detailed = false) {
   if (!detailed) return section;
   const comments = document.createElement('div');
   comments.className = 'ad-comments';
-  const rows = ad.comments || [];
+  const rows = (ad.comments || []).filter(row => NHGuvenlik.textVisible('ad_comment', row.id, row.name));
   if (!rows.length) {
     const empty = document.createElement('p');
     empty.className = 'ad-comments-empty';
@@ -3958,7 +3962,7 @@ function buildAdEngagement(ad, detailed = false) {
       name.textContent = row.name || 'Kullanıcı';
       const message = document.createElement('span');
       message.textContent = row.message;
-      item.append(name, message);
+      item.append(name, message, NHGuvenlik.textLink('ad_comment', row.id, row.name, row.message, () => renderAdViewer()));
       comments.appendChild(item);
     });
   }
@@ -3976,6 +3980,7 @@ function buildAdEngagement(ad, detailed = false) {
   form.append(input, send);
   form.onsubmit = event => { event.preventDefault(); submitAdComment(ad, input, send); };
   section.appendChild(form);
+  section.appendChild(NHGuvenlik.adLinks(ad, () => closeAdViewer()));
   return section;
 }
 
@@ -4322,6 +4327,7 @@ function onLoggedIn({ token, name, pointsAwarded, referralAwarded, welcomeBonus 
   const reward = totalPoints ? ` ${welcomeBonus ? '🎁 Hoş geldin hediyesiyle birlikte ' : ''}${totalPoints} Para Puan kazandın!` : '';
   const referral = referralAwarded ? ' Davet bağlantısıyla kayıt olduğun için davet eden kişi 100 Para Puan kazandı.' : '';
   showWelcomeCard({ name, points: totalPoints, isNew: /açıldı/.test(message || ''), extra: referral.trim() });
+  NHGuvenlik.sync();
   loadMyClaims();
   loadPins();
   refreshMessageBadges();
@@ -4764,6 +4770,7 @@ async function openPublicProfile(id) {
     ads.slice(0, 30).forEach(a => box.appendChild(profileLink(`#${a.no || ''} ${a.title || 'İlan'}`, () => { closePublicProfile(); openAdViewer(a, 0); })));
     if (!ads.length) box.innerHTML = '<p class="field-hint">Şu an yayında ilanı yok.</p>';
     body.appendChild(box);
+    if (!ownProfile) body.appendChild(NHGuvenlik.userLinks(u.id, u.name, 'user', () => openPublicProfile(u.id)));
   } catch (err) {
     body.innerHTML = `<p class="public-profile-loading">${escHtml(err.message)}</p>`;
   }
@@ -4921,6 +4928,7 @@ async function loadMessageThread(partnerId, silent = false) {
         <button class="btn-primary" type="submit">Gönder</button>
       </form>
     </div>`;
+    panel.querySelector('.message-thread-head').appendChild(NHGuvenlik.userLinks(thread.user.id, thread.user.name, 'message', () => { activeMessagePartner = null; loadConversations(); }));
     const scroller = document.getElementById('messageThreadMessages');
     if (scroller) scroller.scrollTop = scroller.scrollHeight;
     refreshMessageBadges();

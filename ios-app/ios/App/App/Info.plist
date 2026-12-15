@@ -22,6 +22,10 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>tr</string>
+	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -38,9 +42,9 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Haritada bulunduğunuz yeri göstermek ve size yakın hal işletmelerini bulmak için konumunuz kullanılır.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>İlan ya da dükkân fotoğrafı çekip NewHal'e eklemek için kamera kullanılır.</string>
+	<string>İlan ya da dükkan fotoğrafı çekip NewHal'e eklemek için kamera kullanılır.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>İlanınıza ya da dükkânınıza fotoğraf eklemek için fotoğraflarınızdan seçim yapabilirsiniz.</string>
+	<string>İlanınıza ya da dükkanınıza fotoğraf eklemek için fotoğraflarınızdan seçim yapabilirsiniz.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Paylaştığınız ilan görsellerini fotoğraflarınıza kaydetmek için kullanılır.</string>
 	<key>NSMicrophoneUsageDescription</key>

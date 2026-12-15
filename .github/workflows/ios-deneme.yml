@@ -1,0 +1,53 @@
+# iPhone uygulamasını Apple hesabı olmadan derler, sanal iPhone'da açar ve ekran görüntüsü alır.
+# App Store'a yükleme burada yapılmaz; o iş codemagic.yaml ile yapılır.
+name: iPhone deneme
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ios-app/**', '.github/workflows/ios-deneme.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ios-deneme
+  cancel-in-progress: true
+jobs:
+  derle:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Paketler
+        working-directory: ios-app
+        run: npm ci && npx cap sync ios
+      - name: Derle
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project ios-app/ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee xcodebuild.log | grep -E "error:|warning: .*App/App|BUILD" || { grep -n "error:" xcodebuild.log | head -20 | sed 's/^/::error::/'; exit 1; }
+      - name: Sanal iPhone'da aç
+        run: |
+          xcrun simctl list devices available | grep iPhone
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=[x for k,v in json.load(sys.stdin)['devices'].items() if 'iOS' in k for x in v if 'iPhone' in x['name']]
+          p=[x for x in d if 'Pro Max' in x['name']] or d
+          print(p[-1]['udid'])")
+          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b
+          xcrun simctl status_bar "$ID" override --time 09:41 --batteryState charged --batteryLevel 100 --cellularBars 4 || true
+          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$ID" com.newhal.app
+          mkdir -p ekran
+          sleep 8; xcrun simctl io "$ID" screenshot ekran/1-acilis.png
+          sleep 40; xcrun simctl io "$ID" screenshot ekran/2-ana-sayfa.png
+          xcrun simctl spawn "$ID" launchctl list | grep com.newhal.app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ekran-goruntuleri
+          path: |
+            ekran/
+            xcodebuild.log

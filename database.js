@@ -378,7 +378,7 @@ const db = {
     const { data } = await supabase.from('reports').select('*, pins(title)').order('id', { ascending: false });
     return (data || []).map(r => ({
       ...r,
-      pinTitle: r.pins ? r.pins.title : 'Bilinmeyen İşletme'
+      pinTitle: r.pins ? r.pins.title : r.pin_id ? 'Bilinmeyen İşletme' : '🚩 İçerik şikayeti'
     }));
   },
 

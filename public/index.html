@@ -1,12 +1,19 @@
 <!DOCTYPE html>
 <html lang="tr" data-theme="light">
 <head>
-<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NQ84M4R9"></script>
 <script>
+  // iPhone uygulamasında ölçüm ve reklam kodları yüklenmez
+  function nhHarici(src, veri) {
+    if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return;
+    var s = document.createElement('script'); s.async = true; s.src = src;
+    for (var k in veri || {}) s.setAttribute(k, veri[k]);
+    document.head.appendChild(s);
+  }
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
   dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+  nhHarici('https://www.googletagmanager.com/gtm.js?id=GTM-NQ84M4R9');
 </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -709,6 +716,7 @@
             </svg>
             Google ile Devam Et
           </a>
+          <p class="auth-note auth-terms">Devam ederek <a href="/kullanim-sartlari" target="_blank">Kullanım Şartları</a>'nı ve <a href="/gizlilik" target="_blank">Gizlilik Politikası</a>'nı kabul etmiş olursunuz. Uygunsuz içeriğe ve tacize izin verilmez.</p>
           <div class="auth-or"><span>veya telefonla</span></div>
           <div class="auth-tabs" role="tablist">
             <button type="button" class="auth-tab active" id="authTabLogin" onclick="setAuthTab('login')">Giriş Yap</button>
@@ -831,6 +839,7 @@
           </details>
           <div class="pf-danger">
             <button type="button" class="btn-ghost profile-logout" onclick="logoutUser()">↩ Çıkış Yap</button>
+            <button type="button" class="btn-ghost" onclick="NHGuvenlik.openBlockedList()">🚫 Engellenen üyeler</button>
             <button type="button" class="btn-ghost profile-delete" onclick="deleteMyAccount()">Hesabımı sil</button>
           </div>
           </form>
@@ -1019,6 +1028,7 @@
     <button type="button" class="install-banner-close" onclick="dismissInstallBanner()" aria-label="Kapat">✕</button>
   </div>
 
+  <script src="/js/guvenlik.js"></script>
   <script src="js/main.js"></script>
   <script src="/js/bugun.js" defer></script>
   <script src="/js/tema.js" defer></script>
@@ -1046,6 +1056,6 @@
     (function () { var r = document.getElementById('ofRail'), i = r && r.querySelector('ins'); if (!i) return;
       new MutationObserver(function () { if (i.getAttribute('data-filled') === '1' || i.children.length) r.classList.add('on'); }).observe(i, { attributes: true, childList: true }); })();
   </script>
-  <script async src="https://ads.omnifetch.co/sdk.js" data-site="pub_bf5ecbe44342909c" data-auto="0"></script>
+  <script>nhHarici('https://ads.omnifetch.co/sdk.js', { 'data-site': 'pub_bf5ecbe44342909c', 'data-auto': '0' });</script>
 </body>
 </html>

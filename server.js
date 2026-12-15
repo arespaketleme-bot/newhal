@@ -410,6 +410,9 @@ app.get('/auth/google', (req, res, next) => {
 
 const isAppLogin = req => String(req.headers.cookie || '').split(';').some(part => part.trim() === 'newhal_app=ios');
 
+const guvenlik = require('./guvenlik')(app, { db, requireAuth, getIp, sendTelegram, tgEsc: s => tgEsc(s) });
+const appleGiris = require('./apple-giris')(app, { db, jwt, JWT_SECRET, todayInIstanbul, awardEconomyPoints, notifyNewMember });
+
 // Google'dan dönüşte hata olursa çıplak "Internal Server Error" yerine siteye dönülür ve hata yöneticiye bildirilir
 let googleAuthFailNotifiedAt = 0;
 function googleAuthCallback(req, res, next) {
@@ -4546,7 +4549,7 @@ app.get('/.well-known/assetlinks.json', (req, res) => {
 const accounts = require('./accounts')(app, { db, supabase: db.supabase, jwt, JWT_SECRET, requireAuth, getIp, notifyNewMember, awardEconomyPoints });
 require('./social')(app, {
   supabase: db.supabase, jwt, JWT_SECRET, requireAuth, sendBrowserPush,
-  sendNotificationEmail: emailNotifications.sendNotificationEmail, awardEconomyPoints,
+  sendNotificationEmail: emailNotifications.sendNotificationEmail, awardEconomyPoints, guvenlik,
 });
 
 // ── Hesabımı sil: kullanıcının hesabı ve kişisel verileri kalıcı olarak silinir ──
@@ -4570,6 +4573,8 @@ app.delete('/api/profile/me', requireAuth, async (req, res) => {
     await saveClaims(claims);
 
     await accounts.forgetUser(userId);
+    await guvenlik.forgetUser(userId);
+    await appleGiris.forgetUser(userId);
     const { error } = await db.supabase.from('users').delete().eq('id', userId);
     if (error) throw new Error(error.message);
     await db.logActivity(`Bir kullanıcı hesabını sildi (${mine.length} ilan silindi)`, true);

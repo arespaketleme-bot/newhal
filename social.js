@@ -3,7 +3,7 @@ const MESSAGE_MAX = 2000;
 const MESSAGE_TRIES = 30;
 const WINDOW_MS = 60 * 1000;
 
-module.exports = function registerSocial(app, { supabase, requireAuth, jwt, JWT_SECRET, sendBrowserPush, sendNotificationEmail, awardEconomyPoints }) {
+module.exports = function registerSocial(app, { supabase, requireAuth, jwt, JWT_SECRET, sendBrowserPush, sendNotificationEmail, awardEconomyPoints, guvenlik }) {
   const sends = new Map();
   const requireUser = (req, res, next) => requireAuth(req, res, () => {
     if (req.user.role !== 'user' || !userId(req.user.id)) return res.status(403).json({ error: 'Kullanıcı girişi gerekli' });
@@ -42,6 +42,7 @@ module.exports = function registerSocial(app, { supabase, requireAuth, jwt, JWT_
     const me = userId(req.user.id);
     if (!target) return res.status(404).json({ error: 'Kullanıcı bulunamadı' });
     if (target === me) return res.status(400).json({ error: 'Kendinizi takip edemezsiniz' });
+    if (await guvenlik.isBlocked(me, target)) return res.status(403).json({ error: 'Bu üyeyi takip edemezsiniz' });
     const { data: person, error: personError } = await supabase.from('users').select('id,email').eq('id', target).maybeSingle();
     if (personError) return res.status(500).json({ error: 'Takip işlemi yapılamadı' });
     if (!person) return res.status(404).json({ error: 'Kullanıcı bulunamadı' });
@@ -121,9 +122,11 @@ module.exports = function registerSocial(app, { supabase, requireAuth, jwt, JWT_
     const { data: rows, error } = await supabase.from('direct_messages').select('*')
       .or(`sender_id.eq.${me},recipient_id.eq.${me}`).order('created_at', { ascending: false }).limit(1000);
     if (error) return tableError(res);
+    const blocked = new Set(await guvenlik.blockedIds(me));
     const conversations = new Map();
     for (const message of rows || []) {
       const partnerId = Number(message.sender_id) === me ? message.recipient_id : message.sender_id;
+      if (blocked.has(Number(partnerId))) continue;
       const conversation = conversations.get(partnerId) || { user_id: partnerId, unread: 0, last_message: message };
       if (Number(message.recipient_id) === me && !message.read_at) conversation.unread++;
       conversations.set(partnerId, conversation);
@@ -198,6 +201,7 @@ module.exports = function registerSocial(app, { supabase, requireAuth, jwt, JWT_
     const sender = userId(req.user.id);
     const body = String(req.body.body || '').trim();
     if (!recipient || recipient === sender) return res.status(400).json({ error: 'Geçersiz alıcı' });
+    if (await guvenlik.isBlocked(sender, recipient)) return res.status(403).json({ error: 'Bu üyeyle mesajlaşamazsınız' });
     if (!body || body.length > MESSAGE_MAX) return res.status(400).json({ error: `Mesaj 1 ile ${MESSAGE_MAX} karakter arasında olmalı` });
     const now = Date.now();
     const times = (sends.get(sender) || []).filter(time => time > now - WINDOW_MS);
