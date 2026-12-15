@@ -210,7 +210,8 @@ function requireAdmin(req, res, next) {
 // iPhone uygulaması: Google girişinden dönüş kodu ve iPhone bildirimleri (ios.js)
 const ios = require('./ios')(app, { db, jwt, requireAuth });
 
-async function sendBrowserPushMany(userIds, payload) {
+// ttl: telefon kapalıysa bildirimin kaç saniye bekletileceği
+async function sendBrowserPushMany(userIds, payload, ttl = 60) {
   // Uygulamayı kullananlara aynı bildirim iPhone bildirimi olarak da gider
   void ios.sendApnsMany(userIds, payload).catch(err => console.error('iPhone bildirimi gönderilemedi:', err.message));
   try {
@@ -224,7 +225,7 @@ async function sendBrowserPushMany(userIds, payload) {
     }
     await Promise.all((subscriptions || []).map(async item => {
       try {
-        await webpush.sendNotification(item.subscription, JSON.stringify(payload), { TTL: 60 });
+        await webpush.sendNotification(item.subscription, JSON.stringify(payload), { TTL: ttl });
       } catch (err) {
         if (err.statusCode === 404 || err.statusCode === 410) {
           await db.supabase.from('web_push_subscriptions').delete().eq('endpoint', item.endpoint);
@@ -3606,6 +3607,7 @@ app.post('/api/admin/facebook/connect', requireAdmin, async (req, res) => {
 });
 
 // ── İstatistikler: ilan görüntülenme/açılma/paylaşım ve aramalar (kimlik tutulmaz) ──
+const adDigest = require('./ilan-ozet');
 const STATS_FILE = 'stats.json';
 const STATS_FLUSH_MS = 30 * 1000;
 const SHARE_CHANNELS = ['whatsapp', 'facebook', 'x', 'telegram', 'copy', 'more'];
@@ -3619,6 +3621,7 @@ async function loadStats() {
   if (!stats) stats = (await db.getPrivateJson(STATS_FILE)) || { ads: {}, searches: {} };
   stats.ads = stats.ads || {};
   stats.searches = stats.searches || {};
+  if (!stats.dailySince) { stats.dailySince = todayInIstanbul(); statsDirty = true; }
   return stats;
 }
 
@@ -3647,12 +3650,14 @@ app.post('/api/stats', async (req, res) => {
   if (bucket.n > STATS_EVENTS_PER_MIN) return res.status(429).end();
 
   const s = await loadStats();
+  const day = todayInIstanbul();
   for (const ev of events) {
     if (!ev || typeof ev !== 'object') continue;
     if (['view', 'open', 'share'].includes(ev.type)) {
       const id = String(ev.adId || '');
       if (!/^[0-9a-f-]{36}$/i.test(id)) continue;
       const a = s.ads[id] || (s.ads[id] = { views: 0, opens: 0, shares: {} });
+      adDigest.countToday(a, ev.type, day);
       if (ev.type === 'view') a.views++;
       else if (ev.type === 'open') a.opens++;
       else if (SHARE_CHANNELS.includes(ev.channel)) a.shares[ev.channel] = (a.shares[ev.channel] || 0) + 1;
@@ -3675,6 +3680,9 @@ setInterval(() => {
   const cutoff = Date.now() - 60 * 60 * 1000;
   for (const [ip, r] of statsRate) if (r.at < cutoff) statsRate.delete(ip);
 }, 60 * 60 * 1000).unref();
+
+// Dükkan sahiplerine her akşam ilanlarının günlük görüntülenmesi bildirilir
+adDigest.startAdDigest({ db, loadStats, sendPush: sendBrowserPushMany, today: todayInIstanbul, siteUrl: SITE_URL });
 
 const totalShares = a => Object.values(a.shares || {}).reduce((x, y) => x + y, 0);
 
