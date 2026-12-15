@@ -3025,21 +3025,34 @@ function adMatchesSearch(ad, query) {
   });
 }
 
+// Vitrin ilanları ilk sıradan başlayıp her 4 ilanda bir araya girer; kalanı sona eklenir
+const VITRIN_LIST_EVERY = 4;
+function mixFeaturedAds(ads) {
+  const featured = ads.filter(ad => ad.featured);
+  const normal = ads.filter(ad => !ad.featured);
+  const out = [];
+  while (featured.length || normal.length) {
+    if (featured.length) out.push(featured.shift());
+    out.push(...normal.splice(0, VITRIN_LIST_EVERY - 1));
+  }
+  return out;
+}
+
 function renderAdsGrid() {
   const grid = document.getElementById('adsGrid');
   const info = document.getElementById('adsSearchInfo');
   grid.innerHTML = '';
-  // Arama yokken vitrin ilanları üstteki vitrinde, altta tekrar edilmez
+  // Vitrin ilanları hem üstteki vitrinde hem ilanların arasında, özel görünümle yer alır
   const regularAds = allAds.filter(ad => !ad.weather);
   const featured = allAds.filter(ad => ad.featured);
   renderVitrin(adsQuery ? [] : [...featured, ...featuredPinSlides(), ...fbStoryVitrinSlides()]);
   const list = adsQuery
     ? regularAds.filter(ad => adMatchesSearch(ad, adsQuery)).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
-    : regularAds.filter(ad => !ad.featured);
+    : mixFeaturedAds(regularAds);
   // Telefonda liste sayfanın akışında 6'şar 6'şar açılır (iç kaydırma kutusu parmağı tuzağa düşürüyordu)
   if (adsShownQuery !== adsQuery) { adsShownQuery = adsQuery; adsMobileShown = ADS_MOBILE_PAGE; adsDesktopShown = ADS_DESKTOP_PAGE; }
   const shown = list.slice(0, isAdsMobile() ? adsMobileShown : adsDesktopShown);
-  adsFeedList = adsQuery ? list : [...featured, ...list];
+  adsFeedList = list;
   renderAdsTools();
   renderAdsFeedButton(adsFeedList.length);
   if (!adsQuery) selectedFbStories().forEach(s => grid.appendChild(buildFbStoryCard(s)));
@@ -3772,7 +3785,7 @@ function buildAdCard(ad) {
     card.classList.add('is-featured');
     const badge = document.createElement('span');
     badge.className = 'vitrin-badge';
-    badge.textContent = '⭐ Vitrin';
+    badge.textContent = '⭐ Vitrin İlanı';
     card.prepend(badge);
   }
 
@@ -5789,7 +5802,7 @@ function updateUserAdVitrinHint() {
   if (balEl) balEl.textContent = userAdBalance === null ? '💰 Para Puan bakiyeniz alınamadı' : `💰 Para Puan bakiyeniz: ${userAdBalance.toLocaleString('tr-TR')}`;
   const days = Number(sel.value) || 0, cost = days * 1000;
   const bal = '';
-  if (!days) { hint.textContent = `İlanınız seçtiğiniz gün kadar en üstteki vitrinde görünür.${bal}`; hint.style.color = ''; return; }
+  if (!days) { hint.textContent = `İlanınız seçtiğiniz gün kadar en üstteki vitrinde ve ilanların arasında özel görünür.${bal}`; hint.style.color = ''; return; }
   const low = userAdBalance !== null && userAdBalance < cost;
   hint.textContent = low
     ? `Bakiyeniz yetmiyor: ${cost.toLocaleString('tr-TR')} Para Puan gerekir.${bal}`

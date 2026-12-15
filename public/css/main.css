@@ -2137,7 +2137,7 @@ body.ad-viewer-open { overflow: hidden; }
 }
 .vitrin-dot.active { width: 26px; background: #fbbf24; }
 
-/* Arama sonuçlarında vitrin ilanı kartı */
+/* İlan listesindeki vitrin ilanı kartı */
 .ad-card.is-featured { position: relative; border-color: rgba(251,191,36,0.55); box-shadow: 0 16px 40px rgba(245,158,11,0.15); }
 .ad-card.is-featured > .vitrin-badge { position: absolute; top: 10px; left: 10px; z-index: 2; }
 
@@ -2866,7 +2866,13 @@ body {
 .ad-card .ad-body p { -webkit-line-clamp: 4; }
 .ad-meta { padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.08); color: #8a99ae; }
 .ad-card.text-only { border-left: 3px solid rgba(52,211,153,0.7); }
-.ad-card.is-featured { border-color: rgba(251,191,36,0.45); background: linear-gradient(180deg, #17200f 0%, #0f1626 55%); }
+.ad-card.is-featured {
+  border: 2px solid #fbbf24; background: linear-gradient(180deg, #2a2410 0%, #0f1626 60%);
+  box-shadow: 0 14px 36px rgba(245,158,11,0.22);
+}
+.ad-card.is-featured:hover { border-color: #fde68a; box-shadow: 0 18px 44px rgba(245,158,11,0.32); }
+.ad-card.is-featured > .vitrin-badge { font-size: 12px; }
+.ad-card.is-featured .ad-body h3 { color: #fde68a; }
 
 /* Bölüm başlıkları biraz daha belirgin */
 .ads-section h2, .section-title { letter-spacing: 0.01em; }
