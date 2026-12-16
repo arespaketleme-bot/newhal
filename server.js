@@ -4595,7 +4595,7 @@ require('./api-v1')(app, {
 app.get('/api', (req, res) => res.sendFile(path.join(__dirname, 'public', 'api.html')));
 // "Kâtibe Sor" yardım asistanı: yazılı ve sesli sohbet, canlı ilan/işletme/ihale araması
 require('./katip')(app, {
-  getApiKey: getAnthropicKey, getIp,
+  db, requireAdmin, getApiKey: getAnthropicKey, getIp,
   araclar: require('./katip-araclari')({
     getAds: async () => (await getAdsWithFeaturedExpiry()).filter(seoHelpers.isPublicAd),
     getPins: () => db.getApprovedPins(), getIhaleler: () => getIhaleler(), getWeather: () => loadMersinWeatherStory(),

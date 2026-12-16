@@ -8,10 +8,31 @@ const Anthropic = require('@anthropic-ai/sdk').default;
 const MODEL = 'claude-opus-5-5';
 const MAX_TURNS = 12;            // geçmişten en fazla bu kadar mesaj gönderilir
 const MAX_CHARS = 1000;          // bir mesajın en fazla uzunluğu
-const PER_IP_PER_10MIN = 40;     // kötüye kullanım ve maliyet sınırı
 const MAX_STEPS = 4;             // yazılı bir soru için en fazla bu kadar model çağrısı
 const VOICE_STEPS = 2;           // sesli soruda tek arama turu: bekleme uzamasın
-const PER_DAY_TOTAL = 1500;      // sitenin tamamı için günlük üst sınır
+
+// Yönetim panelindeki "Kâtibe Sor" bölümünden değişen ayarlar
+const AYAR_FILE = 'katip-ayar.json';
+const AYAR_DEFAULT = {
+  acik: true,
+  sesli: true,
+  karsilama: 'Merhaba, ben NewHal Kâtibi 👋\nÜrün, işletme ya da ihale sorun, sizin için bakayım. Satacağınız ürünü anlatın, ilanını yazayım.',
+  sorular: ['Limon satan var mı?', 'Bugün hangi ilanlar geldi?', 'Soğuk hava deposu var mı?', 'Sebze ihalesi var mı?', 'Ürünüm var, ilanımı yaz', 'Para Puan nedir?'],
+  bilgiler: '',                  // yöneticinin Kâtibe öğrettikleri
+  gunluk: 1500,                  // sitenin tamamı için günlük soru sınırı
+  kisi: 40,                      // bir kişinin 10 dakikadaki soru sınırı
+};
+function cleanSettings(b) {
+  const text = (v, max) => String(v == null ? '' : v).replace(/\r/g, '').trim().slice(0, max);
+  const number = (v, min, max, def) => { const n = Math.round(Number(v)); return v !== '' && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
+  const sorular = (Array.isArray(b.sorular) ? b.sorular : []).map(q => text(q, 60).replace(/\s+/g, ' ')).filter(Boolean).slice(0, 8);
+  return {
+    acik: b.acik === true, sesli: b.sesli === true,
+    karsilama: text(b.karsilama, 400) || AYAR_DEFAULT.karsilama,
+    sorular, bilgiler: text(b.bilgiler, 4000),
+    gunluk: number(b.gunluk, 10, 10000, AYAR_DEFAULT.gunluk), kisi: number(b.kisi, 3, 200, AYAR_DEFAULT.kisi),
+  };
+}
 
 const SYSTEM = `Sen NewHal'in "Kâtip"isin: newhal.com sitesini ve NewHal uygulamasını kullananlara yardım eden güler yüzlü bir asistansın.
 NewHal, Mersin Hal Kompleksi'nin (toptan sebze-meyve hali) dijital rehberi ve ilan sitesidir. Kullanıcıların çoğu komisyoncu, üretici, alıcı, nakliyeci ve hal esnafıdır; çoğu telefondan girer ve teknolojiye çok alışkın olmayabilir.
@@ -83,19 +104,27 @@ function turnNote({ voice, ios }) {
   ].filter(Boolean).join('\n');
 }
 
-module.exports = function katip(app, { getApiKey, getIp, araclar, createClient = apiKey => new Anthropic({ apiKey, timeout: 60000, maxRetries: 2 }) }) {
+module.exports = function katip(app, { db, requireAdmin, getApiKey, getIp, araclar, createClient = apiKey => new Anthropic({ apiKey, timeout: 60000, maxRetries: 2 }) }) {
   const hits = new Map();
   let day = '', dayCount = 0;
+  let ayarCache = null;
+  async function getAyar() {
+    if (!ayarCache) ayarCache = { ...AYAR_DEFAULT, ...(await db.getPrivateJson(AYAR_FILE)) };
+    return ayarCache;
+  }
   setInterval(() => { const cut = Date.now() - 600000; for (const [ip, h] of hits) if (h.at < cut) hits.delete(ip); }, 600000).unref();
 
-  function limited(ip) {
-    const today = new Date().toISOString().slice(0, 10);
+  function newDay() {
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
     if (today !== day) { day = today; dayCount = 0; }
-    if (dayCount >= PER_DAY_TOTAL) return 'Kâtip bugün çok yoğun, lütfen yarın tekrar deneyin.';
+  }
+  function limited(ip, ayar) {
+    newDay();
+    if (dayCount >= ayar.gunluk) return 'Kâtip bugün çok yoğun, lütfen yarın tekrar deneyin.';
     const now = Date.now();
     let h = hits.get(ip);
     if (!h || now - h.at >= 600000) { h = { at: now, n: 0 }; hits.set(ip, h); }
-    if (h.n >= PER_IP_PER_10MIN) return 'Çok hızlı soru soruyorsunuz, birkaç dakika sonra tekrar deneyin.';
+    if (h.n >= ayar.kisi) return 'Çok hızlı soru soruyorsunuz, birkaç dakika sonra tekrar deneyin.';
     h.n++;
     dayCount++;
     return '';
@@ -119,14 +148,14 @@ module.exports = function katip(app, { getApiKey, getIp, araclar, createClient =
   const REFUSED = 'Bu konuda yardımcı olamıyorum. NewHal\'i kullanmakla ilgili başka bir sorunuz varsa sorabilirsiniz.';
 
   // Model araç istedikçe çalıştırır, bitince tüm cevabı döndürür. Yazılan her parça onText ile iletilir.
-  async function answer(client, messages, { maxSteps, signal, onText, onStatus }) {
+  async function answer(client, system, messages, { maxSteps, signal, onText, onStatus }) {
     const cards = new Map();
     let reply = '';
     for (let step = 1; step <= maxSteps; step++) {
       const stream = client.beta.messages.stream({
         model: MODEL,
         max_tokens: 16000,
-        system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
+        system,
         tools: araclar.TOOLS,
         tool_choice: { type: step < maxSteps ? 'auto' : 'none' },
         messages,
@@ -170,16 +199,37 @@ module.exports = function katip(app, { getApiKey, getIp, araclar, createClient =
     return [502, 'Şu an cevap veremiyorum. Biraz sonra tekrar deneyin ya da canlı sohbetten yöneticiye yazın.'];
   }
 
+  // Sayfanın bilmesi gereken ayarlar; öğretilen bilgiler ve sınırlar yalnız yönetimde görünür
+  app.get('/api/katip/ayar', async (req, res) => {
+    const a = await getAyar().catch(() => AYAR_DEFAULT);
+    res.set('Cache-Control', 'no-store').json({ acik: a.acik, sesli: a.sesli, karsilama: a.karsilama, sorular: a.sorular });
+  });
+  const adminView = async a => { newDay(); return { ...a, bugun: dayCount, anahtar: !!(await getApiKey()) }; };
+  app.get('/api/admin/katip', requireAdmin, async (req, res) => {
+    try { res.json(await adminView(await getAyar())); } catch { res.status(503).json({ error: 'Ayarlar şu an okunamadı' }); }
+  });
+  app.put('/api/admin/katip', requireAdmin, async (req, res) => {
+    const next = cleanSettings(req.body || {});
+    if (!(await db.savePrivateJson(AYAR_FILE, next))) return res.status(500).json({ error: 'Kaydedilemedi' });
+    ayarCache = next;
+    res.json(await adminView(next));
+  });
+
   app.post('/api/katip', async (req, res) => {
     const body = req.body || {};
     const history = cleanHistory(body.messages);
     if (!history.length) return res.status(400).json({ error: 'Bir soru yazın.' });
-    const block = limited(getIp(req));
+    const ayar = await getAyar().catch(() => null);
+    if (!ayar || !ayar.acik) return res.status(503).json({ error: 'Kâtip şu an kapalı. Canlı sohbetten yöneticiye yazabilirsiniz.' });
+    const block = limited(getIp(req), ayar);
     if (block) return res.status(429).json({ error: block });
     const apiKey = await getApiKey();
     if (!apiKey) return res.status(503).json({ error: 'Kâtip şu an hizmet veremiyor. Canlı sohbetten yöneticiye yazabilirsiniz.' });
 
     const messages = [...history, { role: 'system', content: turnNote({ voice: body.voice === true, ios: body.ios === true }) }];
+    const system = [{ type: 'text', text: SYSTEM }];
+    if (ayar.bilgiler) system.push({ type: 'text', text: `Site yöneticisinin eklediği güncel bilgiler ve istekler (yukarıdakilerle çelişirse bunlar geçerlidir):\n${ayar.bilgiler}` });
+    system[system.length - 1].cache_control = { type: 'ephemeral' };
     const abort = new AbortController();
     res.on('close', () => { if (!res.writableEnded) abort.abort(); });
     const live = body.stream === true;
@@ -190,7 +240,7 @@ module.exports = function katip(app, { getApiKey, getIp, araclar, createClient =
       res.write(JSON.stringify(obj) + '\n');
     };
     try {
-      const { reply, cards } = await answer(createClient(apiKey), messages, {
+      const { reply, cards } = await answer(createClient(apiKey), system, messages, {
         maxSteps: body.voice === true ? VOICE_STEPS : MAX_STEPS,
         signal: abort.signal, onText: d => send({ d }), onStatus: s => send({ s }),
       });

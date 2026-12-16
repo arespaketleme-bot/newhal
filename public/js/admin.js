@@ -629,6 +629,7 @@ const sectionTitles = {
   today:     'Bugün Halde',
   welcome:   'Açılış Ekranı',
   sponsor:   'Sponsorlu Reklam',
+  katip:     'Kâtibe Sor',
   appPromo:  'Uygulama İndirme',
   trends:    'Gündem Şeridi',
   survey:    'Memnuniyet Anketi',
@@ -673,6 +674,8 @@ function showSection(name) {
     loadWelcome();
   } else if (name === 'sponsor') {
     loadSponsor();
+  } else if (name === 'katip') {
+    loadKatipAyar();
   } else if (name === 'appPromo') {
     loadAppPromo();
   } else if (name === 'trends') {
@@ -1366,6 +1369,45 @@ async function saveTrendSetting(event) {
   if (!res.ok) { showToast(data.error || 'Kaydedilemedi', 'error'); return; }
   showToast(enabled ? 'Gündem şeridi açıldı' : 'Gündem şeridi kapatıldı', 'success');
   loadTrendSetting();
+}
+
+// ── Kâtibe Sor ayarları ───────────────────────────────────────
+function fillKatipAyar(d) {
+  const el = id => document.getElementById(id);
+  el('ktAcik').checked = d.acik;
+  el('ktSesli').checked = d.sesli;
+  el('ktKarsilama').value = d.karsilama;
+  el('ktSorular').value = d.sorular.join('\n');
+  el('ktBilgiler').value = d.bilgiler;
+  el('ktGunluk').value = d.gunluk;
+  el('ktKisi').value = d.kisi;
+  const ready = d.acik && d.anahtar;
+  el('ktDurum').classList.toggle('uyari', !ready);
+  el('ktDurum').textContent = !d.anahtar ? 'Yapay zeka anahtarı kayıtlı değil, Kâtip cevap veremez. Anahtar İlan Ajanı bölümünden eklenir.'
+    : (d.acik ? 'Kâtip çalışıyor.' : 'Kâtip kapalı.') + ` Bugün ${d.bugun} soru soruldu. Sayaç gece yarısı ve site güncellenince sıfırlanır.`;
+  el('ktKaydet').disabled = false;
+}
+async function loadKatipAyar() {
+  // Ayarlar okunmadan kaydedilemez: boş form gerçek ayarların üzerine yazılmasın
+  document.getElementById('ktKaydet').disabled = true;
+  const res = await api('/api/admin/katip').catch(() => null);
+  if (res && res.ok) return fillKatipAyar(await res.json());
+  document.getElementById('ktDurum').textContent = 'Ayarlar okunamadı. Sayfayı yenileyip tekrar deneyin.';
+}
+async function saveKatipAyar(event) {
+  event.preventDefault();
+  const el = id => document.getElementById(id);
+  const body = {
+    acik: el('ktAcik').checked, sesli: el('ktSesli').checked, karsilama: el('ktKarsilama').value,
+    sorular: el('ktSorular').value.split('\n'), bilgiler: el('ktBilgiler').value, gunluk: el('ktGunluk').value, kisi: el('ktKisi').value,
+  };
+  el('ktKaydet').disabled = true;
+  const res = await api('/api/admin/katip', { method: 'PUT', body: JSON.stringify(body) }).catch(() => null);
+  const data = res ? await res.json().catch(() => ({})) : {};
+  el('ktKaydet').disabled = false;
+  if (!res || !res.ok) { showToast(data.error || 'Kaydedilemedi', 'error'); return; }
+  fillKatipAyar(data);
+  showToast('Kâtip ayarları kaydedildi', 'success');
 }
 
 // ── Uygulama indirme ayarı ────────────────────────────────────

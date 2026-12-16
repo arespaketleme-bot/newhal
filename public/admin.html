@@ -114,6 +114,10 @@
           <span aria-hidden="true">💬</span>
           WhatsApp Reklam
         </button>
+        <button class="nav-item" id="navKatip" onclick="showSection('katip')">
+          <img src="/img/katip.svg" alt="" aria-hidden="true" width="20" height="20">
+          Kâtibe Sor
+        </button>
         <button class="nav-item" id="navAppPromo" onclick="showSection('appPromo')">
           <span aria-hidden="true">📲</span>
           Uygulama İndirme
@@ -1185,6 +1189,37 @@
           <label class="app-ctl"><input type="checkbox" id="trendEnabled" /> <span><b>Gündem şeridi açık</b><br><small>Kapalıyken şerit sitede hiç görünmez, menü eskisi gibi en üstte durur.</small></span></label>
           <div><button type="submit" class="btn-sm btn-approve">Kaydet</button></div>
           <div id="trendPreview" style="font-size:14px;line-height:1.8;opacity:.9"></div>
+        </form>
+      </section>
+
+      <section class="section" id="sectionKatip">
+        <div class="section-head">
+          <div>
+            <h1>Kâtibe Sor</h1>
+            <p>Sitedeki yapay zeka asistanının ayarları. Kaydettiğinizde hemen geçerli olur; açık sayfalar yenilenince yeni hali görünür.</p>
+          </div>
+        </div>
+        <form id="katipForm" class="katip-ayar" onsubmit="saveKatipAyar(event)">
+          <p id="ktDurum" class="kt-durum" role="status">Yükleniyor…</p>
+          <label class="app-ctl"><input type="checkbox" id="ktAcik" /> <span><b>Kâtip açık</b><br><small>Kapatırsanız "Kâtibe Sor" düğmesi telefonda ve bilgisayarda kaybolur, soru da sorulamaz.</small></span></label>
+          <label class="app-ctl"><input type="checkbox" id="ktSesli" /> <span><b>Konuşarak sohbet</b><br><small>Mikrofon düğmesi. Kapalıyken yalnız yazıyla sorulur.</small></span></label>
+          <label class="kt-alan"><b>Karşılama yazısı</b><textarea id="ktKarsilama" rows="3" maxlength="400"></textarea></label>
+          <label class="kt-alan"><b>Hazır sorular</b><small>Her satıra bir soru, en fazla 8 tane.</small><textarea id="ktSorular" rows="6"></textarea></label>
+          <label class="kt-alan"><b>Kâtibe öğretin</b><small>Bilmesini istediğiniz bilgileri yazın: çalışma saatleri, duyurular, sık sorulanlar. Ziyaretçilere söyleyebilir, gizli bilgi yazmayın.</small><textarea id="ktBilgiler" rows="7" maxlength="4000" placeholder="Ör. Hal pazar günleri kapalıdır. Reklam vermek isteyenleri canlı sohbete yönlendir."></textarea></label>
+          <div class="kt-iki">
+            <label class="kt-alan"><b>Günlük toplam soru sınırı</b><small>Her sorunun küçük bir yapay zeka ücreti vardır.</small><input type="number" id="ktGunluk" min="10" max="10000" required /></label>
+            <label class="kt-alan"><b>Kişi başı sınır</b><small>Bir kişi 10 dakikada en fazla bu kadar sorar.</small><input type="number" id="ktKisi" min="3" max="200" required /></label>
+          </div>
+          <div><button type="submit" class="btn-sm btn-approve" id="ktKaydet" disabled>Kaydet</button></div>
+          <style>
+            .katip-ayar { display:flex; flex-direction:column; gap:16px; max-width:620px; }
+            .kt-durum { margin:0; padding:12px 14px; border-radius:12px; background:rgba(34,197,94,.12); }
+            .kt-durum.uyari { background:rgba(234,179,8,.18); }
+            .kt-alan { display:flex; flex-direction:column; gap:6px; }
+            .kt-alan small { opacity:.75; }
+            .kt-alan textarea, .kt-alan input { padding:10px 12px; border-radius:10px; border:1px solid rgba(148,163,184,.3); background:transparent; color:inherit; font:inherit; font-size:16px; resize:vertical; box-sizing:border-box; width:100%; }
+            .kt-iki { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; align-items:end; }
+          </style>
         </form>
       </section>
 

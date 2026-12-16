@@ -2,8 +2,8 @@
 // Sohbet geçmişi yalnızca bu sekmede (sessionStorage) tutulur. Ses işleri katip-ses.js'tedir.
 (function () {
   const STORE = 'newhal-katip';
-  const GREETING = 'Merhaba, ben NewHal Kâtibi 👋\nÜrün, işletme ya da ihale sorun, sizin için bakayım. Satacağınız ürünü anlatın, ilanını yazayım.';
-  const SUGGESTIONS = ['Limon satan var mı?', 'Bugün hangi ilanlar geldi?', 'Soğuk hava deposu var mı?', 'Sebze ihalesi var mı?', 'Ürünüm var, ilanımı yaz', 'Para Puan nedir?'];
+  // Karşılama, örnek sorular ve aç/kapat yönetim panelinden gelir
+  let ayar = { acik: true, sesli: true, karsilama: 'Merhaba, ben NewHal Kâtibi 👋\nSize nasıl yardımcı olabilirim?', sorular: [] };
   const VOICE = window.KatipSes;
   const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>';
   let history = [];
@@ -124,7 +124,7 @@
 
   function render() {
     msgs.innerHTML = '';
-    bubble('assistant', GREETING);
+    bubble('assistant', ayar.karsilama);
     history.forEach(m => {
       if (m.role === 'user' || plain(m.content)) bubble(m.role, m.content);
       if (m.role === 'assistant') attachExtras(m);
@@ -142,7 +142,7 @@
     panel.setAttribute('aria-label', 'Kâtibe Sor');
     panel.innerHTML = `
       <div class="katip-head">
-        <div class="katip-avatar" aria-hidden="true">📜</div>
+        <img class="katip-avatar" src="/img/katip.svg" alt="" aria-hidden="true" width="42" height="42">
         <div class="katip-title"><b>Kâtip</b><small>Yapay zeka asistanı, yanılabilir</small></div>
         <button type="button" class="katip-clear" title="Yeni sohbet" aria-label="Yeni sohbet">🗑️</button>
         <button type="button" class="katip-close" aria-label="Kapat">✕</button>
@@ -171,8 +171,6 @@
     voiceBar = panel.querySelector('.katip-voice');
     voiceText = panel.querySelector('.katip-voice-text');
     voiceOrb = panel.querySelector('.katip-orb');
-    if (VOICE.canListen) chips.appendChild(btn('katip-chip voice', '🎙️ Konuşarak sor', startVoice));
-    SUGGESTIONS.forEach(q => chips.appendChild(btn('katip-chip', q, () => ask(q))));
     panel.querySelector('.katip-close').onclick = () => close();
     panel.querySelector('.katip-clear').onclick = () => {
       if (busy) return;
@@ -183,9 +181,23 @@
     voiceOrb.onclick = tapOrb;
     form.onsubmit = e => { e.preventDefault(); ask(input.value); };
     input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(input.value); } });
+    applyAyar();
     input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; });
     render();
   }
+
+  function applyAyar() {
+    document.body.classList.toggle('katip-kapali', !ayar.acik);
+    if (!ayar.acik) close();
+    if (!panel) return;
+    if (!ayar.sesli) stopVoice();
+    panel.querySelector('.katip-mic').hidden = !ayar.sesli;
+    chips.innerHTML = '';
+    if (ayar.sesli && VOICE.canListen) chips.append(btn('katip-chip voice', '🎙️ Konuşarak sor', startVoice));
+    ayar.sorular.forEach(q => chips.append(btn('katip-chip', q, () => ask(q))));
+    if (!history.length) render();
+  }
+  fetch('/api/katip/ayar', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(a => { if (a) { ayar = a; applyAyar(); } }).catch(() => {});
 
   // Cevap satır satır gelir; her satır bir JSON'dur
   async function readLines(body, onLine) {
@@ -369,6 +381,7 @@
   function isOpen() { return !!panel && panel.classList.contains('open'); }
 
   function open() {
+    if (!ayar.acik) return;
     build();
     if (typeof setChatOpen === 'function') setChatOpen(false);
     panel.classList.add('open');
