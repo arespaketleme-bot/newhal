@@ -79,7 +79,7 @@ module.exports = function registerApiV1(app, { getAds, siteUrl, adPath, isPublic
     res.set('Cache-Control', 'public, max-age=3600');
     res.json({
       ad: 'NewHal İlan API', surum: 1, belge: `${siteUrl}/api`, openapi: `${siteUrl}/api/v1/openapi.json`,
-      uclar: { ilanlar: `${siteUrl}/api/v1/ilanlar`, ilan: `${siteUrl}/api/v1/ilanlar/{no}` },
+      uclar: { ilanlar: `${siteUrl}/api/v1/ilanlar`, ilan: `${siteUrl}/api/v1/ilanlar/{no}`, isletmeler: `${siteUrl}/api/v1/isletmeler`, ihaleler: `${siteUrl}/api/v1/ihaleler`, mcp: `${siteUrl}/mcp` },
       sinir: `IP başına dakikada ${RATE_PER_MIN} istek`,
     });
   });
@@ -159,13 +159,24 @@ module.exports = function registerApiV1(app, { getAds, siteUrl, adPath, isPublic
       },
     };
     const Hata = { type: 'object', properties: { hata: { type: 'string' } } };
+    const str = { type: 'string' }, dizi = { type: 'array', items: str }, sayi = { type: 'number', nullable: true };
+    const Isletme = { type: 'object', properties: { id: str, ad: str, tur: str, adres: str, telefon: str, web: str, sattiklari: dizi, aradiklari: dizi, enlem: sayi, boylam: sayi, url: { ...str, description: 'NewHal sayfası' } } };
+    const Ihale = { type: 'object', properties: { id: str, konu: str, aciklama: str, kurum: str, sehir: str, son_teklif: { type: 'string', format: 'date-time' }, url: { ...str, description: 'İhalenin kaynak sayfası' } } };
+    const liste = (operationId, summary, alan, sema, ara, ek) => ({ get: {
+      operationId, summary, parameters: [
+        { name: 'ara', in: 'query', schema: { type: 'string' }, description: ara }, ...ek,
+        { name: 'sayfa', in: 'query', schema: { type: 'integer', minimum: 1, default: 1 } },
+        { name: 'adet', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 } }],
+      responses: { 200: { description: 'Sayfalı liste', content: { 'application/json': { schema: { type: 'object', properties: {
+        toplam: { type: 'integer' }, sayfa: { type: 'integer' }, adet: { type: 'integer' }, sayfa_sayisi: { type: 'integer' }, [alan]: { type: 'array', items: { $ref: `#/components/schemas/${sema}` } } } } } } } },
+    } });
     res.json({
       openapi: '3.0.3',
       info: { title: 'NewHal İlan API', version: '1.0.0', description: `Mersin Hal Kompleksi ilanları. IP başına dakikada ${RATE_PER_MIN} istek. Belge: ${siteUrl}/api` },
       servers: [{ url: siteUrl }],
       paths: {
         '/api/v1/ilanlar': { get: {
-          summary: 'İlan listesi', parameters: [
+          operationId: 'ilanAra', summary: 'İlan listesi', parameters: [
             { name: 'ara', in: 'query', schema: { type: 'string' }, description: 'Başlık ve açıklamada arar; birden çok kelimenin hepsi geçmeli' },
             { name: 'sayfa', in: 'query', schema: { type: 'integer', minimum: 1, default: 1 } },
             { name: 'adet', in: 'query', schema: { type: 'integer', minimum: 1, maximum: MAX_PAGE_SIZE, default: DEFAULT_PAGE_SIZE } },
@@ -183,13 +194,16 @@ module.exports = function registerApiV1(app, { getAds, siteUrl, adPath, isPublic
             429: { description: 'Hız sınırı aşıldı', content: { 'application/json': { schema: { $ref: '#/components/schemas/Hata' } } } },
           } } },
         '/api/v1/ilanlar/{no}': { get: {
-          summary: 'Tek ilan', parameters: [{ name: 'no', in: 'path', required: true, schema: { type: 'string' }, description: 'İlan numarası ya da kimliği' }],
+          operationId: 'ilanGetir', summary: 'Tek ilan', parameters: [{ name: 'no', in: 'path', required: true, schema: { type: 'string' }, description: 'İlan numarası ya da kimliği' }],
           responses: {
             200: { description: 'İlan', content: { 'application/json': { schema: { $ref: '#/components/schemas/Ilan' } } } },
             404: { description: 'Bulunamadı', content: { 'application/json': { schema: { $ref: '#/components/schemas/Hata' } } } },
           } } },
+        '/api/v1/isletmeler': liste('isletmeAra', 'Onaylı işletmelerde arama', 'isletmeler', 'Isletme', 'Ad, tür, ürün ya da adres; herhangi bir kelime yeter', []),
+        '/api/v1/ihaleler': liste('ihaleAra', 'Süresi geçmemiş kamu gıda ihaleleri', 'ihaleler', 'Ihale', 'Ürün ya da kurum; herhangi bir kelime yeter', [
+          { name: 'sehir', in: 'query', schema: { type: 'string' }, description: 'Şehir, örn. Ankara' }]),
       },
-      components: { schemas: { Ilan, Hata } },
+      components: { schemas: { Ilan, Isletme, Ihale, Hata } },
     });
   });
 };

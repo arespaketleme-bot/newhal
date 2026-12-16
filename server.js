@@ -4595,14 +4595,16 @@ require('./api-v1')(app, {
 });
 app.get('/api', (req, res) => res.sendFile(path.join(__dirname, 'public', 'api.html')));
 // "Kâtibe Sor" yardım asistanı: yazılı ve sesli sohbet, canlı ilan/işletme/ihale araması
+const acikVeri = {
+  getAds: async () => (await getAdsWithFeaturedExpiry()).filter(seoHelpers.isPublicAd),
+  getPins: () => db.getApprovedPins(), getIhaleler: () => getIhaleler(), phonesIn: require('./api-v1').phonesIn,
+};
+const katipAraclar = require('./katip-araclari')({ ...acikVeri, getWeather: () => loadMersinWeatherStory() });
 const katip = require('./katip')(app, {
-  db, requireAdmin, requireAuth, getBalance: userPointsBalance, getApiKey: getAnthropicKey,
-  araclar: require('./katip-araclari')({
-    getAds: async () => (await getAdsWithFeaturedExpiry()).filter(seoHelpers.isPublicAd),
-    getPins: () => db.getApprovedPins(), getIhaleler: () => getIhaleler(), getWeather: () => loadMersinWeatherStory(),
-    phonesIn: require('./api-v1').phonesIn,
-  }),
+  db, requireAdmin, requireAuth, getBalance: userPointsBalance, getApiKey: getAnthropicKey, araclar: katipAraclar,
 });
+// Başka yapay zekaların bilgi alması (MCP ve düz adresler, salt okunur)
+require('./yapay-zeka')(app, { ...acikVeri, bul: katipAraclar.bul, siteUrl: SITE_URL, adPath: seoHelpers.adPath, pinPath: seoHelpers.pinPath, getIp });
 
 // ── Proje vitrini (/projevitrini): görüntülendikçe büyüyen proje topları ──
 require('./projevitrini')(app, {

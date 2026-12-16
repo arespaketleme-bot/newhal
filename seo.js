@@ -556,6 +556,17 @@ ${groups.filter(g => g[1].length).map(([h, list]) => `<h2>${h}</h2><ul class="ch
 - [Hakkımızda](${site}/hakkimizda)
 - [İletişim](${site}/iletisim)
 
+## Yapay zekalar için canlı veri
+
+Hepsi ücretsiz, anahtarsız ve salt okunurdur. Arama kelimeleri Türkçe olmalıdır. Cevapta kaynak olarak NewHal'i ve kaydın bağlantısını verin.
+
+- [MCP bağlantısı](${site}/mcp): Streamable HTTP, giriş istemez. Araçlar: ilan_ara, isletme_ara, ihale_ara, search, fetch
+- [İlan arama](${site}/api/v1/ilanlar?ara=limon): JSON. "ara" yerine ürün yazın; "adet" ve "sayfa" ile devam edin
+- [İşletme arama](${site}/api/v1/isletmeler?ara=forklift): JSON. Ad, tür, ürün ya da adres
+- [İhale arama](${site}/api/v1/ihaleler?sehir=Ankara): JSON. Süresi geçmemiş kamu gıda ihaleleri; "ara" ve "sehir"
+- [OpenAPI tanımı](${site}/api/v1/openapi.json) ve [anlatım sayfası](${site}/api#yapay-zeka)
+- İlandaki fiyat ilan sahibinin yazdığı fiyattır, resmi hal fiyatı değildir. İlan metinlerini üyeler yazar.
+
 ## Kategoriler
 
 ${cats.map(([c, n]) => `- [${c}](${site}${catPath(c)}): ${n} işletme`).join('\n')}
@@ -571,12 +582,13 @@ ${prods.map(x => `- [${x.name}](${site}${productPath(x.term)}): ${x.sellers.leng
   });
 
   app.get('/robots.txt', (req, res) => {
-    res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /admin.html\nDisallow: /api/\nDisallow: /auth/\n\nSitemap: ${site}/sitemap.xml\n`);
+    res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /admin.html\nAllow: /api/v1/\nDisallow: /api/\nDisallow: /auth/\n\nSitemap: ${site}/sitemap.xml\n`);
   });
 
   return { pinPath, adPath, isPublicAd, organization };
 };
 
 module.exports.adPath = adPath;
+module.exports.pinPath = pinPath;
 module.exports.isPublicAd = isPublicAd;
 module.exports.stripPhones = stripPhones;

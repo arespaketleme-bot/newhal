@@ -43,6 +43,20 @@
     <b>Tanım dosyası:</b> <a href="/api/v1/openapi.json">openapi.json</a> (Postman, Swagger vb. için)
   </div>
 
+  <h2 id="yapay-zeka">Yapay zekanıza NewHal'i bağlayın</h2>
+  <p>ChatGPT, Claude ve benzeri asistanlar NewHal'deki ilan, işletme ve ihalelerde canlı arama yapabilir. Ücretsizdir, giriş ve anahtar istemez. Yalnız okur, hiçbir şeyi değiştiremez.</p>
+  <div class="card">
+    <b>Bağlantı adresi:</b> <code>https://newhal.com/mcp</code>
+    <ol>
+      <li>Asistanınızın ayarlarında "Bağlayıcılar" (Connectors) bölümünü açın.</li>
+      <li>"Özel bağlayıcı ekle" (Add custom connector) seçeneğine girin.</li>
+      <li>Ad olarak <b>NewHal</b> yazın, yukarıdaki adresi yapıştırın. Giriş sorulursa "yok" (no authentication) seçin.</li>
+      <li>Sohbette sorun: "NewHal'de satılık limon var mı?"</li>
+    </ol>
+    <p class="muted">Menü adları asistana göre değişir; bazı asistanlarda bu özellik yalnız ücretli üyeliklerde ya da geliştirici ayarında bulunur.</p>
+  </div>
+  <p class="muted">Siteyi tanıtan kısa metin: <a href="/llms.txt">llms.txt</a></p>
+
   <h2>İlan listesi</h2>
   <div class="ep"><span class="get">GET</span> /api/v1/ilanlar</div>
   <p>Yayındaki ilanları en yeniden eskiye, sayfa sayfa verir.</p>
@@ -91,7 +105,17 @@
   <div class="ep"><span class="get">GET</span> /api/v1/ilanlar/{no}</div>
   <p>İlan numarasıyla (<code>/api/v1/ilanlar/412</code>) ya da kimliğiyle getirir. İlan yayından kalktıysa <code>404</code> döner.</p>
 
-  <h2>Alanlar</h2>
+  <h2>İşletmeler</h2>
+  <div class="ep"><span class="get">GET</span> /api/v1/isletmeler</div>
+  <p><code>ara</code> ile ad, tür, ürün ya da adreste arar. <code>sayfa</code> ve <code>adet</code> ilanlardaki gibidir.</p>
+  <a class="try" href="/api/v1/isletmeler?ara=forklift&amp;adet=5" target="_blank" rel="noopener">▶ Dene: forklift</a>
+
+  <h2>İhaleler</h2>
+  <div class="ep"><span class="get">GET</span> /api/v1/ihaleler</div>
+  <p>Son teklif tarihi geçmemiş kamu gıda ihaleleri. <code>ara</code> ürün ya da kurumda, <code>sehir</code> şehirde arar.</p>
+  <a class="try" href="/api/v1/ihaleler?sehir=Ankara&amp;adet=5" target="_blank" rel="noopener">▶ Dene: Ankara</a>
+
+  <h2>İlan alanları</h2>
   <div class="table-wrap"><table>
     <tr><th>Alan</th><th>Açıklama</th></tr>
     <tr><td><code>no</code></td><td>Sitede görünen ilan numarası (#412).</td></tr>

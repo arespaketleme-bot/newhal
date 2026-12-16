@@ -58,8 +58,9 @@ const STATUS = {
 };
 
 module.exports = function katipAraclari({ getAds, getPins, getIhaleler, getWeather, phonesIn }) {
-  const run = {
-    async ilan_ara({ kelimeler, yer, son_gun }, cards) {
+  // Aramanın kendisi; Kâtip de başka yapay zekalara açılan kapı da (yapay-zeka.js) bunu kullanır
+  const bul = {
+    async ilan({ kelimeler, yer, son_gun }) {
       const want = matchers(kelimeler), place = matchers(yer);
       const since = son_gun > 0 ? Date.now() - son_gun * 86400000 : 0;
       const seen = new Set();
@@ -70,20 +71,41 @@ module.exports = function katipAraclari({ getAds, getPins, getIhaleler, getWeath
         .filter(x => !seen.has(x.text) && seen.add(x.text));   // aynı ilan iki kez verildiyse yenisi kalır
       // Süre ya da yer yüzünden hiç ilan kalmazsa "yok" demek yerine eldekiler, durumu anlatan notla verilir
       let found = all.filter(x => new Date(x.a.created_at).getTime() >= since && (!place.length || countHits(place, x.text)));
-      let not;
+      let gevsek = '';
       if (!found.length && all.length && (since || place.length)) {
         found = all.filter(x => !place.length || countHits(place, x.text));
-        if (found.length) not = `Son ${son_gun} günde yok; bunlar daha eski ama hala yayında olan ilanlar. Kartlarını göster.`;
-        else { found = all; not = 'İstenen yerde yok; bunlar başka yerlerdeki ilanlar. Bunu söyle ve kartlarını göster.'; }
+        gevsek = 'sure';
+        if (!found.length) { found = all; gevsek = 'yer'; }
       }
       // Ürünün adı başlıkta geçenler önce; yalnız metnin içinde geçenler (ör. fiyat listesi) sonra
       if (want.length) {
         const asil = found.filter(x => countHits(want, x.bas)), yan = found.filter(x => !countHits(want, x.bas));
         found = [...asil.slice(0, 8), ...yan, ...asil.slice(8)];
       }
+      return { found: found.map(x => x.a), gevsek };
+    },
+    async isletme({ kelimeler }) {
+      const want = matchers(kelimeler);
+      return (await getPins()).map(p => {
+        const rest = normalize(`${p.category} ${(p.sells || []).join(' ')} ${(p.seeks || []).join(' ')} ${p.address}`);
+        return { p, score: want.length ? countHits(want, normalize(p.title)) * 3 + countHits(want, rest) : 1 };
+      }).filter(x => x.score).sort((x, y) => y.score - x.score).map(x => x.p);
+    },
+    async ihale({ kelimeler, sehir }) {
+      const want = matchers(kelimeler), place = matchers(sehir);
+      return (await getIhaleler())
+        .filter(i => i.date && new Date(i.date).getTime() > Date.now())
+        .filter(i => (!want.length || countHits(want, normalize(`${i.title} ${i.about} ${i.org}`))) && (!place.length || countHits(place, normalize(`${i.city} ${i.org}`))))
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    },
+  };
+  const run = {
+    async ilan_ara({ kelimeler, yer, son_gun }, cards) {
+      const { found, gevsek } = await bul.ilan({ kelimeler, yer, son_gun });
+      const not = { sure: `Son ${son_gun} günde yok; bunlar daha eski ama hala yayında olan ilanlar. Kartlarını göster.`, yer: 'İstenen yerde yok; bunlar başka yerlerdeki ilanlar. Bunu söyle ve kartlarını göster.' }[gevsek];
       return {
         toplam: found.length, ...(not ? { not } : {}),
-        ilanlar: found.slice(0, 10).map(({ a }) => {
+        ilanlar: found.slice(0, 10).map(a => {
           const full = [a.title, a.body].filter(Boolean).join('\n');
           const ref = `ilan:${a.no}`;
           cards.set(ref, {
@@ -96,15 +118,10 @@ module.exports = function katipAraclari({ getAds, getPins, getIhaleler, getWeath
     },
 
     async isletme_ara({ kelimeler }, cards) {
-      const want = matchers(kelimeler);
-      const found = (await getPins()).map(p => {
-        const name = normalize(p.title);
-        const rest = normalize(`${p.category} ${(p.sells || []).join(' ')} ${(p.seeks || []).join(' ')} ${p.address}`);
-        return { p, score: countHits(want, name) * 3 + countHits(want, rest) };
-      }).filter(x => x.score).sort((x, y) => y.score - x.score);
+      const found = await bul.isletme({ kelimeler });
       return {
         toplam: found.length,
-        isletmeler: found.slice(0, 8).map(({ p }) => {
+        isletmeler: found.slice(0, 8).map(p => {
           const ref = `isletme:${p.id}`;
           cards.set(ref, {
             ref, tur: 'isletme', id: p.id, baslik: oneLine(p.title, 110), alt: oneLine([p.category, p.address].filter(Boolean).join(' · '), 110),
@@ -116,11 +133,7 @@ module.exports = function katipAraclari({ getAds, getPins, getIhaleler, getWeath
     },
 
     async ihale_ara({ kelimeler, sehir }, cards) {
-      const want = matchers(kelimeler), place = matchers(sehir);
-      const found = (await getIhaleler())
-        .filter(i => i.date && new Date(i.date).getTime() > Date.now())
-        .filter(i => (!want.length || countHits(want, normalize(`${i.title} ${i.about} ${i.org}`))) && (!place.length || countHits(place, normalize(`${i.city} ${i.org}`))))
-        .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      const found = await bul.ihale({ kelimeler, sehir });
       return {
         toplam: found.length,
         ihaleler: found.slice(0, 6).map(i => {
@@ -146,7 +159,7 @@ module.exports = function katipAraclari({ getAds, getPins, getIhaleler, getWeath
   };
 
   return {
-    TOOLS,
+    TOOLS, bul,
     status: name => STATUS[name] || 'Bakıyorum…',
     async call(name, input, cards) {
       if (!Object.hasOwn(run, name)) return { hata: 'Böyle bir araç yok.' };
