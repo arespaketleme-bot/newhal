@@ -163,11 +163,11 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
 @media(max-width:900px){.hero{background:linear-gradient(0deg,#0e2a1cf5 0%,#0e2a1ccc 55%,#0e2a1c66 100%),url(img/sera.webp) 70% center/cover no-repeat,var(--koyu)}.foto-not{display:none}}
 .duvar{margin-top:0}
 #birlikler{margin-top:90px}
-.duvar-ic{max-width:680px;margin:0 auto;display:grid;gap:16px}
+.duvar-ic{max-width:680px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .yaz-kutu,.gonderi{background:#fff;border:1px solid var(--cizgi);border-radius:20px;padding:18px 20px}
 .yaz-ust{display:flex;gap:12px;align-items:flex-start}
 .avatar{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,#2f7a4f,#1f5135);font-size:.95rem}
-.yaz-kutu textarea{flex:1;border:0;resize:none;font:inherit;font-size:1.02rem;min-height:52px;outline:0;background:#faf7ef;border-radius:14px;padding:12px 14px}
+.yaz-kutu textarea{flex:1;min-width:0;border:0;resize:none;font:inherit;font-size:1.02rem;min-height:52px;outline:0;background:#faf7ef;border-radius:14px;padding:12px 14px}
 .yaz-alt{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:10px;flex-wrap:wrap}
 .foto-sec{display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:#1f6b33;font-weight:600;font-size:.92rem;padding:8px 12px;border-radius:12px}
 .foto-sec:hover{background:#e4f4e6}
@@ -207,7 +207,7 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
 .yorum-balon b{font-size:.86rem}.yorum-balon p{margin:2px 0 0;font-size:.93rem;white-space:pre-wrap;word-wrap:break-word}
 .yorum-alt{font-size:.75rem;color:var(--soluk);margin:2px 0 0 12px}.yorum-alt button{border:0;background:none;color:var(--soluk);cursor:pointer;font-size:.75rem;padding:0 0 0 8px}
 .yorum-yaz{display:flex;gap:8px;margin-top:10px}
-.yorum-yaz input{flex:1;border:1px solid var(--cizgi);background:#faf7ef;border-radius:99px;padding:10px 16px;font:inherit;font-size:.93rem;outline:0}
+.yorum-yaz input{flex:1;min-width:0;border:1px solid var(--cizgi);background:#faf7ef;border-radius:99px;padding:10px 16px;font:inherit;font-size:.93rem;outline:0}
 .yorum-yaz button{border:0;background:var(--koyu);color:#fff;border-radius:99px;padding:0 16px;font:inherit;font-weight:600;cursor:pointer}
 .uye-ol-not{margin-top:10px;font-size:.88rem;color:var(--soluk);text-align:center}.uye-ol-not a{color:#1f6b33;font-weight:600}
 .daha{justify-self:center;border:1px solid var(--cizgi);background:#fff;font:inherit;font-weight:600;padding:10px 22px;border-radius:12px;cursor:pointer}
@@ -240,8 +240,9 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
 .serit-ust a:hover{background:#f7c948;border-color:#f7c948;color:#0e2a1c}
 @keyframes serit-ak{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.serit-ic{animation:none}.serit{overflow-x:auto}}
-@media(max-width:640px){.ust nav a:not(.uye-dugme):not(#girisLink):not(.gub){display:none}.ust nav a{margin-left:12px;font-size:.85rem}.ust nav a.gub{color:var(--sari)}.ust nav a{white-space:nowrap;margin-left:9px;font-size:.8rem}.ust nav a.uye-dugme{padding:7px 11px}.gub-ek{display:none}.sayilar{gap:28px}}
+@media(max-width:640px){.ust nav a:not(.uye-dugme):not(#girisLink):not(.gub){display:none}.ust nav a{margin-left:12px;font-size:.85rem}.ust nav a.gub{color:var(--sari)}.ust nav a{white-space:nowrap;margin-left:9px;font-size:.8rem}.ust nav a.uye-dugme{padding:7px 11px}.gub-ek{display:none}.sayilar{gap:28px}.ust{padding-inline:14px}.marka{gap:7px;font-size:1.15rem}.marka img{width:32px;height:32px}}
 </style>
+<link rel="stylesheet" href="sor.css">
 </head>
 <body>
 <header class="hero">
@@ -251,7 +252,7 @@ footer{border-top:1px solid var(--cizgi);max-width:1120px;margin:0 auto;padding:
   </div>
   <div class="yapraklar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="serit serit-ust" aria-label="Muzbir'deki özellikler">
-    <div class="serit-ic"><div class="serit-grup"><a href="#duvar"><span>📝</span>Üretici duvarı</a><a href="#duvar"><span>📷</span>Çoklu fotoğraf paylaşımı</a><a href="#duvar"><span>🎬</span>Video paylaşımı</a><a href="#duvar"><span>🍌</span>Beğeni ve yorum</a><a href="#duvar"><span>💬</span>WhatsApp'ta paylaş</a><a href="#katil"><span>📨</span>WhatsApp ile davet et</a><a href="#" data-uye><span>👥</span>WhatsApp grubu</a><a href="#" data-uye><span>💡</span>Bir fikrim var</a><a href="#" data-uye><span>🎫</span>Ücretsiz üyelik ve üye numarası</a><a href="#hava"><span>🌤️</span>Bölgeye göre hava durumu</a><a href="#hava"><span>❄️</span>Don ve soğuk uyarısı</a><a href="#rehber"><span>📖</span>Muz yetiştirme rehberi</a><a href="gubreleme.html"><span>🧪</span>Gübreleme rehberi</a><a href="#birlikler"><span>🤝</span>Muz birlikleri rehberi</a><a href="#tarih"><span>🏛️</span>Muzun tarihi</a></div><div class="serit-grup" aria-hidden="true"><a tabindex="-1" href="#duvar"><span>📝</span>Üretici duvarı</a><a tabindex="-1" href="#duvar"><span>📷</span>Çoklu fotoğraf paylaşımı</a><a tabindex="-1" href="#duvar"><span>🎬</span>Video paylaşımı</a><a tabindex="-1" href="#duvar"><span>🍌</span>Beğeni ve yorum</a><a tabindex="-1" href="#duvar"><span>💬</span>WhatsApp'ta paylaş</a><a tabindex="-1" href="#katil"><span>📨</span>WhatsApp ile davet et</a><a tabindex="-1" href="#" data-uye><span>👥</span>WhatsApp grubu</a><a tabindex="-1" href="#" data-uye><span>💡</span>Bir fikrim var</a><a tabindex="-1" href="#" data-uye><span>🎫</span>Ücretsiz üyelik ve üye numarası</a><a tabindex="-1" href="#hava"><span>🌤️</span>Bölgeye göre hava durumu</a><a tabindex="-1" href="#hava"><span>❄️</span>Don ve soğuk uyarısı</a><a tabindex="-1" href="#rehber"><span>📖</span>Muz yetiştirme rehberi</a><a tabindex="-1" href="gubreleme.html"><span>🧪</span>Gübreleme rehberi</a><a tabindex="-1" href="#birlikler"><span>🤝</span>Muz birlikleri rehberi</a><a tabindex="-1" href="#tarih"><span>🏛️</span>Muzun tarihi</a></div></div>
+    <div class="serit-ic"><div class="serit-grup"><a href="#" data-sor><span>🤖</span>Muzbir'e Sor</a><a href="#duvar"><span>📝</span>Üretici duvarı</a><a href="#duvar"><span>📷</span>Çoklu fotoğraf paylaşımı</a><a href="#duvar"><span>🎬</span>Video paylaşımı</a><a href="#duvar"><span>🍌</span>Beğeni ve yorum</a><a href="#duvar"><span>💬</span>WhatsApp'ta paylaş</a><a href="#katil"><span>📨</span>WhatsApp ile davet et</a><a href="#" data-uye><span>👥</span>WhatsApp grubu</a><a href="#" data-uye><span>💡</span>Bir fikrim var</a><a href="#" data-uye><span>🎫</span>Ücretsiz üyelik ve üye numarası</a><a href="#hava"><span>🌤️</span>Bölgeye göre hava durumu</a><a href="#hava"><span>❄️</span>Don ve soğuk uyarısı</a><a href="#rehber"><span>📖</span>Muz yetiştirme rehberi</a><a href="gubreleme.html"><span>🧪</span>Gübreleme rehberi</a><a href="#birlikler"><span>🤝</span>Muz birlikleri rehberi</a><a href="#tarih"><span>🏛️</span>Muzun tarihi</a></div><div class="serit-grup" aria-hidden="true"><a tabindex="-1" href="#" data-sor><span>🤖</span>Muzbir'e Sor</a><a tabindex="-1" href="#duvar"><span>📝</span>Üretici duvarı</a><a tabindex="-1" href="#duvar"><span>📷</span>Çoklu fotoğraf paylaşımı</a><a tabindex="-1" href="#duvar"><span>🎬</span>Video paylaşımı</a><a tabindex="-1" href="#duvar"><span>🍌</span>Beğeni ve yorum</a><a tabindex="-1" href="#duvar"><span>💬</span>WhatsApp'ta paylaş</a><a tabindex="-1" href="#katil"><span>📨</span>WhatsApp ile davet et</a><a tabindex="-1" href="#" data-uye><span>👥</span>WhatsApp grubu</a><a tabindex="-1" href="#" data-uye><span>💡</span>Bir fikrim var</a><a tabindex="-1" href="#" data-uye><span>🎫</span>Ücretsiz üyelik ve üye numarası</a><a tabindex="-1" href="#hava"><span>🌤️</span>Bölgeye göre hava durumu</a><a tabindex="-1" href="#hava"><span>❄️</span>Don ve soğuk uyarısı</a><a tabindex="-1" href="#rehber"><span>📖</span>Muz yetiştirme rehberi</a><a tabindex="-1" href="gubreleme.html"><span>🧪</span>Gübreleme rehberi</a><a tabindex="-1" href="#birlikler"><span>🤝</span>Muz birlikleri rehberi</a><a tabindex="-1" href="#tarih"><span>🏛️</span>Muzun tarihi</a></div></div>
   </div>
   <div class="hero-ic"><div class="hero-yazi">
     <span class="etiket"><i></i>Akdeniz kıyısından tek çatı</span>
@@ -712,5 +713,8 @@ havaGetir('Anamur');
   yazKutuCiz(); yukle(false);
 })();
 </script>
+<button type="button" class="sor-ac" id="sorAc" hidden><img src="sor.svg" alt="">Muzbir'e Sor</button>
+<script src="sor-ses.js"></script>
+<script src="sor.js"></script>
 </body>
 </html>

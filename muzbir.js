@@ -8,7 +8,7 @@ const crypto = require('crypto');
 const DOSYA = 'muzbir-uyeler.json';
 const SAATLIK_SINIR = 5; // bir kişi saatte en fazla 5 kayıt denemesi
 
-module.exports = function muzbir(app, { db, getIp }) {
+module.exports = function muzbir(app, { db, getIp, motorlar = async () => [] }) {
   let uyeler = null;
   let kuyruk = Promise.resolve();
   async function yukle() {
@@ -407,6 +407,9 @@ module.exports = function muzbir(app, { db, getIp }) {
       res.status(500).json({ hata: 'Bilgiler okunamadı.' });
     }
   });
+  // Muzbir'e Sor: yapay zekalı yardım sohbeti (muzbir-sor.js)
+  const sor = require('./muzbir-sor')(app, { db, uyeBul, yoneticiMi, akisYukle, uyeleriYukle: yukle, motorlar });
+
   // Üye düzenle / sil (yönetici)
   app.post('/muzbir/api/yonetim/uye', express.json({ limit: '4kb' }), async (req, res) => {
     if (!yoneticiMi(req)) return res.status(401).json({ hata: 'Şifre yanlış.' });
@@ -418,6 +421,7 @@ module.exports = function muzbir(app, { db, getIp }) {
         if (i < 0) return { kod: 404, hata: 'Üye bulunamadı.' };
         if (islem === 'sil') {
           liste.splice(i, 1);
+          sor.uyeyiUnut(id).catch(() => {});
         } else {
           const u = liste[i];
           const ad = temizAd(req.body.ad), soyad = temizAd(req.body.soyad);

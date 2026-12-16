@@ -3,16 +3,17 @@
 const FILE = 'katip-kayitlar.json'; // [{ id, u: üyeNo, t: zaman, s: soru, c: cevap, v: sesli, h: hata }] eskiden yeniye
 const GUN = 30, EN_FAZLA = 3000;
 
-module.exports = function katipKayit({ db, bekle = 3000 }) {
+// dosya: aynı kaydı tutan başka sohbetler (Muzbir'e Sor) kendi dosyasını verir
+module.exports = function katipKayit({ db, bekle = 3000, dosya = FILE }) {
   let queue = [], timer = null, chain = Promise.resolve(), n = 0;
 
   const taze = list => list.filter(k => k.t > Date.now() - GUN * 86400000).slice(-EN_FAZLA);
   // Her yazmada dosya yeniden okunur; okunamazsa hata fırlar, üzerine boş liste yazılmaz
-  const oku = async () => ((await db.getPrivateJson(FILE)) || {}).list || [];
+  const oku = async () => ((await db.getPrivateJson(dosya)) || {}).list || [];
   function degistir(fn) {
     const job = chain.then(async () => {
       const list = taze(fn(await oku()));
-      if (!(await db.savePrivateJson(FILE, { list }))) throw new Error('kaydedilemedi');
+      if (!(await db.savePrivateJson(dosya, { list }))) throw new Error('kaydedilemedi');
     });
     chain = job.catch(() => {});
     return job;

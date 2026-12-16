@@ -64,6 +64,12 @@ td a{color:#1f7a3f;font-weight:600;text-decoration:none}
 .dugmeler button{font:inherit;padding:11px 16px;border-radius:12px;border:1px solid var(--cizgi);background:#fff;cursor:pointer}
 .dugmeler .kaydet{background:var(--koyu);color:#fff;border-color:var(--koyu);font-weight:600}
 .dugmeler .sil-dugme{color:#b3261e;border-color:#f3c9c5}
+.sekmeler{flex-wrap:wrap}
+.sor-ayar label{display:block;font-weight:600;font-size:.9rem;margin-bottom:14px}.sor-ayar small{font-weight:400;color:var(--soluk)}
+.sor-ayar textarea{display:block;width:100%;margin-top:6px;border:1px solid var(--cizgi);border-radius:12px;padding:12px;font:inherit;resize:vertical}.sor-ayar input[type=number]{margin-top:6px}
+.sor-ayar .sec{display:flex;align-items:center;gap:10px}.sor-ayar .sec input{width:20px;height:20px}
+.sor-durum{margin:0 0 12px;color:var(--soluk)}
+.sor-baslik{display:flex;justify-content:space-between;align-items:center;margin:26px 0 12px}.sor-baslik h2{font-family:Fraunces,serif;margin:0}
 @media(max-width:640px){.kutular{grid-template-columns:1fr 1fr}th:nth-child(4),td:nth-child(4){display:none}}
 </style>
 </head>
@@ -81,7 +87,7 @@ td a{color:#1f7a3f;font-weight:600;text-decoration:none}
       <div class="kutu"><strong id="sFikir">0</strong><span>fikir</span></div>
       <div class="kutu"><strong id="sYeni">0</strong><span>okunmamış fikir</span></div>
     </div>
-    <div class="sekmeler"><button class="aktif" data-sekme="fikirler">Fikirler</button><button data-sekme="uyeler">Üyeler</button><button data-sekme="paylasimlar">Paylaşımlar</button></div>
+    <div class="sekmeler"><button class="aktif" data-sekme="fikirler">Fikirler</button><button data-sekme="uyeler">Üyeler</button><button data-sekme="paylasimlar">Paylaşımlar</button><button data-sekme="sor">Muzbir'e Sor</button></div>
     <div id="fikirler"></div>
     <div id="uyeler" hidden></div>
     <div id="paylasimSekme" hidden>
@@ -93,6 +99,20 @@ td a{color:#1f7a3f;font-weight:600;text-decoration:none}
         <p class="hata" id="yMesaj"></p>
       </div>
       <div id="paylasimlar"></div>
+    </div>
+    <div id="sorSekme" hidden>
+      <p class="sor-durum" id="sorDurum"></p>
+      <form class="kart sor-ayar" id="sorForm">
+        <label class="sec"><input type="checkbox" name="acik"> Sohbet açık</label>
+        <label class="sec"><input type="checkbox" name="sesli"> Sesli konuşma açık</label>
+        <label>Karşılama yazısı<textarea name="karsilama" rows="3" maxlength="400"></textarea></label>
+        <label>Örnek sorular <small>(her satıra bir soru, en fazla 8)</small><textarea name="sorular" rows="5"></textarea></label>
+        <label>Muzbir'e öğretin <small>(güncel fiyat, duyuru, telefon gibi bilgiler; cevaplarda kullanılır)</small><textarea name="bilgiler" rows="6" maxlength="4000"></textarea></label>
+        <div class="ikili"><label>Üye başına günlük soru<input name="ucretsiz" type="number" min="1" max="200"></label><label>Sitenin günlük soru sınırı<input name="gunluk" type="number" min="10" max="10000"></label></div>
+        <div class="yaz-alt"><span id="sorMesaj" role="status"></span><button class="paylas-dugme">Kaydet</button></div>
+      </form>
+      <div class="sor-baslik"><h2>Konuşmalar</h2><button type="button" class="duzenle" id="sorTemizle">Hepsini sil</button></div>
+      <div id="sorKayitlar"></div>
     </div>
   </main>
 </div>
@@ -151,7 +171,9 @@ document.querySelector('.sekmeler').addEventListener('click', e => {
   document.getElementById('fikirler').hidden = b.dataset.sekme !== 'fikirler';
   document.getElementById('uyeler').hidden = b.dataset.sekme !== 'uyeler';
   document.getElementById('paylasimSekme').hidden = b.dataset.sekme !== 'paylasimlar';
+  document.getElementById('sorSekme').hidden = b.dataset.sekme !== 'sor';
   if (b.dataset.sekme === 'paylasimlar') akisYukle();
+  if (b.dataset.sekme === 'sor') sorYukle();
 });
 async function akisYukle() {
   const el = document.getElementById('paylasimlar');
@@ -277,6 +299,41 @@ document.getElementById('yPaylas').onclick = async () => {
     ta.value = ''; yFotolar = []; yVideo = null; yOnIzle(); akisYukle();
   } catch (err) { yMesaj(err.message); }
   finally { btn.disabled = false; btn.textContent = 'Paylaş'; }
+};
+
+// ---- Muzbir'e Sor ----
+const sorForm = document.getElementById('sorForm'), sorMesaj = document.getElementById('sorMesaj');
+async function sorIstek(yol, govde) {
+  const r = await fetch('api/yonetim/sor' + yol, { method: govde ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', 'x-yonetici-sifre': sifre }, body: govde && JSON.stringify(govde) });
+  const v = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(v.hata || 'İşlem yapılamadı.');
+  return v;
+}
+function sorDoldur(a) {
+  for (const k of ['acik', 'sesli']) sorForm[k].checked = a[k];
+  for (const k of ['karsilama', 'bilgiler', 'ucretsiz', 'gunluk']) sorForm[k].value = a[k];
+  sorForm.sorular.value = a.sorular.join('\n');
+}
+async function sorYukle() {
+  const durum = document.getElementById('sorDurum');
+  try {
+    const v = await sorIstek('');
+    sorDoldur(v.ayar); sorMesaj.textContent = '';
+    durum.textContent = v.calisiyor ? `Bugün ${v.bugun} soru soruldu. Konuşmalar ${v.gun} gün sonra kendiliğinden silinir.` : 'Yapay zeka bağlantısı yok, sorular cevaplanamıyor.';
+    document.getElementById('sorKayitlar').innerHTML = v.kayitlar.map(k => `<div class="kart"><div class="ust"><b>${kac(k.ad)}</b><span>${k.v ? '🎙️ ' : ''}${tarih(k.t)}</span></div><div class="metin"><b>${kac(k.s)}</b>\n\n${kac(k.c.replace(/\[\[[^\]]*\]\]/g, '').trim())}</div>${k.h ? `<p class="hata">${kac(k.h)}</p>` : ''}</div>`).join('') || '<p class="bos">Henüz soru sorulmadı.</p>';
+  } catch (e) { durum.textContent = e.message; }
+}
+sorForm.addEventListener('submit', async e => {
+  e.preventDefault(); sorMesaj.textContent = 'Kaydediliyor…';
+  const f = sorForm;
+  try {
+    sorDoldur((await sorIstek('', { acik: f.acik.checked, sesli: f.sesli.checked, karsilama: f.karsilama.value, sorular: f.sorular.value.split('\n'), bilgiler: f.bilgiler.value, ucretsiz: f.ucretsiz.value, gunluk: f.gunluk.value })).ayar);
+    sorMesaj.textContent = 'Kaydedildi.';
+  } catch (err) { sorMesaj.textContent = err.message; }
+});
+document.getElementById('sorTemizle').onclick = async () => {
+  if (!confirm('Bütün konuşma kayıtları silinsin mi? Geri alınamaz.')) return;
+  try { await sorIstek('/temizle', {}); sorYukle(); } catch (err) { alert(err.message); }
 };
 </script>
 </body>

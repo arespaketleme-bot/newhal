@@ -409,7 +409,11 @@ module.exports = function katip(app, { db, requireAdmin, requireAuth, getBalance
     }
   });
 
-  return { forgetUser: async id => { await haklar.forgetUser(id); await kayit.forgetUser(id); } };
+  return {
+    forgetUser: async id => { await haklar.forgetUser(id); await kayit.forgetUser(id); },
+    // Aynı yapay zekayı kullanan başka sohbetler için (muzbir-sor.js): sırayla denenecek motorlar
+    motorlar: async () => (await motorlar(await getAyar())).map(([motor, key]) => opts => (motor === 'gemini' ? gemini.engine : claudeEngine)({ key, fetchFn: geminiFetch, ...opts })),
+  };
 };
 
 module.exports.SYSTEM = SYSTEM;

@@ -4619,7 +4619,7 @@ require('./anime')(app, { db });
 require('./music')(app, { db });
 
 // ── Muz birlikleri sayfası (/muzbir, muzbir.com buraya yönlenir) ──
-require('./muzbir')(app, { db, getIp });
+require('./muzbir')(app, { db, getIp, motorlar: katip.motorlar });
 
 // ── Kripto ödeme sayfası (/payments) ──
 require('./payments')(app, { db, requireAdmin, siteUrl: SITE_URL });
