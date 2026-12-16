@@ -10,7 +10,7 @@ const MAX_TURNS = 12;            // geçmişten en fazla bu kadar mesaj gönderi
 const MAX_CHARS = 1000;          // bir mesajın en fazla uzunluğu
 const PER_IP_PER_10MIN = 40;     // kötüye kullanım ve maliyet sınırı
 const MAX_STEPS = 4;             // yazılı bir soru için en fazla bu kadar model çağrısı
-const VOICE_STEPS = 2;           // sesli soruda bir arama turu ve cevap: son tur araçsız olduğu için cevap geldikçe okunur
+const VOICE_STEPS = 2;           // sesli soruda tek arama turu: bekleme uzamasın
 const PER_DAY_TOTAL = 1500;      // sitenin tamamı için günlük üst sınır
 
 const SYSTEM = `Sen NewHal'in "Kâtip"isin: newhal.com sitesini ve NewHal uygulamasını kullananlara yardım eden güler yüzlü bir asistansın.
