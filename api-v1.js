@@ -193,3 +193,4 @@ module.exports = function registerApiV1(app, { getAds, siteUrl, adPath, isPublic
     });
   });
 };
+module.exports.phonesIn = phonesIn;

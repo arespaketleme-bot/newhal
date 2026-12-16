@@ -48,7 +48,9 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Paylaştığınız ilan görsellerini fotoğraflarınıza kaydetmek için kullanılır.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Video ilan çekerken ses kaydı için mikrofon kullanılır.</string>
+	<string>Video ilan çekerken ses kaydı ve Kâtip ile konuşarak sohbet için mikrofon kullanılır.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Kâtip ile konuşarak sohbet ederken söylediklerinizi yazıya çevirmek için kullanılır.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

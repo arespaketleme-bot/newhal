@@ -4593,8 +4593,15 @@ require('./api-v1')(app, {
   siteUrl: SITE_URL, adPath: seoHelpers.adPath, isPublicAd: seoHelpers.isPublicAd, getIp,
 });
 app.get('/api', (req, res) => res.sendFile(path.join(__dirname, 'public', 'api.html')));
-// "Kâtibe Sor" yardım asistanı (telefon alt menüsü)
-require('./katip')(app, { getApiKey: getAnthropicKey, getIp });
+// "Kâtibe Sor" yardım asistanı: yazılı ve sesli sohbet, canlı ilan/işletme/ihale araması
+require('./katip')(app, {
+  getApiKey: getAnthropicKey, getIp,
+  araclar: require('./katip-araclari')({
+    getAds: async () => (await getAdsWithFeaturedExpiry()).filter(seoHelpers.isPublicAd),
+    getPins: () => db.getApprovedPins(), getIhaleler: () => getIhaleler(), getWeather: () => loadMersinWeatherStory(),
+    phonesIn: require('./api-v1').phonesIn,
+  }),
+});
 
 // ── Proje vitrini (/projevitrini): görüntülendikçe büyüyen proje topları ──
 require('./projevitrini')(app, {
