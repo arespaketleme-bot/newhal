@@ -676,6 +676,7 @@ function showSection(name) {
     loadSponsor();
   } else if (name === 'katip') {
     loadKatipAyar();
+    loadKatipKayit();
   } else if (name === 'appPromo') {
     loadAppPromo();
   } else if (name === 'trends') {
@@ -1383,11 +1384,34 @@ function fillKatipAyar(d) {
   el('ktUcretsiz').value = d.ucretsiz;
   document.querySelectorAll('.kt-paket').forEach((row, i) => row.querySelectorAll('input').forEach(x => { x.value = d.paketler[i] ? d.paketler[i][x.dataset.k] : ''; }));
   el('ktKisi').value = d.kisi;
-  const ready = d.acik && d.anahtar;
-  el('ktDurum').classList.toggle('uyari', !ready);
-  el('ktDurum').textContent = !d.anahtar ? 'Yapay zeka anahtarı kayıtlı değil, Kâtip cevap veremez. Anahtar İlan Ajanı bölümünden eklenir.'
-    : (d.acik ? 'Kâtip çalışıyor.' : 'Kâtip kapalı.') + ` Bugün ${d.bugun} soru soruldu. Sayaç gece yarısı ve site güncellenince sıfırlanır.`;
+  el('ktYedek').checked = d.yedek;
+  document.querySelectorAll('[name=ktMotor]').forEach(x => { x.checked = x.value === d.motor; });
+  showKatipDurum(d);
   el('ktKaydet').disabled = false;
+}
+function showKatipDurum(d) {
+  const el = id => document.getElementById(id);
+  const waiting = d.motor === 'gemini' && !d.geminiAnahtar;
+  el('ktGeminiDurum').textContent = d.geminiAnahtar ? `Kayıtlı (${d.geminiAnahtar}). Değiştirmek için yenisini yapıştırın.` : 'Henüz girilmedi.';
+  el('ktDurum').classList.toggle('uyari', !d.acik || !d.calisan || waiting);
+  el('ktDurum').textContent = (!d.calisan ? 'Yapay zeka anahtarı kayıtlı değil, Kâtip cevap veremez.'
+    : !d.acik ? 'Kâtip kapalı.'
+      : waiting ? 'Gemini anahtarı girilmediği için cevapları şimdilik ücretli Claude yazıyor.'
+        : `Kâtip çalışıyor, cevapları ${d.calisan === 'gemini' ? 'ücretsiz Gemini' : 'Claude'} yazıyor.`)
+    + ` Bugün ${d.bugun} soru soruldu. Sayaç gece yarısı ve site güncellenince sıfırlanır.`;
+}
+async function saveKatipGemini(button) {
+  const input = document.getElementById('ktGemini');
+  const key = input.value.trim();
+  if (!key) { showToast('Önce anahtarı yapıştırın', 'error'); return; }
+  button.disabled = true;
+  const res = await api('/api/admin/katip/gemini', { method: 'PUT', body: JSON.stringify({ key }) }).catch(() => null);
+  const d = res ? await res.json().catch(() => ({})) : {};
+  button.disabled = false;
+  if (!res || !res.ok) { showToast(d.error || 'Kaydedilemedi', 'error'); return; }
+  input.value = '';
+  showKatipDurum(d);   // formda kaydedilmemiş değişiklikler silinmesin
+  showToast('Gemini anahtarı kaydedildi', 'success');
 }
 async function loadKatipAyar() {
   // Ayarlar okunmadan kaydedilemez: boş form gerçek ayarların üzerine yazılmasın
@@ -1403,6 +1427,7 @@ async function saveKatipAyar(event) {
   if (paketler.some(p => !p.soru !== !p.puan)) { showToast('Pakette hem soru sayısını hem Para Puanı yazın', 'error'); return; }
   const body = {
     paketler, ucretsiz: el('ktUcretsiz').value,
+    motor: document.querySelector('[name=ktMotor]:checked')?.value, yedek: el('ktYedek').checked,
     acik: el('ktAcik').checked, sesli: el('ktSesli').checked, karsilama: el('ktKarsilama').value,
     sorular: el('ktSorular').value.split('\n'), bilgiler: el('ktBilgiler').value, gunluk: el('ktGunluk').value, kisi: el('ktKisi').value,
   };
@@ -1413,6 +1438,44 @@ async function saveKatipAyar(event) {
   if (!res || !res.ok) { showToast(data.error || 'Kaydedilemedi', 'error'); return; }
   fillKatipAyar(data);
   showToast('Kâtip ayarları kaydedildi', 'success');
+}
+
+// ── Kâtiple yapılan konuşmalar ────────────────────────────────
+let ktKayitlar = [], ktGoster = 30;
+async function loadKatipKayit() {
+  const res = await api('/api/admin/katip/kayitlar').catch(() => null);
+  if (!res || !res.ok) { document.getElementById('ktKayitlar').textContent = 'Konuşmalar okunamadı. Yenile düğmesine basın.'; return; }
+  ktKayitlar = (await res.json()).kayitlar;
+  ktGoster = 30;
+  renderKatipKayit();
+}
+function renderKatipKayit() {
+  const want = document.getElementById('ktAra').value.trim().toLocaleLowerCase('tr-TR');
+  const onlyBad = document.getElementById('ktSorunlu').checked;
+  // Aynı üyenin yarım saat arayla sordukları tek konuşma sayılır (liste yeniden eskiye gelir)
+  const groups = [], last = {};
+  for (const k of ktKayitlar) {
+    const g = last[k.u];
+    if (g && g.items[0].t - k.t < 1800000) g.items.unshift(k);
+    else groups.push(last[k.u] = { ad: k.ad, son: k.t, items: [k] });
+  }
+  const found = groups.filter(g => (!onlyBad || g.items.some(k => k.h))
+    && (!want || `${g.ad} ${g.items.map(k => k.s + ' ' + k.c).join(' ')}`.toLocaleLowerCase('tr-TR').includes(want)));
+  const when = t => new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const answer = text => text.replace(/\[\[taslak:[^\]]*\]\]/g, '(ilan taslağı kartı)').replace(/\[\[ilan:(\d+)\]\]/g, '(ilan $1)')
+    .replace(/\[\[isletme:[^\]]*\]\]/g, '(işletme kartı)').replace(/\[\[ihale:[^\]]*\]\]/g, '(ihale kartı)').replace(/\[\[git:[^\]]*\]\]/g, '(sayfa düğmesi)').replace(/\*\*/g, '').trim();
+  document.getElementById('ktKayitlar').innerHTML = found.slice(0, ktGoster).map(g => `<article class="kt-konusma">
+    <header><b>${esc(g.ad)}</b><time>${when(g.son)} · ${g.items.length} soru</time></header>
+    ${g.items.map(k => `<p class="kt-s">${esc(k.s)}${k.v ? ' <small>(sesli)</small>' : ''}</p>${k.c ? `<p class="kt-c">${esc(answer(k.c))}</p>` : ''}${k.h ? `<p class="kt-h">⚠️ ${esc(k.h)}</p>` : ''}`).join('')}
+  </article>`).join('') || (ktKayitlar.length ? 'Aramanıza uyan konuşma yok.' : 'Henüz kayıtlı konuşma yok.');
+  document.getElementById('ktDaha').hidden = found.length <= ktGoster;
+}
+async function clearKatipKayit() {
+  if (!confirm('Kâtiple yapılan bütün konuşma kayıtları silinsin mi? Geri alınamaz.')) return;
+  const res = await api('/api/admin/katip/kayitlar', { method: 'DELETE' }).catch(() => null);
+  if (!res || !res.ok) { showToast('Silinemedi', 'error'); return; }
+  showToast('Konuşma kayıtları silindi', 'success');
+  loadKatipKayit();
 }
 
 // ── Uygulama indirme ayarı ────────────────────────────────────

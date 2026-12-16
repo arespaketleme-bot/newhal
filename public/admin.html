@@ -1203,6 +1203,14 @@
           <p id="ktDurum" class="kt-durum" role="status">Yükleniyor…</p>
           <label class="app-ctl"><input type="checkbox" id="ktAcik" /> <span><b>Kâtip açık</b><br><small>Kapatırsanız "Kâtibe Sor" düğmesi telefonda ve bilgisayarda kaybolur, soru da sorulamaz.</small></span></label>
           <label class="app-ctl"><input type="checkbox" id="ktSesli" /> <span><b>Konuşarak sohbet</b><br><small>Mikrofon düğmesi. Kapalıyken yalnız yazıyla sorulur.</small></span></label>
+          <fieldset class="kt-paketler"><legend><b>Cevapları yazan yapay zeka</b></legend>
+            <label class="kt-sec"><input type="radio" name="ktMotor" value="gemini" /> <span><b>Google Gemini</b> · ücretsiz<br><small>Google günlük bir sınır koyar. Yazılanları ürünlerini geliştirmek için kullanabilir.</small></span></label>
+            <label class="kt-sec"><input type="radio" name="ktMotor" value="claude" /> <span><b>Claude</b> · ücretli<br><small>İlan Ajanı bölümündeki anahtarı kullanır.</small></span></label>
+            <label class="kt-sec"><input type="checkbox" id="ktYedek" /> <span><b>Gemini cevap veremezse Claude devam etsin</b><br><small>Ücretsiz sınır dolunca Kâtip susmaz, ama o sorular ücretli olur.</small></span></label>
+            <label class="kt-alan"><b>Gemini anahtarı</b><small id="ktGeminiDurum"></small><input type="password" id="ktGemini" autocomplete="off" placeholder="Anahtarı buraya yapıştırın" /></label>
+            <small>Anahtar <a href="https://aistudio.google.com" target="_blank" rel="noopener">Google AI Studio</a> sayfasından ücretsiz alınır. Ücret çıkmaması için ödeme bilgisi eklenmemiş bir proje seçin.</small>
+            <div><button type="button" class="btn-sm btn-approve" onclick="saveKatipGemini(this)">Anahtarı kaydet</button></div>
+          </fieldset>
           <label class="kt-alan"><b>Karşılama yazısı</b><textarea id="ktKarsilama" rows="3" maxlength="400"></textarea></label>
           <label class="kt-alan"><b>Hazır sorular</b><small>Her satıra bir soru, en fazla 8 tane.</small><textarea id="ktSorular" rows="6"></textarea></label>
           <label class="kt-alan"><b>Kâtibe öğretin</b><small>Bilmesini istediğiniz bilgileri yazın: çalışma saatleri, duyurular, sık sorulanlar. Ziyaretçilere söyleyebilir, gizli bilgi yazmayın.</small><textarea id="ktBilgiler" rows="7" maxlength="4000" placeholder="Ör. Hal pazar günleri kapalıdır. Reklam vermek isteyenleri canlı sohbete yönlendir."></textarea></label>
@@ -1226,12 +1234,40 @@
             .kt-alan small { opacity:.75; }
             .kt-paketler { border:1px solid rgba(148,163,184,.3); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:10px; min-width:0; }
             .kt-paketler small { opacity:.75; }
+            .kt-sec { display:flex; gap:10px; align-items:flex-start; cursor:pointer; }
+            .kt-sec input { width:20px; height:20px; flex:0 0 auto; margin-top:2px; }
+            .kt-paketler a { color:#4ade80; }
             .kt-paket { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
             .kt-paket label { font-size:13px; min-width:0; }
             .kt-alan textarea, .kt-alan input, .kt-paket input { padding:10px 12px; border-radius:10px; border:1px solid rgba(148,163,184,.3); background:transparent; color:inherit; font:inherit; font-size:16px; resize:vertical; box-sizing:border-box; width:100%; }
             .kt-iki { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; align-items:end; }
           </style>
         </form>
+        <div class="kt-kayitlar">
+          <h2>Konuşmalar</h2>
+          <p class="kt-not">Üyelerin Kâtiple konuşmaları, en yenisi üstte. Kayıtlar 30 gün sonra kendiliğinden silinir.</p>
+          <div class="kt-ara">
+            <input type="search" id="ktAra" placeholder="Üye adı ya da kelime ara" aria-label="Konuşmalarda ara" oninput="renderKatipKayit()" />
+            <label><input type="checkbox" id="ktSorunlu" onchange="renderKatipKayit()" /> Yalnız cevapsız kalanlar</label>
+            <button type="button" class="btn-sm btn-approve" onclick="loadKatipKayit()">Yenile</button>
+            <button type="button" class="btn-sm btn-reject" onclick="clearKatipKayit()">Hepsini sil</button>
+          </div>
+          <div id="ktKayitlar" aria-live="polite">Yükleniyor…</div>
+          <button type="button" class="btn-sm btn-approve" id="ktDaha" hidden onclick="ktGoster+=30;renderKatipKayit()">Daha fazla göster</button>
+          <style>
+            .kt-kayitlar { max-width:760px; margin-top:32px; }
+            .kt-not { opacity:.75; margin:4px 0 14px; }
+            .kt-ara { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px; }
+            .kt-ara [type=search] { flex:1 1 220px; min-width:0; padding:10px 12px; border-radius:10px; border:1px solid rgba(148,163,184,.3); background:transparent; color:inherit; font:inherit; font-size:16px; }
+            .kt-konusma { border:1px solid rgba(148,163,184,.3); border-radius:12px; padding:12px 14px; margin-bottom:12px; }
+            .kt-konusma header { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
+            .kt-konusma time, .kt-konusma small { opacity:.7; font-size:13px; }
+            .kt-konusma p { margin:6px 0; padding:8px 12px; border-radius:10px; white-space:pre-wrap; overflow-wrap:anywhere; }
+            .kt-s { background:rgba(34,197,94,.14); margin-left:28px !important; }
+            .kt-c { background:rgba(148,163,184,.12); margin-right:28px !important; }
+            .kt-h { background:rgba(234,179,8,.18); margin-right:28px !important; }
+          </style>
+        </div>
       </section>
 
       <section class="section" id="sectionAppPromo">

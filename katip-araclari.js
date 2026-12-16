@@ -42,7 +42,7 @@ const TOOLS = [
   }),
   tool('hava_durumu', 'Mersin için bugünün hava durumu.', {}),
   tool('ilan_taslagi', 'Kullanıcının anlattığı ilanı yazar ve ilan formuna hazır koyar. Kullanıcı kontrol edip kendisi yayınlar. Ürün belliyse kullan; eksik bilgiyi uydurma, yazma.', {
-    metin: { type: 'string', description: 'İlanın tam metni: ilk satır kısa başlık, altında miktar, fiyat, yer, telefon gibi yalnız kullanıcının söylediği bilgiler.' },
+    metin: { type: 'string', description: 'İlanın tam metni: ilk satır kısa başlık, altında miktar, fiyat, yer, telefon gibi yalnız kullanıcının söylediği bilgiler. Söylenmeyen yeri ya da bilgiyi ekleme, "telefon ekleyin" gibi hatırlatma satırı da yazma.' },
   }),
 ];
 
@@ -113,11 +113,12 @@ module.exports = function katipAraclari({ getAds, getPins, getIhaleler, getWeath
 
     async hava_durumu() {
       const w = (await getWeather() || {}).weather;
-      return w ? { tarih: w.formattedDate, durum: w.description, en_yuksek: w.high, en_dusuk: w.low, ruzgar_km_sa: w.wind } : { hata: 'Hava durumu şu an alınamıyor.' };
+      return w ? { tarih: w.formattedDate, durum: w.description, en_yuksek: w.high, en_dusuk: w.low, ruzgar_km_sa: w.wind, uyari: 'Bu yalnız bugünün bilgisi. Yarın ya da sonrası sorulduysa bilmediğini söyle, tahmin etme.' } : { hata: 'Hava durumu şu an alınamıyor.' };
     },
 
     async ilan_taslagi({ metin }, cards) {
-      const text = String(metin || '').trim().slice(0, 2000);
+      // Modelin kendi hatırlatmaları ("telefon bilginizi ekleyin") ilanda yayınlanmasın
+      const text = String(metin || '').split('\n').filter((l, i) => !i || !/ekle(yin|yebilir|yece|meyi|necek)|belirtilme|lütfen/i.test(l)).join('\n').trim().slice(0, 2000);
       if (!text) return { hata: 'İlan metni boş.' };
       cards.set('taslak:1', { ref: 'taslak:1', tur: 'taslak', metin: text });
       return { isaret: '[[taslak:1]]', durum: 'Taslak hazır, henüz yayınlanmadı. Kullanıcı karttaki düğmeye basıp formda kontrol edecek ve kendisi yayınlayacak.' };

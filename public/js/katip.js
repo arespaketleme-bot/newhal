@@ -237,7 +237,7 @@
     panel.innerHTML = `
       <div class="katip-head">
         <img class="katip-avatar" src="/img/katip.svg" alt="" aria-hidden="true" width="42" height="42">
-        <div class="katip-title"><b>Kâtip</b><small>Yapay zeka asistanı, yanılabilir</small></div>
+        <div class="katip-title"><b>Kâtip</b><small>Yapay zeka, yanılabilir. Konuşmalar kaydedilir</small></div>
         <button type="button" class="katip-clear" title="Yeni sohbet" aria-label="Yeni sohbet">🗑️</button>
         <button type="button" class="katip-close" aria-label="Kapat">✕</button>
       </div>
