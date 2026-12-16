@@ -264,5 +264,9 @@
   };
   document.getElementById('kapat').addEventListener('click', () => { girisBekliyor = false; });
 
-  ayarCek().catch(() => {});
+  // muzbir.com/sor ya da ?sor bağlantısıyla gelindiyse sohbet hemen açılır, adres ana sayfaya döner
+  if (/\/sor\/?$/.test(location.pathname) || new URLSearchParams(location.search).has('sor')) {
+    history.replaceState(null, '', location.pathname.replace(/sor\/?$/, '') + location.hash);
+    ac();
+  } else ayarCek().catch(() => {});
 })();

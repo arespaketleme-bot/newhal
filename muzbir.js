@@ -497,6 +497,23 @@ module.exports = function muzbir(app, { db, getIp, motorlar = async () => [] }) 
   // Paylaşım bağlantısı (?p=...) WhatsApp vb. önizlemesinde o paylaşımın yazısı ve fotoğrafı görünsün
   const INDEX = path.join(__dirname, 'muzbir', 'index.html');
   const ogKac = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  // muzbir.com/sor: sayfa açılınca "Muzbir'e Sor" sohbeti açılır (muzbir/sor.js), önizlemesi kendine özeldir
+  app.get('/muzbir/sor', async (req, res, next) => {
+    try {
+      const og = [
+        '<meta property="og:type" content="website">',
+        '<meta property="og:site_name" content="Muzbir">',
+        '<meta property="og:url" content="https://muzbir.com/sor">',
+        `<meta property="og:title" content="${ogKac("Muzbir'e Sor: muz hakkında sorunuzu sorun")}">`,
+        '<meta property="og:description" content="Sulama, gübreleme, don riski ve hava durumu. Yazarak ya da konuşarak sorun, hemen cevaplasın. Üyelik ücretsiz.">',
+        '<meta property="og:image" content="https://muzbir.com/img/sor-paylas.jpg">',
+        '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">',
+        '<meta name="twitter:card" content="summary_large_image">',
+      ].join('\n');
+      const html = (await fs.promises.readFile(INDEX, 'utf8')).replace(/<!--og-->[\s\S]*?<!--\/og-->/, og);
+      res.set('Cache-Control', 'no-cache').type('html').send(html);
+    } catch (e) { next(); }
+  });
   app.get(['/muzbir/', '/muzbir/index.html'], async (req, res, next) => {
     const id = String(req.query.p || '');
     if (!id) return next();
