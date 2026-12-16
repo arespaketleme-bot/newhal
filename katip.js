@@ -2,8 +2,9 @@
 // "Kâtibe Sor": ziyaretçilere yardım eden sohbet asistanı. Sitenin kullanımını anlatır, canlı ilan, işletme
 // ve ihalelerde arar (katip-araclari.js), yazıyla ya da sesle konuşur. Cevap yazıldıkça parça parça gönderilir.
 // Sohbet geçmişini tarayıcı tutar; her istekte son mesajlar gönderilir. Cevabı Claude yazar
-// (yönetim panelinde kayıtlı Claude API anahtarıyla).
+// (yönetim panelinde kayıtlı Claude API anahtarıyla). Yalnız üyeler sorabilir; soru hakları katip-hak.js'tedir.
 const Anthropic = require('@anthropic-ai/sdk').default;
+const katipHak = require('./katip-hak');
 
 const MODEL = 'claude-opus-5-5';
 const MAX_TURNS = 12;            // geçmişten en fazla bu kadar mesaj gönderilir
@@ -19,6 +20,8 @@ const AYAR_DEFAULT = {
   karsilama: 'Merhaba, ben NewHal Kâtibi 👋\nÜrün, işletme ya da ihale sorun, sizin için bakayım. Satacağınız ürünü anlatın, ilanını yazayım.',
   sorular: ['Limon satan var mı?', 'Bugün hangi ilanlar geldi?', 'Soğuk hava deposu var mı?', 'Sebze ihalesi var mı?', 'Ürünüm var, ilanımı yaz', 'Para Puan nedir?'],
   bilgiler: '',                  // yöneticinin Kâtibe öğrettikleri
+  ucretsiz: 5,                   // her üyenin günlük ücretsiz soru hakkı
+  paketler: [{ soru: 10, puan: 200 }, { soru: 30, puan: 500 }, { soru: 70, puan: 1000 }], // Para Puan ile ek hak
   gunluk: 1500,                  // sitenin tamamı için günlük soru sınırı
   kisi: 40,                      // bir kişinin 10 dakikadaki soru sınırı
 };
@@ -26,10 +29,14 @@ function cleanSettings(b) {
   const text = (v, max) => String(v == null ? '' : v).replace(/\r/g, '').trim().slice(0, max);
   const number = (v, min, max, def) => { const n = Math.round(Number(v)); return v !== '' && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
   const sorular = (Array.isArray(b.sorular) ? b.sorular : []).map(q => text(q, 60).replace(/\s+/g, ' ')).filter(Boolean).slice(0, 8);
+  const paketler = (Array.isArray(b.paketler) ? b.paketler : [])
+    .map(p => ({ soru: Math.round(Number(p && p.soru)), puan: Math.round(Number(p && p.puan)) }))
+    .filter(p => p.soru >= 1 && p.soru <= 1000 && p.puan >= 1 && p.puan <= 100000).slice(0, 3);
   return {
     acik: b.acik === true, sesli: b.sesli === true,
     karsilama: text(b.karsilama, 400) || AYAR_DEFAULT.karsilama,
     sorular, bilgiler: text(b.bilgiler, 4000),
+    ucretsiz: number(b.ucretsiz, 0, 200, AYAR_DEFAULT.ucretsiz), paketler,
     gunluk: number(b.gunluk, 10, 10000, AYAR_DEFAULT.gunluk), kisi: number(b.kisi, 3, 200, AYAR_DEFAULT.kisi),
   };
 }
@@ -104,7 +111,15 @@ function turnNote({ voice, ios }) {
   ].filter(Boolean).join('\n');
 }
 
-module.exports = function katip(app, { db, requireAdmin, getApiKey, getIp, araclar, createClient = apiKey => new Anthropic({ apiKey, timeout: 60000, maxRetries: 2 }) }) {
+// Yönetimden değişen soru hakkı kuralları
+function hakNote({ ucretsiz, paketler }) {
+  return `Kâtibe soru hakkı: Sana yalnız üyeler soru sorabilir. Her üyenin her gün ${ucretsiz} ücretsiz soru hakkı vardır, gece yarısı yenilenir. ${paketler.length
+    ? `Bitince sohbetteki "Soru yükle" düğmesiyle Para Puan karşılığında ek hak alınır: ${paketler.map(p => `${p.soru} soru ${p.puan} Para Puan`).join(', ')}. Alınan haklar bitene kadar durur.`
+    : 'Ek hak şu an satılmıyor.'} Kullanıcının kaç hakkı kaldığını sen göremezsin; sohbet ekranının altında yazar.`;
+}
+
+module.exports = function katip(app, { db, requireAdmin, requireAuth, getBalance, getApiKey, araclar, createClient = apiKey => new Anthropic({ apiKey, timeout: 60000, maxRetries: 2 }) }) {
+  const haklar = katipHak({ db, getBalance });
   const hits = new Map();
   let day = '', dayCount = 0;
   let ayarCache = null;
@@ -112,21 +127,20 @@ module.exports = function katip(app, { db, requireAdmin, getApiKey, getIp, aracl
     if (!ayarCache) ayarCache = { ...AYAR_DEFAULT, ...(await db.getPrivateJson(AYAR_FILE)) };
     return ayarCache;
   }
-  setInterval(() => { const cut = Date.now() - 600000; for (const [ip, h] of hits) if (h.at < cut) hits.delete(ip); }, 600000).unref();
+  setInterval(() => { const cut = Date.now() - 600000; for (const [uye, h] of hits) if (h.at < cut) hits.delete(uye); }, 600000).unref();
 
   function newDay() {
-    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+    const today = katipHak.gun();
     if (today !== day) { day = today; dayCount = 0; }
   }
-  function limited(ip, ayar) {
+  function limited(uye, ayar) {
     newDay();
     if (dayCount >= ayar.gunluk) return 'Kâtip bugün çok yoğun, lütfen yarın tekrar deneyin.';
     const now = Date.now();
-    let h = hits.get(ip);
-    if (!h || now - h.at >= 600000) { h = { at: now, n: 0 }; hits.set(ip, h); }
+    let h = hits.get(uye);
+    if (!h || now - h.at >= 600000) { h = { at: now, n: 0 }; hits.set(uye, h); }
     if (h.n >= ayar.kisi) return 'Çok hızlı soru soruyorsunuz, birkaç dakika sonra tekrar deneyin.';
     h.n++;
-    dayCount++;
     return '';
   }
 
@@ -202,7 +216,32 @@ module.exports = function katip(app, { db, requireAdmin, getApiKey, getIp, aracl
   // Sayfanın bilmesi gereken ayarlar; öğretilen bilgiler ve sınırlar yalnız yönetimde görünür
   app.get('/api/katip/ayar', async (req, res) => {
     const a = await getAyar().catch(() => AYAR_DEFAULT);
-    res.set('Cache-Control', 'no-store').json({ acik: a.acik, sesli: a.sesli, karsilama: a.karsilama, sorular: a.sorular });
+    res.set('Cache-Control', 'no-store').json({ acik: a.acik, sesli: a.sesli, karsilama: a.karsilama, sorular: a.sorular, ucretsiz: a.ucretsiz });
+  });
+
+  const memberId = req => (req.user.role === 'user' && Number(req.user.id)) || 0;
+  app.get('/api/katip/hak', requireAuth, async (req, res) => {
+    const id = memberId(req);
+    if (!id) return res.status(403).json({ error: 'Üye girişi gerekli' });
+    try {
+      const a = await getAyar();
+      const [hak, bakiye] = await Promise.all([haklar.kalan(id, a), getBalance(id)]);
+      res.set('Cache-Control', 'no-store').json({ ...hak, bakiye, paketler: a.paketler });
+    } catch { res.status(503).json({ error: 'Soru hakkınız şu an okunamadı' }); }
+  });
+  app.post('/api/katip/hak', requireAuth, async (req, res) => {
+    const id = memberId(req), b = req.body || {};
+    if (!id) return res.status(403).json({ error: 'Üye girişi gerekli' });
+    if (!/^[\w-]{8,40}$/.test(String(b.istek || ''))) return res.status(400).json({ error: 'Geçersiz istek' });
+    try {
+      const a = await getAyar();
+      // Fiyat ekrandakiyle aynı değilse puan düşülmez
+      const paket = a.paketler.find(p => p.soru === b.soru && p.puan === b.puan);
+      if (!a.acik || !paket) return res.status(409).json({ error: 'Paketler değişmiş. Yeni fiyatlara bakıp tekrar deneyin.' });
+      const r = await haklar.al(id, paket, b.istek);
+      if (r.error) return res.status(r.status).json({ error: r.error });
+      res.json({ ...(await haklar.kalan(id, a)), bakiye: r.balance, paketler: a.paketler });
+    } catch { res.status(503).json({ error: 'Soru hakkınız şu an okunamadı' }); }
   });
   const adminView = async a => { newDay(); return { ...a, bugun: dayCount, anahtar: !!(await getApiKey()) }; };
   app.get('/api/admin/katip', requireAdmin, async (req, res) => {
@@ -215,19 +254,26 @@ module.exports = function katip(app, { db, requireAdmin, getApiKey, getIp, aracl
     res.json(await adminView(next));
   });
 
-  app.post('/api/katip', async (req, res) => {
+  app.post('/api/katip', requireAuth, async (req, res) => {
     const body = req.body || {};
     const history = cleanHistory(body.messages);
     if (!history.length) return res.status(400).json({ error: 'Bir soru yazın.' });
+    if (!memberId(req)) return res.status(403).json({ error: 'Kâtibe yalnız üyeler sorabilir.' });
     const ayar = await getAyar().catch(() => null);
     if (!ayar || !ayar.acik) return res.status(503).json({ error: 'Kâtip şu an kapalı. Canlı sohbetten yöneticiye yazabilirsiniz.' });
-    const block = limited(getIp(req), ayar);
+    const block = limited(memberId(req), ayar);
     if (block) return res.status(429).json({ error: block });
     const apiKey = await getApiKey();
     if (!apiKey) return res.status(503).json({ error: 'Kâtip şu an hizmet veremiyor. Canlı sohbetten yöneticiye yazabilirsiniz.' });
 
     const messages = [...history, { role: 'system', content: turnNote({ voice: body.voice === true, ios: body.ios === true }) }];
-    const system = [{ type: 'text', text: SYSTEM }];
+    const uye = memberId(req);
+    let tur;
+    try { tur = await haklar.kullan(uye, ayar); } catch { return res.status(503).json({ error: 'Soru hakkınız şu an okunamadı, biraz sonra tekrar deneyin.' }); }
+    if (!tur) return res.status(402).json({ error: 'Soru hakkınız bitti.', bitti: true });
+    dayCount++;
+    let written = false;
+    const system = [{ type: 'text', text: SYSTEM }, { type: 'text', text: hakNote(ayar) }];
     if (ayar.bilgiler) system.push({ type: 'text', text: `Site yöneticisinin eklediği güncel bilgiler ve istekler (yukarıdakilerle çelişirse bunlar geçerlidir):\n${ayar.bilgiler}` });
     system[system.length - 1].cache_control = { type: 'ephemeral' };
     const abort = new AbortController();
@@ -242,13 +288,15 @@ module.exports = function katip(app, { db, requireAdmin, getApiKey, getIp, aracl
     try {
       const { reply, cards } = await answer(createClient(apiKey), system, messages, {
         maxSteps: body.voice === true ? VOICE_STEPS : MAX_STEPS,
-        signal: abort.signal, onText: d => send({ d }), onStatus: s => send({ s }),
+        signal: abort.signal, onText: d => { written = true; send({ d }); }, onStatus: s => send({ s }),
       });
       if (!live) return res.json({ reply: reply.replace(/[ \t]*\[\[[^\]\n]*\]\][ \t]*\n?/g, '').trim() });
       // Yalnız cevapta adı geçen kartlar, cevaptaki sırayla gönderilir
-      send({ son: reply, kartlar: [...new Set([...reply.matchAll(/\[\[([^\]\n]+)\]\]/g)].map(m => m[1]))].map(ref => cards.get(ref)).filter(Boolean) });
+      const hak = await haklar.kalan(uye, ayar).catch(() => null);
+      send({ son: reply, hak, kartlar: [...new Set([...reply.matchAll(/\[\[([^\]\n]+)\]\]/g)].map(m => m[1]))].map(ref => cards.get(ref)).filter(Boolean) });
       res.end();
     } catch (err) {
+      if (!written || !abort.signal.aborted) await haklar.iade(uye, tur).catch(() => {});
       if (abort.signal.aborted) return;
       const [status, message] = errorFor(err);
       if (!live || !res.headersSent) return res.status(status).json({ error: message });
@@ -256,6 +304,8 @@ module.exports = function katip(app, { db, requireAdmin, getApiKey, getIp, aracl
       res.end();
     }
   });
+
+  return { forgetUser: haklar.forgetUser };
 };
 
 module.exports.SYSTEM = SYSTEM;

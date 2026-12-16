@@ -1206,9 +1206,16 @@
           <label class="kt-alan"><b>Karşılama yazısı</b><textarea id="ktKarsilama" rows="3" maxlength="400"></textarea></label>
           <label class="kt-alan"><b>Hazır sorular</b><small>Her satıra bir soru, en fazla 8 tane.</small><textarea id="ktSorular" rows="6"></textarea></label>
           <label class="kt-alan"><b>Kâtibe öğretin</b><small>Bilmesini istediğiniz bilgileri yazın: çalışma saatleri, duyurular, sık sorulanlar. Ziyaretçilere söyleyebilir, gizli bilgi yazmayın.</small><textarea id="ktBilgiler" rows="7" maxlength="4000" placeholder="Ör. Hal pazar günleri kapalıdır. Reklam vermek isteyenleri canlı sohbete yönlendir."></textarea></label>
+          <label class="kt-alan"><b>Üyeye her gün ücretsiz soru hakkı</b><small>Gece yarısı yenilenir. 0 yazarsanız ücretsiz soru olmaz, yalnız yüklenen haklarla sorulur.</small><input type="number" id="ktUcretsiz" min="0" max="200" required /></label>
+          <fieldset class="kt-paketler"><legend><b>Para Puan ile soru yükleme paketleri</b></legend>
+            <small>Üç paket yazabilirsiniz. Boş bıraktığınız paket satılmaz, hepsi boşsa yükleme kapanır.</small>
+            <div class="kt-paket"><label>Soru sayısı<input type="number" data-k="soru" min="1" max="1000" /></label><label>Para Puan<input type="number" data-k="puan" min="1" max="100000" /></label></div>
+            <div class="kt-paket"><label>Soru sayısı<input type="number" data-k="soru" min="1" max="1000" /></label><label>Para Puan<input type="number" data-k="puan" min="1" max="100000" /></label></div>
+            <div class="kt-paket"><label>Soru sayısı<input type="number" data-k="soru" min="1" max="1000" /></label><label>Para Puan<input type="number" data-k="puan" min="1" max="100000" /></label></div>
+          </fieldset>
           <div class="kt-iki">
             <label class="kt-alan"><b>Günlük toplam soru sınırı</b><small>Her sorunun küçük bir yapay zeka ücreti vardır.</small><input type="number" id="ktGunluk" min="10" max="10000" required /></label>
-            <label class="kt-alan"><b>Kişi başı sınır</b><small>Bir kişi 10 dakikada en fazla bu kadar sorar.</small><input type="number" id="ktKisi" min="3" max="200" required /></label>
+            <label class="kt-alan"><b>Kişi başı sınır</b><small>Bir üye 10 dakikada en fazla bu kadar sorar.</small><input type="number" id="ktKisi" min="3" max="200" required /></label>
           </div>
           <div><button type="submit" class="btn-sm btn-approve" id="ktKaydet" disabled>Kaydet</button></div>
           <style>
@@ -1217,7 +1224,11 @@
             .kt-durum.uyari { background:rgba(234,179,8,.18); }
             .kt-alan { display:flex; flex-direction:column; gap:6px; }
             .kt-alan small { opacity:.75; }
-            .kt-alan textarea, .kt-alan input { padding:10px 12px; border-radius:10px; border:1px solid rgba(148,163,184,.3); background:transparent; color:inherit; font:inherit; font-size:16px; resize:vertical; box-sizing:border-box; width:100%; }
+            .kt-paketler { border:1px solid rgba(148,163,184,.3); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:10px; min-width:0; }
+            .kt-paketler small { opacity:.75; }
+            .kt-paket { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+            .kt-paket label { font-size:13px; min-width:0; }
+            .kt-alan textarea, .kt-alan input, .kt-paket input { padding:10px 12px; border-radius:10px; border:1px solid rgba(148,163,184,.3); background:transparent; color:inherit; font:inherit; font-size:16px; resize:vertical; box-sizing:border-box; width:100%; }
             .kt-iki { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; align-items:end; }
           </style>
         </form>

@@ -197,11 +197,11 @@ module.exports = function registerAccounts(app, { db, supabase, jwt, JWT_SECRET,
       ad_created: ['📢', 'İlan ekledi'], ad_like: ['♥', 'İlan beğendi'], ad_comment: ['💬', 'İlana yorum yaptı'],
       follow_given: ['👥', 'Bir üyeyi takip etti'], followed_received: ['👤', 'Yeni takipçi kazandı'],
       daily_login: ['☀️', 'Günlük giriş yaptı'], referral: ['🎁', 'Davet ödülü kazandı'], vitrin_purchase: ['⭐', 'Vitrin başvurusu yaptı'],
-      'spend:facebook_ad': ['📣', 'Facebook sayfasında reklam aldı'], play_purchase: ['🛒', 'Para Puan satın aldı'], telegram_stars: ['⭐', 'Telegram ile Para Puan aldı'],
+      'spend:katip': ['🤖', 'Kâtip için soru hakkı aldı'], 'spend:facebook_ad': ['📣', 'Facebook sayfasında reklam aldı'], play_purchase: ['🛒', 'Para Puan satın aldı'], telegram_stars: ['⭐', 'Telegram ile Para Puan aldı'],
     };
     return (data || []).map(row => {
       const cb = String(row.created_by || '');
-      const type = cb.startsWith('spend:') ? cb : ['play_purchase', 'telegram_stars'].includes(row.reason) ? row.reason : cb.replace(/^economy:/, '') || row.reason;
+      const type = cb.startsWith('spend:') ? cb.split(':').slice(0, 2).join(':') : ['play_purchase', 'telegram_stars'].includes(row.reason) ? row.reason : cb.replace(/^economy:/, '') || row.reason;
       const [icon, label] = labels[type] || ['💰', 'Para Puan kazandı'];
       return { type, icon, label, points: (type === 'vitrin_purchase' || type.startsWith('spend:')) ? -Math.abs(Number(row.amount || 0)) : Number(row.amount || 0), created_at: row.created_at };
     });

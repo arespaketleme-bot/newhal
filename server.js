@@ -4575,6 +4575,7 @@ app.delete('/api/profile/me', requireAuth, async (req, res) => {
     await accounts.forgetUser(userId);
     await guvenlik.forgetUser(userId);
     await appleGiris.forgetUser(userId);
+    await katip.forgetUser(userId);
     const { error } = await db.supabase.from('users').delete().eq('id', userId);
     if (error) throw new Error(error.message);
     await db.logActivity(`Bir kullanıcı hesabını sildi (${mine.length} ilan silindi)`, true);
@@ -4594,8 +4595,8 @@ require('./api-v1')(app, {
 });
 app.get('/api', (req, res) => res.sendFile(path.join(__dirname, 'public', 'api.html')));
 // "Kâtibe Sor" yardım asistanı: yazılı ve sesli sohbet, canlı ilan/işletme/ihale araması
-require('./katip')(app, {
-  db, requireAdmin, getApiKey: getAnthropicKey, getIp,
+const katip = require('./katip')(app, {
+  db, requireAdmin, requireAuth, getBalance: userPointsBalance, getApiKey: getAnthropicKey,
   araclar: require('./katip-araclari')({
     getAds: async () => (await getAdsWithFeaturedExpiry()).filter(seoHelpers.isPublicAd),
     getPins: () => db.getApprovedPins(), getIhaleler: () => getIhaleler(), getWeather: () => loadMersinWeatherStory(),

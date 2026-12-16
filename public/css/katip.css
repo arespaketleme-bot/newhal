@@ -81,6 +81,18 @@ body.katip-kapali .katip-nav, body.katip-kapali .katip-ust { display: none; }
 .katip-act.main { background: var(--green-600); border-color: var(--green-600); color: #fff; }
 .katip-act.go { flex: none; }
 
+/* Üyelik ve soru hakkı */
+.katip-kapi b, .katip-paketler > b { font-size: 16px; }
+.katip-hak { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px; border-top: 1px solid var(--border); background: var(--bg-card); color: var(--text-2); font-size: 13px; }
+.katip-hak[hidden], .katip-hak button[hidden] { display: none; }
+.katip-hak.bitti { color: #b45309; font-weight: 700; }
+.katip-hak button { flex-shrink: 0; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--green-600); background: transparent; color: var(--green-600); font: inherit; font-weight: 700; cursor: pointer; }
+.katip-hak + .katip-form, .katip-hak:not([hidden]) ~ .katip-voice { border-top: none; }
+.katip-paketler { display: flex; flex-direction: column; gap: 8px; max-width: 420px; }
+.katip-paketler .katip-draft { margin: 0; }
+.katip-paket { display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--green-600); background: transparent; color: var(--text-1); font: inherit; font-size: 15px; cursor: pointer; }
+.katip-paket:disabled { opacity: 0.5; cursor: not-allowed; border-color: var(--border); }
+
 /* Sesli sohbet */
 .katip-voice { padding: 14px 14px 16px; border-top: 1px solid var(--border); background: var(--bg-card); }
 .katip-voice-text { margin: 0 0 12px; min-height: 44px; display: grid; place-items: center; text-align: center; font-size: 16px; line-height: 1.4; color: var(--text-1); overflow-wrap: anywhere; }

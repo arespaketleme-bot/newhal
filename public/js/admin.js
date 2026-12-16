@@ -1380,6 +1380,8 @@ function fillKatipAyar(d) {
   el('ktSorular').value = d.sorular.join('\n');
   el('ktBilgiler').value = d.bilgiler;
   el('ktGunluk').value = d.gunluk;
+  el('ktUcretsiz').value = d.ucretsiz;
+  document.querySelectorAll('.kt-paket').forEach((row, i) => row.querySelectorAll('input').forEach(x => { x.value = d.paketler[i] ? d.paketler[i][x.dataset.k] : ''; }));
   el('ktKisi').value = d.kisi;
   const ready = d.acik && d.anahtar;
   el('ktDurum').classList.toggle('uyari', !ready);
@@ -1397,7 +1399,10 @@ async function loadKatipAyar() {
 async function saveKatipAyar(event) {
   event.preventDefault();
   const el = id => document.getElementById(id);
+  const paketler = [...document.querySelectorAll('.kt-paket')].map(row => Object.fromEntries([...row.querySelectorAll('input')].map(x => [x.dataset.k, x.value])));
+  if (paketler.some(p => !p.soru !== !p.puan)) { showToast('Pakette hem soru sayısını hem Para Puanı yazın', 'error'); return; }
   const body = {
+    paketler, ucretsiz: el('ktUcretsiz').value,
     acik: el('ktAcik').checked, sesli: el('ktSesli').checked, karsilama: el('ktKarsilama').value,
     sorular: el('ktSorular').value.split('\n'), bilgiler: el('ktBilgiler').value, gunluk: el('ktGunluk').value, kisi: el('ktKisi').value,
   };
