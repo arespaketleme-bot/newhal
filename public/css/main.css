@@ -3231,3 +3231,7 @@ body { overflow-x: clip; max-width: 100%; }
 .nh-safe-list > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; }
 .auth-terms { text-align: center; margin: 10px 0 0; }
 .auth-terms a { color: var(--green-500); text-decoration: underline; }
+
+/* Uygulama indirme, yükleme ve WhatsApp düğmeleri: sayfanın en altında */
+.footer-actions { flex: 1 1 100%; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.footer-actions .nav-chip, .footer-actions .nav-apk { height: 44px; min-height: 44px; padding: 0 16px; }
