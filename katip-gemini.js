@@ -28,7 +28,10 @@ const declarations = tools => tools.map(t => ({
 
 // katip.js'teki soru-cevap döngüsünün beklediği motor: turn() bir tur konuşur, results() araç sonuçlarını ekler
 function engine({ key, system, messages, tools, fetchFn = fetch }) {
-  const contents = messages.filter(m => m.role !== 'system').map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
+  const contents = messages.filter(m => m.role !== 'system').map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{
+    // Eski kart numaraları silinir: model onları görünce arama yapmadan benzerlerini uyduruyor
+    text: m.role === 'assistant' ? m.content.replace(/[ \t]*\[\[[^\]\n]*\]\][ \t]*\n?/g, '').trim() || '(kartlar gösterildi)' : m.content,
+  }] }));
   const instruction = [...system.map(s => s.text), ...messages.filter(m => m.role === 'system').map(m => m.content)].join('\n\n');
 
   let model = 0;
@@ -46,7 +49,7 @@ function engine({ key, system, messages, tools, fetchFn = fetch }) {
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: instruction }] }, contents,
             tools: [{ functionDeclarations: declarations(tools) }],
-            toolConfig: { functionCallingConfig: only ? { mode: 'ANY', allowedFunctionNames: [only] } : { mode: useTools ? 'AUTO' : 'NONE' } },
+            toolConfig: { functionCallingConfig: only ? { mode: 'ANY', allowedFunctionNames: [].concat(only) } : { mode: useTools ? 'AUTO' : 'NONE' } },
             generationConfig: { maxOutputTokens: 4000, thinkingConfig: { thinkingLevel: 'MINIMAL' } },
           }),
         });

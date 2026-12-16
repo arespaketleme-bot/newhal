@@ -13,7 +13,13 @@ function matcher(word) {
   if (!w) return null;
   return new RegExp(w.length <= 3 ? `(^| )${w}(lar|ler|i|u|in)?( |$)` : `(^| )${w}`);
 }
-const matchers = list => (Array.isArray(list) ? list : []).slice(0, 8).map(matcher).filter(Boolean);
+// Aynı ürünün halde kullanılan başka adları ve sık yazım hataları; biri sorulunca hepsi aranır
+const ES_ANLAM = [
+  ['salatalık', 'hıyar', 'salatalik'], ['brokoli', 'burokoli', 'burokolin'], ['mandalina', 'mandarin', 'mandalin'], ['greyfurt', 'greyfurut', 'altıntop'],
+  ['patates', 'patetes'], ['domates', 'domat'], ['karnabahar', 'karnıbahar'], ['ıspanak', 'ispanak'], ['maydanoz', 'maydonoz'], ['avokado', 'avakado'],
+].map(g => g.map(normalize));
+const genislet = list => list.flatMap(w => [w, ...(ES_ANLAM.find(g => g.some(x => normalize(w).startsWith(x))) || [])]);
+const matchers = list => genislet((Array.isArray(list) ? list : []).slice(0, 8).map(String)).map(matcher).filter(Boolean);
 const countHits = (rxs, text) => rxs.reduce((n, rx) => n + (rx.test(text) ? 1 : 0), 0);
 const oneLine = (s, n) => String(s || '').replace(/[​\s]+/g, ' ').trim().slice(0, n);
 const dateTr = d => {
@@ -31,7 +37,7 @@ const TOOLS = [
   tool('ilan_ara', 'NewHal\'de şu an yayında olan ilanlarda arar (satılık ve aranan ürün, nakliye, iş, dükkan, makine). Kim satıyor, kim alıyor, fiyatı ne gibi her soruda kullan. En yeni ilanlar önce gelir.', {
     kelimeler: words('Aranan ürün ya da iş. Eş anlamlıları ve sık yapılan yazım hatalarını da ekle, herhangi biri yeter. Örnek: ["brokoli","burokoli"]. Yalnız son ilanlar isteniyorsa boş dizi.'),
     yer: words('Şehir ya da ilçe istendiyse. İstenmediyse boş dizi.'),
-    son_gun: { type: 'integer', description: 'Yalnız son kaç günün ilanları. Bugün için 1. Sınır yoksa 0.' },
+    son_gun: { type: 'integer', description: 'Her zaman 0 yaz. Yalnız kullanıcı açıkça "bugün", "bu hafta", "son ilanlar" dediyse gün sayısı (bugün için 1). "Var mı", "şu an", "halde" süre sınırı değildir, 0 yaz.' },
   }),
   tool('isletme_ara', 'Hal rehberindeki onaylı işletmelerde arar (komisyoncu, soğuk hava deposu, forklift, nakliye, yemek, manav). Ad, tür, ürün ya da adresle bulur.', {
     kelimeler: words('İşletme adı, türü ya da sattığı ürün. Herhangi biri yeter.'),
@@ -56,14 +62,28 @@ module.exports = function katipAraclari({ getAds, getPins, getIhaleler, getWeath
     async ilan_ara({ kelimeler, yer, son_gun }, cards) {
       const want = matchers(kelimeler), place = matchers(yer);
       const since = son_gun > 0 ? Date.now() - son_gun * 86400000 : 0;
-      const found = (await getAds())
-        .filter(a => new Date(a.created_at).getTime() >= since)
-        .map(a => ({ a, text: normalize(`${a.title} ${a.body}`) }))
-        .filter(x => (!want.length || countHits(want, x.text)) && (!place.length || countHits(place, x.text)))
-        .sort((x, y) => String(y.a.created_at).localeCompare(String(x.a.created_at)));
+      const seen = new Set();
+      const all = (await getAds())
+        .map(a => ({ a, text: normalize(`${a.title} ${a.body}`), bas: normalize(String(a.title || a.body || '').slice(0, 120)) }))
+        .filter(x => !want.length || countHits(want, x.text))
+        .sort((x, y) => String(y.a.created_at).localeCompare(String(x.a.created_at)))
+        .filter(x => !seen.has(x.text) && seen.add(x.text));   // aynı ilan iki kez verildiyse yenisi kalır
+      // Süre ya da yer yüzünden hiç ilan kalmazsa "yok" demek yerine eldekiler, durumu anlatan notla verilir
+      let found = all.filter(x => new Date(x.a.created_at).getTime() >= since && (!place.length || countHits(place, x.text)));
+      let not;
+      if (!found.length && all.length && (since || place.length)) {
+        found = all.filter(x => !place.length || countHits(place, x.text));
+        if (found.length) not = `Son ${son_gun} günde yok; bunlar daha eski ama hala yayında olan ilanlar. Kartlarını göster.`;
+        else { found = all; not = 'İstenen yerde yok; bunlar başka yerlerdeki ilanlar. Bunu söyle ve kartlarını göster.'; }
+      }
+      // Ürünün adı başlıkta geçenler önce; yalnız metnin içinde geçenler (ör. fiyat listesi) sonra
+      if (want.length) {
+        const asil = found.filter(x => countHits(want, x.bas)), yan = found.filter(x => !countHits(want, x.bas));
+        found = [...asil.slice(0, 8), ...yan, ...asil.slice(8)];
+      }
       return {
-        toplam: found.length,
-        ilanlar: found.slice(0, 8).map(({ a }) => {
+        toplam: found.length, ...(not ? { not } : {}),
+        ilanlar: found.slice(0, 10).map(({ a }) => {
           const full = [a.title, a.body].filter(Boolean).join('\n');
           const ref = `ilan:${a.no}`;
           cards.set(ref, {
