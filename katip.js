@@ -9,7 +9,8 @@ const MODEL = 'claude-opus-5-5';
 const MAX_TURNS = 12;            // geçmişten en fazla bu kadar mesaj gönderilir
 const MAX_CHARS = 1000;          // bir mesajın en fazla uzunluğu
 const PER_IP_PER_10MIN = 40;     // kötüye kullanım ve maliyet sınırı
-const MAX_STEPS = 4;             // bir soru için en fazla bu kadar model çağrısı
+const MAX_STEPS = 4;             // yazılı bir soru için en fazla bu kadar model çağrısı
+const VOICE_STEPS = 2;           // sesli soruda bir arama turu ve cevap: son tur araçsız olduğu için cevap geldikçe okunur
 const PER_DAY_TOTAL = 1500;      // sitenin tamamı için günlük üst sınır
 
 const SYSTEM = `Sen NewHal'in "Kâtip"isin: newhal.com sitesini ve NewHal uygulamasını kullananlara yardım eden güler yüzlü bir asistansın.
@@ -77,7 +78,7 @@ function turnNote({ voice, ios }) {
   const now = new Date().toLocaleString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
   return [
     `Şu an: ${now} (Türkiye).`,
-    voice && 'Kullanıcı sesli konuşuyor ve cevabın yüksek sesle okunacak. Telefonda konuşur gibi 1-3 kısa cümle söyle. Liste, madde, başlık, kalın yazı, emoji ve bağlantı kullanma. Kart işaretlerini yine ayrı satırda en sona koy; onlar okunmaz, ekranda görünür. Soru yazıya yanlış dökülmüş olabilir, en makul anlamı al.',
+    voice && 'Kullanıcı sesli konuşuyor ve cevabın yüksek sesle okunacak. Telefonda konuşur gibi 1-3 kısa cümle söyle. Liste, madde, başlık, kalın yazı, emoji ve bağlantı kullanma. Kart işaretlerini yine ayrı satırda en sona koy; onlar okunmaz, ekranda görünür. Gereken aramaları tek seferde, birlikte yap. Soru yazıya yanlış dökülmüş olabilir, en makul anlamı al.',
     ios && 'Kullanıcı iPhone uygulamasında. Para Puan satın almaktan ve Android uygulamasından söz etme.',
   ].filter(Boolean).join('\n');
 }
@@ -118,16 +119,16 @@ module.exports = function katip(app, { getApiKey, getIp, araclar, createClient =
   const REFUSED = 'Bu konuda yardımcı olamıyorum. NewHal\'i kullanmakla ilgili başka bir sorunuz varsa sorabilirsiniz.';
 
   // Model araç istedikçe çalıştırır, bitince tüm cevabı döndürür. Yazılan her parça onText ile iletilir.
-  async function answer(client, messages, { signal, onText, onStatus }) {
+  async function answer(client, messages, { maxSteps, signal, onText, onStatus }) {
     const cards = new Map();
     let reply = '';
-    for (let step = 1; step <= MAX_STEPS; step++) {
+    for (let step = 1; step <= maxSteps; step++) {
       const stream = client.beta.messages.stream({
         model: MODEL,
         max_tokens: 16000,
         system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
         tools: araclar.TOOLS,
-        tool_choice: { type: step < MAX_STEPS ? 'auto' : 'none' },
+        tool_choice: { type: step < maxSteps ? 'auto' : 'none' },
         messages,
         // Sohbet yardımı: düşük efor hızlı ve yeterli
         output_config: { effort: 'low' },
@@ -190,11 +191,12 @@ module.exports = function katip(app, { getApiKey, getIp, araclar, createClient =
     };
     try {
       const { reply, cards } = await answer(createClient(apiKey), messages, {
+        maxSteps: body.voice === true ? VOICE_STEPS : MAX_STEPS,
         signal: abort.signal, onText: d => send({ d }), onStatus: s => send({ s }),
       });
       if (!live) return res.json({ reply: reply.replace(/[ \t]*\[\[[^\]\n]*\]\][ \t]*\n?/g, '').trim() });
-      // Yalnız cevapta adı geçen kartlar gönderilir
-      send({ son: reply, kartlar: [...cards.values()].filter(c => reply.includes(`[[${c.ref}]]`)) });
+      // Yalnız cevapta adı geçen kartlar, cevaptaki sırayla gönderilir
+      send({ son: reply, kartlar: [...new Set([...reply.matchAll(/\[\[([^\]\n]+)\]\]/g)].map(m => m[1]))].map(ref => cards.get(ref)).filter(Boolean) });
       res.end();
     } catch (err) {
       if (abort.signal.aborted) return;

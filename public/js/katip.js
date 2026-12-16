@@ -26,7 +26,7 @@
       });
   }
   // [[ilan:12]] gibi kart işaretleri ve yazılmakta olan yarım işaret metinde görünmez
-  const plain = text => String(text).replace(/[ \t]*\[\[[^\]\n]*\]\][ \t]*\n?/g, '').replace(/\[(\[[^\]\n]*\]?)?$/, '').trim();
+  const plain = text => String(text).replace(/[ \t]*\[\[[^\]\n]*\]\][ \t]*\n?/g, '').replace(/\[(\[[^\]\n]*\]?)?$/, '').replace(/\n{3,}/g, '\n\n').trim();
   const scrollDown = () => { msgs.scrollTop = msgs.scrollHeight; };
 
   function el(tag, cls, text) {
@@ -232,6 +232,12 @@
       if (VOICE.canSpeak() && VOICE.clean(rest.slice(0, cut))) { VOICE.speak(rest.slice(0, cut)); setVoice('konusuyor'); }
     };
 
+    // Arama sürerken sessizlik olmasın: "İlanlara bakıyorum" der
+    const sayWaiting = label => {
+      if (!spoken || !voice.on || said || mine.signal.aborted || document.hidden || !VOICE.canSpeak()) return;
+      VOICE.speak(label); voiceText.textContent = label;
+    };
+
     try {
       const r = await fetch('/api/katip', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: mine.signal,
@@ -243,7 +249,7 @@
       if (!r.ok || !r.body) error = (await r.json().catch(() => ({}))).error;
       else await readLines(r.body, m => {
         if (m.d) { full += m.d; out.innerHTML = format(plain(full)); scrollDown(); sayReady(false); }
-        else if (m.s) { if (!full) typing(m.s); }
+        else if (m.s) { if (!full) typing(m.s); sayWaiting(m.s); }
         else if (m.hata) error = m.hata;
         else if (m.son !== undefined) final = m;
       });
