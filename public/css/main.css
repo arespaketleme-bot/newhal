@@ -1362,6 +1362,14 @@ button, a { cursor: pointer; text-decoration: none; border: none; background: no
   }
   .bottom-nav-item svg { width: 22px; height: 22px; }
   .bottom-nav-item.active { color: var(--green-400); }
+  /* Profil düğmesinde okunmamış bildirim sayısı */
+  .bottom-nav-item[data-tab="profile"] { position: relative; }
+  .bottom-nav-item .bottom-nav-badge {
+    position: absolute; top: 3px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
+    margin: 0; border-radius: 9px; background: #ef4444; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+    box-shadow: 0 0 0 2px var(--bg-card, #fff);
+  }
+  .bottom-nav-item .bottom-nav-badge[hidden] { display: none; }
   .bottom-nav-add {
     width: 54px; height: 54px; flex-shrink: 0; margin: -26px 6px 0; border-radius: 50%;
     display: flex; align-items: center; justify-content: center; cursor: pointer;

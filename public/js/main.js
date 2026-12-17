@@ -4953,7 +4953,7 @@ async function sendDirectMessage(event, partnerId) {
 
 // ── Takip ve mesaj bildirimleri ───────────────────────────────
 function updateNotificationBadges(unread) {
-  ['notificationUnreadBadge', 'mobileNotificationUnreadBadge'].forEach(id => {
+  ['notificationUnreadBadge', 'mobileNotificationUnreadBadge', 'bottomNotificationUnreadBadge'].forEach(id => {
     const badge = document.getElementById(id);
     if (!badge) return;
     badge.textContent = unread > 99 ? '99+' : String(unread || '');
