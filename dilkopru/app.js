@@ -158,7 +158,7 @@ const pages = {
     app.querySelectorAll('.chip').forEach(c => c.onclick = () => { app.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.add('on'); lang = c.dataset.l; });
     $('#pick').onsubmit = e => { e.preventDefault(); location.hash = '#/ogretmenler?dil=' + encodeURIComponent(lang); };
     const list = (await api('/api/teachers')).slice(0, 3);
-    $('#feat').innerHTML = list.map(teacherCard).join('');
+    if (list.length) $('#feat').innerHTML = list.map(teacherCard).join(''); else $('#feat').closest('section').remove();
     $('#paketler').innerHTML = await paketHTML(); paketBagla($('#paketler'));
   },
 
@@ -173,7 +173,7 @@ const pages = {
       <div id="list" class="grid"><p class="mute">Yükleniyor…</p></div>`;
     $('#lang').onchange = e => location.hash = '#/ogretmenler' + (e.target.value ? '?dil=' + encodeURIComponent(e.target.value) : '');
     const list = await api('/api/teachers?lang=' + encodeURIComponent(q.get('dil') || ''));
-    $('#list').innerHTML = list.length ? list.map(teacherCard).join('') : '<p class="mute">Bu dilde henüz öğretmen yok.</p>';
+    $('#list').innerHTML = list.length ? list.map(teacherCard).join('') : `<div class="card" style="grid-column:1/-1;text-align:center;padding:36px"><div style="font-size:44px">🌱</div><h3>${q.get('dil') ? 'Bu dilde öğretmenler çok yakında' : 'Öğretmenlerimiz çok yakında'}</h3><p class="mute">Yurt dışında yaşayan öğretmenlerimiz katılmaya başlıyor. Sen de öğretmensen hemen yerini al.</p><a class="btn sun" href="#/kayit?rol=teacher">Öğretmen olarak katıl →</a></div>`;
   },
 
   ogretmen: async q => {

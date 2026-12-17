@@ -33,43 +33,37 @@ const verify = (pw, stored) => {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 };
 
-function ornekVeri() {
-  const S = { seq: 1, users: [], teachers: {}, slots: [], bookings: [], sessions: {} };
-  const demo = [
-    ['Emily Carter', 'İngiltere', 'İngilizce', 'Londra\'da yaşıyorum. 8 yıldır yetişkinlere ve gençlere konuşma pratiği yaptırıyorum. IELTS hazırlığında da destek veririm.', 600],
-    ['Lukas Becker', 'Almanya', 'Almanca, İngilizce', 'Berlinliyim. Goethe sınavlarına hazırlık ve günlük Almanca konuşma dersleri veriyorum.', 550],
-    ['Sofía Martínez', 'İspanya', 'İspanyolca', 'Madrid\'den eğlenceli ve konuşma odaklı İspanyolca dersleri.', 450],
-    ['James Miller', 'ABD', 'İngilizce', 'New York\'ta öğretmenim. İş İngilizcesi, mülakat ve sunum pratiği.', 750],
-  ];
-  for (const [name, country, languages, bio, price] of demo) {
-    const id = S.seq++;
-    S.users.push({ id, role: 'teacher', name, email: `ornek${id}@dilkopru.local`, pass: hash(crypto.randomBytes(12).toString('hex')), demo: true });
-    S.teachers[id] = { country, languages, bio, price, photo: '' };
+const bosVeri = () => ({ seq: 1, users: [], teachers: {}, slots: [], bookings: [], sessions: {} });
+
+// Eski örnek öğretmenleri, saatlerini ve onlarla ayrılmış dersleri siler; harcanan ders hakları geri verilir.
+function ornekleriTemizle(S) {
+  const demo = new Set(S.users.filter(u => u.demo).map(u => u.id));
+  if (!demo.size) return false;
+  const demoSlot = new Set(S.slots.filter(s => demo.has(s.teacher_id)).map(s => s.id));
+  for (const b of S.bookings.filter(b => demoSlot.has(b.slot_id))) {
+    const u = S.users.find(x => x.id === b.student_id);
+    if (u && b.status === 'paid') u.credits = (u.credits || 0) + 1;
   }
-  return S;
+  S.bookings = S.bookings.filter(b => !demoSlot.has(b.slot_id));
+  S.slots = S.slots.filter(s => !demoSlot.has(s.id));
+  S.users = S.users.filter(u => !demo.has(u.id));
+  for (const id of demo) delete S.teachers[id];
+  for (const [t, uid] of Object.entries(S.sessions)) if (demo.has(uid)) delete S.sessions[t];
+  return true;
 }
 
 module.exports = function dilKopru(app, { db }) {
   let S = null, yukleniyor = null, zaman = null;
   const hazirla = async () => {
     if (S) return S;
-    if (!yukleniyor) yukleniyor = db.getPrivateJson(DOSYA).then(v => { S = v && v.users ? v : ornekVeri(); if (!v) kaydet(); return S; }).finally(() => { yukleniyor = null; });
+    if (!yukleniyor) yukleniyor = db.getPrivateJson(DOSYA).then(v => { S = v && v.users ? v : bosVeri(); if (ornekleriTemizle(S)) kaydet(); return S; }).finally(() => { yukleniyor = null; });
     return yukleniyor;
   };
   const kaydet = () => { clearTimeout(zaman); zaman = setTimeout(() => db.savePrivateJson(DOSYA, S).catch(e => console.error('DilKöprü kaydedilemedi:', e.message)), 800); };
 
-  // Örnek öğretmenlerin boş saatleri hep ileriye doğru tazelenir
+  // geçmişte kalmış ve kimsenin almadığı saatleri temizle
   const ornekSaatler = () => {
-    const now = Date.now();
-    for (const u of S.users.filter(u => u.demo)) {
-      for (let d = 1; d <= 5; d++) for (const h of [7, 10, 15, 17]) {
-        const t = new Date(); t.setUTCDate(t.getUTCDate() + d); t.setUTCHours(h, 0, 0, 0);
-        const iso = t.toISOString();
-        if (!S.slots.some(s => s.teacher_id === u.id && s.starts_at === iso)) S.slots.push({ id: S.seq++, teacher_id: u.id, starts_at: iso, minutes: 50 });
-      }
-    }
-    // geçmişte kalmış ve kimsenin almadığı saatleri temizle
-    const booked = new Set(S.bookings.map(b => b.slot_id));
+    const booked = new Set(S.bookings.map(b => b.slot_id)), now = Date.now();
     S.slots = S.slots.filter(s => booked.has(s.id) || new Date(s.starts_at).getTime() > now);
   };
 
