@@ -5058,6 +5058,7 @@ async function loadNotifications() {
   try {
     const { notifications, unread } = await messagesRequest('/api/notifications');
     updateNotificationBadges(unread || 0);
+    document.getElementById('notificationsTools').hidden = !unread;
     if (!notifications.length) { list.innerHTML = '<p class="notifications-state">Henüz bildiriminiz yok.</p>'; return; }
     list.innerHTML = notifications.map(item => {
       const kind = item.type;
@@ -5074,6 +5075,17 @@ async function loadNotifications() {
       </button>`;
     }).join('');
   } catch (err) { list.innerHTML = `<p class="notifications-state">${escHtml(err.message)}</p>`; }
+}
+
+async function markAllNotificationsRead() {
+  const button = document.getElementById('notificationsReadAll');
+  button.disabled = true;
+  try {
+    await messagesRequest('/api/notifications/read-all', { method: 'POST' });
+    showToast('Tüm bildirimler okundu', 'success');
+    await loadNotifications();
+  } catch (err) { showToast(err.message, 'error'); }
+  finally { button.disabled = false; }
 }
 
 async function openNotification(notificationId, type, actorId) {

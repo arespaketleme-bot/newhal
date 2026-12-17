@@ -165,6 +165,14 @@ module.exports = function registerSocial(app, { supabase, requireAuth, jwt, JWT_
     });
   });
 
+  // Tümünü okundu işaretle
+  app.post('/api/notifications/read-all', requireUser, async (req, res) => {
+    const { error } = await supabase.from('user_notifications').update({ read_at: new Date().toISOString() })
+      .eq('recipient_id', userId(req.user.id)).is('read_at', null);
+    if (error) return tableError(res);
+    res.json({ read: true });
+  });
+
   app.patch('/api/notifications/:id/read', requireUser, async (req, res) => {
     const id = userId(req.params.id);
     if (!id) return res.status(404).json({ error: 'Bildirim bulunamadı' });

@@ -3246,3 +3246,5 @@ body { overflow-x: clip; max-width: 100%; }
 
 /* Profil sayfasının üstündeki Bildirimler düğmesi */
 .pf-notif { display: flex; align-items: center; gap: 6px; margin: 0 44px 12px 0; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-1); font-size: 15px; font-weight: 600; cursor: pointer; }
+.notifications-tools { display: flex; justify-content: flex-end; padding: 10px 16px 0; }
+.notifications-tools[hidden] { display: none; }
