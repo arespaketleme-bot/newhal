@@ -6553,3 +6553,71 @@ function watchBalanceAfterTelegram() {
     } catch {}
   }, 5000);
 }
+// ── Android uygulaması: ilk açılışta bildirim izni iste ───────
+// Uygulamayı yükleyen üyeye bir kez sorulur. "Sonra" derse 3 gün sonra tekrar sorulur.
+const PUSH_ASK_KEY = 'newhal_bildirim_sor';
+async function subscribeAppPush() {
+  const { publicKey } = await messagesRequest('/api/push/public-key');
+  const registration = await navigator.serviceWorker.ready;
+  let sub = await registration.pushManager.getSubscription();
+  if (!sub) sub = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToBytes(publicKey) });
+  await messagesRequest('/api/push/subscriptions', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sub),
+  });
+}
+function showAppPushAsk() {
+  if (document.getElementById('appPushAsk')) return;
+  const box = document.createElement('div');
+  box.id = 'appPushAsk';
+  box.className = 'app-push-ask';
+  box.innerHTML = '<div class="app-push-ask-card"><div class="app-push-ask-icon">🔔</div>'
+    + '<h3>Bildirimleri açalım mı?</h3>'
+    + '<p>Yeni mesaj, takip ve fiyat haberlerini anında öğren. İstediğin zaman kapatabilirsin.</p>'
+    + '<button type="button" class="app-push-ask-yes">Bildirimleri aç</button>'
+    + '<button type="button" class="app-push-ask-no">Sonra</button></div>';
+  document.body.appendChild(box);
+  const close = () => box.remove();
+  box.querySelector('.app-push-ask-no').onclick = () => {
+    try { localStorage.setItem(PUSH_ASK_KEY, String(Date.now())); } catch {}
+    close();
+  };
+  box.querySelector('.app-push-ask-yes').onclick = async () => {
+    close();
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        try { localStorage.setItem(PUSH_ASK_KEY, String(Date.now())); } catch {}
+        return showToast('Bildirim izni verilmedi. Profil > Bildirimler bölümünden açabilirsin.', 'error');
+      }
+      await subscribeAppPush();
+      try { localStorage.setItem(PUSH_ASK_KEY, 'acik'); } catch {}
+      showToast('Bildirimler açıldı 🔔', 'success');
+    } catch (err) {
+      showToast('Bildirimler açılamadı, daha sonra tekrar dene', 'error');
+    }
+  };
+}
+async function checkAppPushPermission() {
+  if (window.NEWHAL_NATIVE || !inNativeApp() || !readToken('userToken')) return false;
+  if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return true;
+  if (Notification.permission === 'denied') return true;
+  if (Notification.permission === 'granted') {
+    // İzin var ama kayıt yoksa sessizce kaydet
+    try { await subscribeAppPush(); } catch {}
+    return true;
+  }
+  let last = '';
+  try { last = localStorage.getItem(PUSH_ASK_KEY) || ''; } catch {}
+  if (last && last !== 'acik' && Date.now() - Number(last) < 3 * 24 * 60 * 60 * 1000) return true;
+  showAppPushAsk();
+  return true;
+}
+// Üye giriş yapınca da sorabilmek için kısa aralıklarla bakar, bir kez çalışınca durur
+(function () {
+  let tries = 0;
+  const t = setInterval(async () => {
+    tries++;
+    if (await checkAppPushPermission() || tries > 360) clearInterval(t);
+  }, 5000);
+  setTimeout(() => checkAppPushPermission().then(done => { if (done) clearInterval(t); }), 2500);
+})();
