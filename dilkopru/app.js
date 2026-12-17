@@ -20,23 +20,42 @@ async function api(p, body) {
 }
 const msg = (el, text, ok) => { el.innerHTML = `<div class="msg ${ok ? 'ok' : 'err'}">${esc(text)}</div>`; };
 
+const SEG = {
+  bireysel: { ad: 'Bireysel', h: 'Doğru öğretmenle <em>yabancı dil</em> öğren', p: 'Yurt dışında yaşayan öğretmenlerle birebir canlı ders. Akıllı eşleştirmemiz sana en uygun öğretmeni bulsun.', goal: 'Konuşma' },
+  cocuk: { ad: 'Çocuklar', h: 'Çocuğun dili <em>oyunla</em> öğrensin', p: 'Çocuklarla çalışmayı bilen, ana dili konuşan öğretmenlerle birebir, eğlenceli dersler.', goal: 'Çocuk' },
+  is: { ad: 'İş', h: 'İş hayatı için <em>akıcı</em> konuş', p: 'Toplantı, sunum, mülakat ve yazışma pratiği. Sektörünü bilen öğretmenlerle birebir.', goal: 'İş' },
+  sinav: { ad: 'Sınav', h: 'Sınava <em>hazır</em> gir', p: 'IELTS, TOEFL, YDS, Goethe ve DELE için birebir hazırlık. Eksiklerine odaklanan dersler.', goal: 'Sınav' },
+};
 async function refreshMe() {
   const d = await api('/api/me'); ME = d.user; TPAY = d.teacherPay; CANCELH = d.cancelHours;
-  $('#nav').innerHTML = `<a href="#/ogretmenler">Öğretmenler</a><a href="#/fiyatlar">Fiyatlar</a>` + (ME
-    ? `${ME.role === 'teacher' ? '<a href="#/panel">Öğretmen paneli</a>' : ''}<a href="#/derslerim">Derslerim</a>
-       <span class="mute">${esc(ME.name)}${ME.role === 'student' ? ` · <b>${ME.credits} ders hakkı</b>` : ''}</span><a href="#" id="out">Çıkış</a>`
-    : `<a href="#/giris">Giriş</a><a class="btn sm" href="#/kayit">Ücretsiz kayıt</a>`);
+  const seg = new URLSearchParams(location.hash.split('?')[1]).get('b') || (location.hash.replace(/^#\/?/, '') === '' ? 'bireysel' : '');
+  $('#nav').innerHTML = Object.entries(SEG).map(([k, v]) => `<a class="hide-m ${seg === k ? 'on' : ''}" href="#/?b=${k}">${v.ad}</a>`).join('') +
+    `<a href="#/ogretmenler">Öğretmenler</a><a href="#/fiyatlar">Fiyatlar</a><span class="sep hide-m"></span>` + (ME
+    ? `${ME.role === 'teacher' ? '<a href="#/panel">Panelim</a>' : ''}<a href="#/derslerim">Derslerim</a>
+       <span class="mute" style="font-size:13px">${esc(ME.name)}${ME.role === 'student' ? ` · <b>${ME.credits} ders</b>` : ''}</span><a href="#" id="out">Çıkış</a>`
+    : `<a class="btn sm alt" href="#/giris">Giriş</a><a class="btn sm green" href="#/eslestir">Başla</a>`);
   const o = $('#out'); if (o) o.onclick = async e => { e.preventDefault(); await api('/api/logout', {}); await refreshMe(); location.hash = '#/'; };
 }
 
+const ytId = u => (/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/.exec(u || '') || [])[1];
+function videoAc(u) {
+  const id = ytId(u); if (!id) return window.open(u, '_blank', 'noopener');
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>`;
+  m.onclick = () => m.remove(); document.body.append(m);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-video]'); if (b) { e.preventDefault(); videoAc(b.dataset.video); } });
 const teacherCard = t => `
-      <div class="card t-card">
-        <div class="t-head">${avatar(t)}<div><b>${esc(t.name)}</b>${t.demo ? ' <span class="tag">Örnek profil</span>' : ''}<div class="mute">${esc(t.country)}${t.rating ? ' · ⭐ ' + t.rating : ''} · ${t.lessons} ders</div></div></div>
-        <div>${t.languages.split(',').map(l => `<span class="tag">${esc(l.trim())}</span>`).join('')}</div>
-        <p class="mute" style="margin:0">${esc(t.bio.slice(0, 120))}${t.bio.length > 120 ? '…' : ''}</p>
-        <div class="row sp"><span class="mute">50 dk birebir</span>
-          <a class="btn sm" href="#/ogretmen?id=${t.id}">${t.nextSlot ? 'Saat seç' : 'Profili gör'}</a></div>
-      </div>`;
+  <div class="tc">
+    <div class="ph">${t.photo ? `<img src="${esc(t.photo)}" alt="" loading="lazy">` : initials(t.name)}${t.match ? `<span class="match">%${t.match} uyum</span>` : ''}</div>
+    <div class="body">
+      <div><h3>${esc(t.name)}</h3><div class="c">${esc(t.country)}${t.rating ? ' · ⭐ ' + t.rating : ''}${t.lessons ? ` · ${t.lessons} ders` : ''}</div></div>
+      <div class="spec"><span>Dil</span><b>${esc(t.languages)}</b>${t.experience ? `<span>Deneyim</span><b>${t.experience}+ yıl</b>` : ''}${t.accent ? `<span>Aksan</span><b>${esc(t.accent)}</b>` : ''}${t.certificate ? `<span>Sertifika</span><b>${esc(t.certificate)}</b>` : ''}</div>
+      ${t.nextSlot ? `<div class="c">İlk boş saat: <b>${when(t.nextSlot)}</b></div>` : ''}
+      <div class="act">${t.video ? `<button class="btn sm ghost" data-video="${esc(t.video)}">▶ İzle</button>` : ''}<a class="btn sm" href="#/ogretmen?id=${t.id}">Saat seç</a></div>
+    </div>
+  </div>`;
+const bosOgretmen = baslik => `<div class="card" style="grid-column:1/-1;text-align:center;padding:40px"><div style="font-size:44px">🌱</div><h3>${baslik}</h3><p class="mute">Yurt dışında yaşayan öğretmenlerimiz katılmaya başlıyor. Bilgi formunu bırak, ilk öğretmenler gelince haber verelim. Öğretmensen hemen yerini al.</p><div class="row" style="justify-content:center"><a class="btn" href="#/">Bilgi al</a><a class="btn alt" href="#/kayit?rol=teacher">Öğretmen olarak katıl</a></div></div>`;
 
 const paketHTML = async () => {
   const { paketler, pesinIndirim } = await api('/api/packages');
@@ -75,91 +94,118 @@ async function paketBagla(root) {
 
 // ---- sayfalar ----
 const pages = {
-  '': async () => {
+  '': async q => {
+    const segK = SEG[q.get('b')] ? q.get('b') : 'bireysel', seg = SEG[segK];
     app.innerHTML = `
     <section class="hero"><div class="wrap">
       <div>
-        <span class="pill">🌍 Dünyanın dört bir yanından öğretmenler</span>
-        <h1>Dili, o dili <u>yaşayan</u> öğretmenden öğren</h1>
-        <p class="lead">Londra'dan, Berlin'den, Madrid'den öğretmenlerle evinden birebir görüntülü ders. Saatini sen seç, tek tıkla bağlan.</p>
-        <form class="picker" id="pick">
-          <h3>Hangi dili öğrenmek istiyorsun?</h3><small>Seç, sana uygun öğretmenleri gösterelim.</small>
-          <div class="chips">${['İngilizce', 'Almanca', 'İspanyolca', 'Fransızca', 'İtalyanca', 'Rusça', 'Arapça', 'Japonca'].map((l, i) => `<button type="button" class="chip ${i ? '' : 'on'}" data-l="${l}">${l}</button>`).join('')}</div>
-          <button class="btn sun big">Öğretmenleri göster →</button>
-        </form>
+        <h1>${seg.h}</h1>
+        <p class="lead">${seg.p}</p>
+        <div class="blob"><div class="phone"><div class="cam">👩‍🏫</div><div class="ctrl"><span>🎤</span><span>📷</span><span class="end">✕</span></div></div>
+          <div class="feat f1"><i>🎯</i>Akıllı eşleştirme</div><div class="feat f2"><i>🌍</i>Yurt dışından öğretmenler</div>
+          <div class="feat f3"><i>🕒</i>Saatini sen seç</div><div class="feat f4"><i>💬</i>%100 birebir canlı</div></div>
       </div>
-      <div class="stage">
-        <div class="screen"><div class="cam">👩‍🏫<div class="me">🧑‍🎓</div></div>
-          <div class="ctrl"><span>🎤</span><span>📷</span><span>💬</span><span class="end">✕</span></div></div>
-        <div class="bub a">Hello! 👋</div><div class="bub c">¡Hola!</div><div class="bub b">Ich kann das!</div>
-      </div>
+      <div class="leadbox"><h3>Formu doldur, eğitim danışmanımız seni arasın</h3>
+        <form id="lf">
+          <input name="name" placeholder="Adın" required maxlength="80">
+          <input name="email" type="email" placeholder="E-postan">
+          <input name="phone" type="tel" placeholder="Telefonun (05xx xxx xx xx)">
+          <label class="chk"><input type="checkbox" name="consent" required>Bilgilerimin yalnızca benimle iletişim kurmak için kullanılmasını kabul ediyorum.</label>
+          <label class="chk"><input type="checkbox" name="marketing">Kampanya ve yeniliklerden haberdar olmak istiyorum.</label>
+          <button class="btn big">Bilgi al</button><div id="lm"></div>
+          <a class="btn big alt" href="#/eslestir?hedef=${encodeURIComponent(seg.goal)}">Ya da öğretmenini şimdi bul →</a>
+        </form></div>
     </div></section>
 
-    <section class="s"><div class="wrap">
-      <div class="sh"><span class="kicker">Diller</span><h2>Hangi dili akıcı konuşmak istersin?</h2><p>Her dili, o dilin konuşulduğu ülkede yaşayan öğretmenden öğren.</p></div>
-      <div class="langs">
-        <div class="lang en"><span class="say">Hello!</span><div class="flag">🎡</div><h3>İngilizce</h3><p>Dünyanın ortak dili. İş, okul ve seyahat için.</p>
-          <ul><li>Konuşma odaklı dersler</li><li>IELTS ve TOEFL hazırlığı</li><li>İş İngilizcesi</li></ul><a class="btn" href="#/ogretmenler?dil=İngilizce">Öğretmenleri gör →</a></div>
-        <div class="lang de"><span class="say">Hallo!</span><div class="flag">🥨</div><h3>Almanca</h3><p>Almanya'da okumak ve çalışmak için ilk adım.</p>
-          <ul><li>Goethe sınav hazırlığı</li><li>Günlük konuşma pratiği</li><li>Seviyeye göre ilerleme</li></ul><a class="btn" href="#/ogretmenler?dil=Almanca">Öğretmenleri gör →</a></div>
-        <div class="lang es"><span class="say">¡Hola!</span><div class="flag">💃</div><h3>İspanyolca</h3><p>500 milyondan fazla kişinin konuştuğu dil.</p>
-          <ul><li>Eğlenceli, konuşma odaklı</li><li>Kültür ve seyahat</li><li>Sıfırdan başlangıç</li></ul><a class="btn" href="#/ogretmenler?dil=İspanyolca">Öğretmenleri gör →</a></div>
-      </div>
-    </div></section>
-
-    <section class="s tint"><div class="wrap">
-      <div class="sh"><span class="kicker">Nasıl çalışır?</span><h2>4 adımda derse başla</h2><p>Öğretmenini seç, saatini ayır, evinden bağlan.</p></div>
-      <div class="steps4">
-        <div class="step"><div class="n">1</div><h3>Dilini seç</h3><p>Öğrenmek istediğin dili seç, öğretmenleri gör.</p></div>
-        <div class="step"><div class="n">2</div><h3>Öğretmenini bul</h3><p>Profillere, fiyata ve öğrenci puanlarına bak.</p></div>
-        <div class="step"><div class="n">3</div><h3>Saatini ayır</h3><p>Boş saatler otomatik olarak senin saatinle görünür.</p></div>
-        <div class="step"><div class="n">4</div><h3>Derse katıl</h3><p>Ders saatinde görüntülü odaya tek tıkla gir.</p></div>
-      </div>
-    </div></section>
-
-    <section class="s"><div class="wrap">
-      <div class="sh"><span class="kicker">Öğretmenler</span><h2>Seni bekleyen öğretmenler</h2></div>
+    <section class="s"><div class="wrap split">
+      <div><span class="kicker">Öğretmenler</span><h2>Seçilmiş, <em>ana dili konuşan</em> öğretmenlerle tanış</h2>
+        <p class="mute">Akıllı eşleştirmemiz hedefine, seviyene ve sana uyan saate göre doğru öğretmeni bulur.</p>
+        <a class="btn" href="#/eslestir?hedef=${encodeURIComponent(seg.goal)}">Akıllı eşleştirmeyi dene</a></div>
       <div class="grid" id="feat"></div>
-      <p style="text-align:center;margin-top:24px"><a class="btn alt" href="#/ogretmenler">Tüm öğretmenler →</a></p>
     </div></section>
 
     <section class="s tint"><div class="wrap">
-      <div class="sh"><span class="kicker">Neden DilKöprü?</span><h2>Ders kitabından değil, hayattan öğren</h2></div>
-      <div class="why">
-        <div><div class="ic">🗣️</div><h3>Ana dili konuşan öğretmen</h3><p>Doğru telaffuz ve güncel, gerçek hayattan bir dil.</p></div>
-        <div><div class="ic">🎯</div><h3>Tamamen birebir</h3><p>Ders sadece sana göre ilerler. Kalabalık sınıf yok.</p></div>
-        <div><div class="ic">🕒</div><h3>Esnek saatler</h3><p>Sabah, akşam ya da hafta sonu. Saati sen seçersin.</p></div>
-        <div><div class="ic">💳</div><h3>Paketle daha ucuz</h3><p>Ders sayısı arttıkça ders başı fiyat düşer. 279 ₺'ye kadar.</p></div>
-        <div><div class="ic">⭐</div><h3>Gerçek öğrenci puanları</h3><p>Her ders sonrası öğrenciler öğretmeni puanlar.</p></div>
-        <div><div class="ic">🏠</div><h3>Evinden çık(ma)</h3><p>Bilgisayar ya da telefonla, program yüklemeden bağlan.</p></div>
+      <div class="sh"><span class="kicker">Neden DilKöprü?</span><h2>Fark yaratan <em>özelliklerimiz</em></h2></div>
+      <div class="bento">
+        <div class="big"><div class="ic">🌍</div><h3>Dili, o dilin içinde yaşayan öğretmenden öğren</h3><p>Londra'dan, Berlin'den, Madrid'den öğretmenler. Doğru telaffuz, güncel ve gerçek hayattan bir dil.</p><div class="bignum" style="margin-top:30px">50 dk</div><p>tamamen birebir canlı ders</p></div>
+        <div><div class="ic">🎯</div><h3>Akıllı eşleştirme</h3><p>Hedefin, dilin ve saatine göre sana en uygun öğretmenler sıralanır.</p></div>
+        <div class="navy"><div class="ic">🕒</div><h3>Saatler otomatik çevrilir</h3><p>Öğretmen hangi ülkede olursa olsun, saatleri hep kendi saatinle görürsün.</p></div>
+        <div><div class="ic">▶️</div><h3>Önce izle, sonra seç</h3><p>Öğretmenin tanıtım videosunu izle, deneyimini ve aksanını gör.</p></div>
+        <div><div class="ic">🔁</div><h3>Esnek iptal</h3><p>Dersten ${CANCELH} saat öncesine kadar iptal et, ders hakkın geri gelsin.</p></div>
+      </div>
+    </div></section>
+
+    <section class="s"><div class="wrap">
+      <div class="sh"><span class="kicker">Herkese göre</span><h2>Hedefine uygun <em>programı</em> seç</h2></div>
+      <div class="segs">${Object.entries(SEG).map(([k, v], i) => `<a class="seg" href="#/?b=${k}"><div class="ic">${['🙋', '🧸', '💼', '📝'][i]}</div><h3>${v.ad}</h3><p>${v.p.split('.')[0]}.</p></a>`).join('')}</div>
+    </div></section>
+
+    <section class="s tint"><div class="wrap">
+      <div class="sh"><span class="kicker">1, 2, 3, 4</span><h2>DilKöprü'de <em>nasıl başlanır?</em></h2></div>
+      <div class="steps4">
+        <div class="step"><div class="n">1</div><h3>Ücretsiz kayıt ol</h3><p>Bir dakikada hesabını aç.</p></div>
+        <div class="step"><div class="n">2</div><h3>Öğretmenini bul</h3><p>Akıllı eşleştirmeyle ya da listeden seç.</p></div>
+        <div class="step"><div class="n">3</div><h3>Paketini seç</h3><p>4 derslik tanışma paketiyle başla.</p></div>
+        <div class="step"><div class="n">4</div><h3>Derse katıl</h3><p>Ders saatinde tek tıkla görüntülü odaya gir.</p></div>
       </div>
     </div></section>
 
     <section class="s" id="fiyat"><div class="wrap">
-      <div class="sh"><span class="kicker">Fiyatlar</span><h2>Ders sayısını seç</h2><p>Ders başı 279 ₺'den başlayan fiyatlar. Önce 4 derslik tanışma paketiyle dene.</p></div>
+      <div class="sh"><span class="kicker">Fiyatlar</span><h2>Ders sayısını <em>seç</em></h2><p>Ders başı 279 ₺'den başlayan fiyatlar. Önce 4 derslik tanışma paketiyle dene.</p></div>
       <div id="paketler"></div>
     </div></section>
 
-    <section class="s faq"><div class="wrap">
+    <section class="s tint faq"><div class="wrap">
       <div class="sh"><span class="kicker">Sık sorulanlar</span><h2>Aklına takılanlar</h2></div>
+      <details><summary>Akıllı eşleştirme nasıl çalışıyor?</summary><p>Öğrenmek istediğin dili, hedefini ve uygun saatini soruyoruz. Öğretmenleri bu bilgilere, deneyimlerine ve öğrenci puanlarına göre sıralıyoruz.</p></details>
       <details><summary>Dersler nasıl yapılıyor?</summary><p>Ders saatinde "Derslerim" sayfasında "Derse katıl" düğmesi açılır. Tıklayınca görüntülü odaya girersin. Ek bir program gerekmez.</p></details>
-      <details><summary>Paketim ne kadar geçerli?</summary><p>Tanışma paketi 1 hafta, 24, 48 ve 72 derslik paketler 6 ay, 96 ve 144 derslik paketler 12 ay geçerlidir. Dersleri istediğin öğretmenle kullanabilirsin.</p></details>
-      <details><summary>Dersi iptal edebilir miyim?</summary><p>Dersten en geç 12 saat önce iptal edersen ders hakkın geri gelir.</p></details>
-      <details><summary>Bir ders ne kadar sürüyor?</summary><p>Her ders 50 dakikadır ve tamamen birebirdir.</p></details>
-      <details><summary>Öğretmen başka ülkedeyse saat karışmaz mı?</summary><p>Karışmaz. Öğretmenin boş saatleri sana otomatik olarak kendi saatinle gösterilir.</p></details>
-      <details><summary>Öğretmen olarak nasıl katılırım?</summary><p>"Öğretmen olarak katıl" ile kayıt ol, profilini ve boş saatlerini ekle. Öğrenciler seni hemen görmeye başlar.</p></details>
+      <details><summary>Paketim ne kadar geçerli?</summary><p>Tanışma paketi 1 hafta, 24, 48 ve 72 derslik paketler 6 ay, 96 ve 144 derslik paketler 12 ay geçerlidir.</p></details>
+      <details><summary>Dersi iptal edebilir miyim?</summary><p>Dersten en geç ${CANCELH} saat önce iptal edersen ders hakkın geri gelir.</p></details>
+      <details><summary>Öğretmen olarak nasıl katılırım?</summary><p>"Öğretmen olarak katıl" ile kayıt ol. Profilini, deneyimini, tanıtım videonu ve boş saatlerini ekle.</p></details>
     </div></section>
 
     <section class="s"><div class="wrap"><div class="cta">
-      <h2>İlk dersin bir tık uzağında</h2><p>Ücretsiz kayıt ol, öğretmenini seç, bu hafta konuşmaya başla.</p>
-      <div class="row" style="justify-content:center"><a class="btn sun" href="#/kayit">Ücretsiz kayıt ol →</a><a class="btn alt" href="#/kayit?rol=teacher">Öğretmen olarak katıl</a></div>
+      <div><h2>Sen de öğretmen misin?</h2><p>Yurt dışında yaşıyorsan Türkiye'deki öğrencilere evinden ders ver.</p></div>
+      <a class="btn green" href="#/kayit?rol=teacher">Öğretmen olarak katıl →</a>
     </div></div></section>`;
-    let lang = 'İngilizce';
-    app.querySelectorAll('.chip').forEach(c => c.onclick = () => { app.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.add('on'); lang = c.dataset.l; });
-    $('#pick').onsubmit = e => { e.preventDefault(); location.hash = '#/ogretmenler?dil=' + encodeURIComponent(lang); };
-    const list = (await api('/api/teachers')).slice(0, 3);
-    if (list.length) $('#feat').innerHTML = list.map(teacherCard).join(''); else $('#feat').closest('section').remove();
+    $('#lf').onsubmit = async e => {
+      e.preventDefault(); const f = e.target;
+      try { await api('/api/lead', { name: f.name.value, email: f.email.value, phone: f.phone.value, consent: f.consent.checked, marketing: f.marketing.checked, segment: segK }); f.reset(); msg($('#lm'), 'Teşekkürler! En kısa sürede seninle iletişime geçeceğiz.', true); }
+      catch (err) { msg($('#lm'), err.message); }
+    };
     $('#paketler').innerHTML = await paketHTML(); paketBagla($('#paketler'));
+    const list = (await api('/api/match?goal=' + encodeURIComponent(seg.goal))).slice(0, 4);
+    $('#feat').innerHTML = list.length ? list.map(t => teacherCard({ ...t, match: 0 })).join('') : bosOgretmen('Öğretmenlerimiz çok yakında');
+  },
+
+  eslestir: async q => {
+    const A = { hedef: q.get('hedef') || '' };
+    const sorular = [
+      ['dil', 'Hangi dili öğrenmek istiyorsun?', [['İngilizce', '🇬🇧'], ['Almanca', '🇩🇪'], ['İspanyolca', '🇪🇸'], ['Fransızca', '🇫🇷'], ['İtalyanca', '🇮🇹'], ['Rusça', '🇷🇺']]],
+      ['hedef', 'En çok neye ihtiyacın var?', [['Konuşma', '💬'], ['İş', '💼'], ['Sınav', '📝'], ['Çocuk', '🧸'], ['Başlangıç', '🌱']]],
+      ['seviye', 'Seviyen nasıl?', [['Hiç bilmiyorum', '0️⃣'], ['Biraz anlıyorum', '1️⃣'], ['Konuşabiliyorum', '2️⃣'], ['İleri seviye', '3️⃣']]],
+      ['zaman', 'Hangi saatler sana uygun?', [['Sabah (07-12)', '🌅', 'sabah'], ['Öğle (12-17)', '☀️', 'ogle'], ['Akşam (17-24)', '🌙', 'aksam'], ['Fark etmez', '🕒', '']]],
+    ];
+    const adimlar = sorular.filter(x => !(x[0] === 'hedef' && A.hedef));
+    let i = 0;
+    const ciz = () => {
+      if (i >= adimlar.length) return sonuc();
+      const [k, soru, ops] = adimlar[i];
+      app.innerHTML = `<div class="quiz"><div class="prog"><i style="width:${(i + 1) / (adimlar.length + 1) * 100}%"></i></div>
+        <span class="kicker">Adım ${i + 1} / ${adimlar.length}</span><h2>${soru}</h2>
+        <div class="opts">${ops.map(([ad, ic, v]) => `<button class="opt" data-v="${v ?? ad}"><i>${ic}</i>${ad}</button>`).join('')}</div>
+        ${i ? '<p style="margin:18px 0 0"><a href="#" id="geri">← Geri</a></p>' : ''}</div>`;
+      app.querySelectorAll('.opt').forEach(b => b.onclick = () => { A[k] = b.dataset.v; i++; ciz(); });
+      const g = $('#geri'); if (g) g.onclick = e => { e.preventDefault(); i--; ciz(); };
+    };
+    const sonuc = async () => {
+      app.innerHTML = '<p class="mute" style="text-align:center">Sana uygun öğretmenler aranıyor…</p>';
+      const list = await api(`/api/match?lang=${encodeURIComponent(A.dil)}&goal=${encodeURIComponent(A.hedef)}&time=${A.zaman || ''}`);
+      app.innerHTML = `<div class="sh"><span class="kicker">Akıllı eşleştirme</span><h2>Sana en uygun <em>${esc(A.dil)}</em> öğretmenleri</h2>
+        <p>Hedef: ${esc(A.hedef)} · Seviye: ${esc(A.seviye)}</p><p style="margin-top:10px"><a href="#/eslestir?r=${Date.now()}">Yeniden başla</a></p></div>
+        <div class="grid">${list.length ? list.map(teacherCard).join('') : bosOgretmen(`${esc(A.dil)} öğretmenlerimiz çok yakında`)}</div>`;
+    };
+    ciz();
   },
 
   fiyatlar: async () => {
@@ -168,12 +214,12 @@ const pages = {
   },
 
   ogretmenler: async q => {
-    app.innerHTML = `<div class="row sp"><h2>Öğretmenler</h2>
+    app.innerHTML = `<div class="row sp"><h2>Öğretmenler</h2><a class="btn sm ghost" href="#/eslestir">🎯 Bana uygun olanı bul</a>
       <select id="lang"><option value="">Tüm diller</option>${['İngilizce', 'Almanca', 'İspanyolca', 'Fransızca', 'İtalyanca', 'Rusça', 'Arapça', 'Japonca'].map(l => `<option ${q.get('dil') === l ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div id="list" class="grid"><p class="mute">Yükleniyor…</p></div>`;
     $('#lang').onchange = e => location.hash = '#/ogretmenler' + (e.target.value ? '?dil=' + encodeURIComponent(e.target.value) : '');
     const list = await api('/api/teachers?lang=' + encodeURIComponent(q.get('dil') || ''));
-    $('#list').innerHTML = list.length ? list.map(teacherCard).join('') : `<div class="card" style="grid-column:1/-1;text-align:center;padding:36px"><div style="font-size:44px">🌱</div><h3>${q.get('dil') ? 'Bu dilde öğretmenler çok yakında' : 'Öğretmenlerimiz çok yakında'}</h3><p class="mute">Yurt dışında yaşayan öğretmenlerimiz katılmaya başlıyor. Sen de öğretmensen hemen yerini al.</p><a class="btn sun" href="#/kayit?rol=teacher">Öğretmen olarak katıl →</a></div>`;
+    $('#list').innerHTML = list.length ? list.map(teacherCard).join('') : bosOgretmen(q.get('dil') ? 'Bu dilde öğretmenler çok yakında' : 'Öğretmenlerimiz çok yakında');
   },
 
   ogretmen: async q => {
@@ -182,6 +228,8 @@ const pages = {
     app.innerHTML = `
       <div class="card"><div class="t-head">${avatar(t, true)}<div><h2 style="margin:0">${esc(t.name)}</h2>
         <div class="mute">${esc(t.country)}${t.rating ? ' · ⭐ ' + t.rating : ''} · ${t.lessons} ders</div>
+        <div class="spec" style="margin:6px 0">${t.experience ? `<span>Deneyim</span><b>${t.experience}+ yıl</b>` : ''}${t.accent ? `<span>Aksan</span><b>${esc(t.accent)}</b>` : ''}${t.certificate ? `<span>Sertifika</span><b>${esc(t.certificate)}</b>` : ''}</div>
+        ${t.video ? `<button class="btn sm ghost" data-video="${esc(t.video)}">▶ Tanıtım videosunu izle</button>` : ''}
         <div>${t.languages.split(',').map(l => `<span class="tag">${esc(l.trim())}</span>`).join('')}</div></div></div>
         <p style="white-space:pre-line">${esc(t.bio)}</p><div class="mute">50 dakikalık birebir ders · paketindeki 1 ders hakkı kullanılır</div></div>
       <h3>Boş saatler <small class="mute">(senin saatinle)</small></h3><div id="m"></div>
@@ -232,7 +280,12 @@ const pages = {
         <label>Yaşadığın ülke<input name="country" value="${esc(p.country)}" placeholder="Örn. İngiltere"></label>
         <label>Öğrettiğin diller (virgülle)<input name="languages" value="${esc(p.languages)}" placeholder="İngilizce, Almanca"></label>
         <label>Kendini anlat<textarea name="bio">${esc(p.bio)}</textarea></label>
-                <label>Fotoğraf bağlantısı (isteğe bağlı)<input name="photo" value="${esc(p.photo)}"></label>
+        <div class="row"><label style="flex:1">Deneyim (yıl)<input name="experience" type="number" min="0" max="50" value="${p.experience || ''}"></label>
+          <label style="flex:2">Aksan<input name="accent" value="${esc(p.accent || '')}" placeholder="Örn. İngiliz aksanı"></label></div>
+        <label>Sertifika<input name="certificate" value="${esc(p.certificate || '')}" placeholder="Örn. TEFL, CELTA, DaF"></label>
+        <label>Neleri öğretirsin?</label><div class="goals">${['Konuşma', 'İş', 'Sınav', 'Çocuk', 'Başlangıç'].map(g => `<label><input type="checkbox" name="goals" value="${g}" ${(p.goals || []).includes(g) ? 'checked' : ''}>${g}</label>`).join('')}</div>
+        <label>Tanıtım videosu (YouTube bağlantısı)<input name="video" value="${esc(p.video || '')}" placeholder="https://youtu.be/..."></label>
+        <label>Fotoğraf bağlantısı<input name="photo" value="${esc(p.photo)}" placeholder="https://..."></label>
         <small class="mute" id="earn"></small>
         <button class="btn">Kaydet</button><div id="pm"></div></form>
       <div class="card"><h3 style="margin-top:0">Boş saatlerim</h3>
@@ -241,7 +294,7 @@ const pages = {
         <div id="sl" style="margin-top:10px"></div></div></div>`;
     $('#earn').textContent = `Verdiğin her 50 dakikalık ders için eline geçecek: ${tl(TPAY)}`;
     if (!p.languages) msg($('#pm'), 'Listede görünmek için dillerini yaz ve kaydet.');
-    $('#pf').onsubmit = async e => { e.preventDefault(); try { await api('/api/profile', Object.fromEntries(new FormData(e.target))); msg($('#pm'), 'Kaydedildi.', true); } catch (err) { msg($('#pm'), err.message); } };
+    $('#pf').onsubmit = async e => { e.preventDefault(); try { const fd = new FormData(e.target); await api('/api/profile', { ...Object.fromEntries(fd), goals: fd.getAll('goals') }); msg($('#pm'), 'Kaydedildi.', true); } catch (err) { msg($('#pm'), err.message); } };
     const load = async () => {
       const ss = await api('/api/my-slots');
       $('#sl').innerHTML = ss.length ? ss.map(s => `<div class="row sp" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${when(s.starts_at)}</span>
@@ -250,6 +303,19 @@ const pages = {
     };
     $('#sf').onsubmit = async e => { e.preventDefault(); try { await api('/api/slots', { starts_at: new Date(e.target.t.value).toISOString() }); $('#sm').innerHTML = ''; load(); } catch (err) { msg($('#sm'), err.message); } };
     load();
+  },
+
+  yonetim: async () => {
+    app.innerHTML = `<h2>Yönetim</h2><form class="f card" id="yf"><label>Şifre<input type="password" name="s" required></label><button class="btn">Gir</button><div id="ym"></div></form><div id="yl"></div>`;
+    $('#yf').onsubmit = async e => {
+      e.preventDefault();
+      const r = await fetch('api/leads', { headers: { 'x-sifre': e.target.s.value } }); const d = await r.json();
+      if (!r.ok) return msg($('#ym'), d.error);
+      $('#yf').remove();
+      $('#yl').innerHTML = `<p><b>${d.ogrenci}</b> öğrenci · <b>${d.ogretmen}</b> öğretmen · <b>${d.ders}</b> ders · <b>${d.leads.length}</b> bilgi formu</p>
+        <table><tr><th>Tarih</th><th>Ad</th><th>E-posta</th><th>Telefon</th><th>Bölüm</th><th>Kampanya izni</th></tr>
+        ${d.leads.map(l => `<tr><td>${when(l.tarih)}</td><td>${esc(l.name)}</td><td>${esc(l.email)}</td><td>${esc(l.phone)}</td><td>${esc(SEG[l.segment]?.ad || '')}</td><td>${l.marketing ? 'Evet' : 'Hayır'}</td></tr>`).join('')}</table>`;
+    };
   },
 
   derslerim: async () => {
@@ -283,5 +349,5 @@ async function route() {
   try { await page(new URLSearchParams(qs)); } catch (e) { app.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
   window.scrollTo(0, 0);
 }
-window.onhashchange = route;
+window.onhashchange = () => { refreshMe(); route(); };
 refreshMe().then(route);

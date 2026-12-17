@@ -17,6 +17,9 @@ const PAKETLER = [
   { id: 'p144', ad: '144 Ders', ders: 144, birim: 279, liste: 480, ay: 12 },
 ];
 const PESIN_INDIRIM = 0.1; // tek seferde ödeyene ek indirim
+const HEDEFLER = ['Konuşma', 'İş', 'Sınav', 'Çocuk', 'Başlangıç'];
+const ZAMANLAR = { sabah: [7, 12], ogle: [12, 17], aksam: [17, 24] }; // Türkiye saati
+const trSaat = iso => (new Date(iso).getUTCHours() + 3) % 24;
 const OGRETMEN_UCRETI = Number(process.env.DILKOPRU_OGRETMEN_UCRETI || 200); // öğretmene ders başı ödenen
 const IPTAL_SAAT = 12; // dersten en geç kaç saat önce iptal edilip hak geri alınabilir
 const paketFiyat = (p, plan) => {
@@ -132,6 +135,42 @@ module.exports = function dilKopru(app, { db }) {
     u.credits = (u.credits || 0) + p.ders;
     kaydet(); res.json({ credits: u.credits });
   });
+  // Akıllı eşleştirme: dil, hedef ve uygun saate göre öğretmenleri puanlar
+  router.get('/api/match', (req, res) => {
+    ornekSaatler();
+    const lang = String(req.query.lang || '').toLocaleLowerCase('tr'), goal = String(req.query.goal || ''), zaman = ZAMANLAR[req.query.time];
+    const now = nowIso();
+    const list = S.users.filter(u => u.role === 'teacher' && S.teachers[u.id]?.languages).map(u => {
+      const t = teacherRow(u.id);
+      const bos = S.slots.filter(s => s.teacher_id === u.id && !slotBooking(s.id) && s.starts_at > now);
+      const uygun = zaman ? bos.filter(s => { const h = trSaat(s.starts_at); return h >= zaman[0] && h < zaman[1]; }) : bos;
+      let puan = 0;
+      if (!lang || t.languages.toLocaleLowerCase('tr').includes(lang)) puan += 45; else return null;
+      if (!goal || (t.goals || []).includes(goal)) puan += 25;
+      puan += Math.min(15, uygun.length * 3);
+      puan += Math.min(10, (t.experience || 0));
+      if (t.rating) puan += t.rating;
+      return { ...t, nextSlot: (uygun[0] || bos[0])?.starts_at || null, match: Math.min(99, Math.round(puan)) };
+    }).filter(Boolean).sort((a, b) => b.match - a.match);
+    res.json(list.slice(0, 12));
+  });
+  // Bilgi alma formu: ad, e-posta, telefon. Sadece izin verenler kaydedilir.
+  router.post('/api/lead', (req, res) => {
+    const b = req.body || {};
+    const name = String(b.name || '').trim().slice(0, 80), email = String(b.email || '').trim().slice(0, 120), phone = String(b.phone || '').replace(/[^\d+ ]/g, '').slice(0, 20);
+    if (!name || (!/^\S+@\S+\.\S+$/.test(email) && phone.replace(/\D/g, '').length < 10)) return err(res, 400, 'Adını ve e-posta ya da telefonunu yaz.');
+    if (!b.consent) return err(res, 400, 'Devam etmek için onay kutusunu işaretle.');
+    S.leads = S.leads || [];
+    if (S.leads.length > 50000) return err(res, 503, 'Şu an alınamıyor.');
+    S.leads.push({ name, email, phone, segment: String(b.segment || '').slice(0, 20), marketing: !!b.marketing, tarih: nowIso() });
+    kaydet(); res.json({ ok: true });
+  });
+  router.get('/api/leads', (req, res) => {
+    const sifre = process.env.DILKOPRU_ADMIN_SIFRE || process.env.ADMIN_PASSWORD || '';
+    const g = String(req.headers['x-sifre'] || '');
+    if (!sifre || g.length !== sifre.length || !crypto.timingSafeEqual(Buffer.from(g), Buffer.from(sifre))) return err(res, 401, 'Şifre yanlış.');
+    res.json({ leads: (S.leads || []).slice().reverse(), ogrenci: S.users.filter(u => u.role === 'student').length, ogretmen: S.users.filter(u => u.role === 'teacher').length, ders: S.bookings.length });
+  });
   router.get('/api/teachers', (req, res) => {
     ornekSaatler();
     const lang = String(req.query.lang || '').trim().toLocaleLowerCase('tr');
@@ -156,6 +195,9 @@ module.exports = function dilKopru(app, { db }) {
     const b = req.body || {};
     S.teachers[req.me.id] = {
       country: String(b.country || '').slice(0, 60), languages: String(b.languages || '').slice(0, 120), bio: String(b.bio || '').slice(0, 1500),
+      experience: Math.max(0, Math.min(50, Math.round(Number(b.experience) || 0))), accent: String(b.accent || '').slice(0, 40),
+      certificate: String(b.certificate || '').slice(0, 60), video: /^https:\/\//.test(b.video || '') ? String(b.video).slice(0, 300) : '',
+      goals: (Array.isArray(b.goals) ? b.goals : String(b.goals || '').split(',')).map(x => String(x).trim()).filter(x => HEDEFLER.includes(x)),
       photo: /^https:\/\//.test(b.photo || '') ? String(b.photo).slice(0, 400) : '',
     };
     kaydet(); res.json(teacherRow(req.me.id));
