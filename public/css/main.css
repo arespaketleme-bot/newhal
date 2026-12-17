@@ -3243,3 +3243,6 @@ body { overflow-x: clip; max-width: 100%; }
 /* Uygulama indirme, yükleme ve WhatsApp düğmeleri: sayfanın en altında */
 .footer-actions { flex: 1 1 100%; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; }
 .footer-actions .nav-chip, .footer-actions .nav-apk { height: 44px; min-height: 44px; padding: 0 16px; }
+
+/* Profil sayfasının üstündeki Bildirimler düğmesi */
+.pf-notif { display: flex; align-items: center; gap: 6px; margin: 0 44px 12px 0; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-1); font-size: 15px; font-weight: 600; cursor: pointer; }

@@ -751,6 +751,9 @@
       <div class="pf" id="profileShell">
         <button type="button" class="modal-close pf-close" onclick="closeProfileModal()" aria-label="Profili kapat">✕</button>
 
+        <!-- Bildirimler: telefonda alt menüdeki Profil düğmesindeki sayı buraya yönlendirir -->
+        <button type="button" class="pf-notif" onclick="openNotifications()">🔔 Bildirimler <span class="notification-unread-badge" id="profileNotificationUnreadBadge" hidden></span></button>
+
         <!-- Kimlik kartı -->
         <header class="pf-hero">
           <label class="pf-avatar-wrap" title="Fotoğrafı değiştir">
