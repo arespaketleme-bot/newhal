@@ -86,3 +86,17 @@ table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;borde
 td,th{padding:12px;border-bottom:1px solid var(--line);text-align:left;font-size:15px;vertical-align:middle}
 .st{font-size:13px;border-radius:99px;padding:3px 11px;white-space:nowrap;font-weight:800} .st.pending_payment{background:#fff0ea;color:#a3330b} .st.paid{background:#e9fbef;color:#166534} .st.done{background:#e8f1ff;color:#1d4ed8}
 @media(max-width:860px){.hero .wrap,.langs,.why{grid-template-columns:1fr}.steps4{grid-template-columns:1fr 1fr}.hero h1{font-size:38px}.stage{max-width:340px;margin:0 auto}.sh h2,.cta h2{font-size:30px}td,th{font-size:13px;padding:8px}nav{gap:10px}}
+/* paketler */
+.tanis{max-width:760px;margin:0 auto 16px;background:var(--sky);color:#fff;border-radius:20px;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 5px 0 #1d6fd6}
+.tanis b{font-size:20px;display:block}.tanis small{opacity:.9}.tp{font-weight:900;font-size:24px}
+.paket-wrap{max-width:760px;margin:0 auto}
+.plan{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.plan button{font:inherit;font-weight:900;border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px;cursor:pointer;position:relative}
+.plan button.on{background:var(--sun);border-color:var(--sun)}.plan em{font-style:normal;font-size:12px;background:var(--ink);color:#fff;border-radius:99px;padding:2px 8px;margin-left:6px}
+.pk{display:flex;align-items:center;gap:14px;background:#fff;border:2px solid var(--line);border-radius:18px;padding:16px 20px;margin-bottom:10px;cursor:pointer;flex-direction:row;font-weight:500}
+.pk:has(input:checked){border-color:var(--orange);background:#fff8f4}.pk input{width:22px;height:22px;accent-color:var(--orange)}
+.pk-l{flex:1}.pk-l b{font-size:20px;font-weight:900}.pk-l small{display:block;color:var(--mute)}
+.ay{font-size:12px;font-weight:900;background:var(--ink);color:#fff;border-radius:99px;padding:2px 9px;vertical-align:middle}.ay.hot{background:var(--orange)}
+.pk-r{text-align:right}.pk-r s{display:block;color:var(--mute);font-size:14px}.pk-r .u{font-weight:900;font-size:22px}.pk-r small{font-size:14px}
+.ozet{display:flex;justify-content:space-between;align-items:center;background:#f3f9ff;border-radius:16px;padding:16px 20px;margin:14px 0;font-weight:800}
+@media(max-width:600px){.pk{padding:12px}.pk-l b{font-size:17px}.pk-r .u{font-size:18px}}

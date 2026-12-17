@@ -7,7 +7,23 @@ const crypto = require('crypto');
 
 const KLASOR = path.join(__dirname, 'dilkopru');
 const DOSYA = 'dilkopru.json';
-const COMMISSION = Number(process.env.DILKOPRU_KOMISYON || 0.2);
+// Ders paketleri: öğrenci paket alır, her ders 1 hak düşer. Fiyatlar rakiplerin biraz altında tutuldu.
+const PAKETLER = [
+  { id: 'tanisma', ad: 'Tanışma Paketi', ders: 4, toplam: 39.9, ay: 0, gun: 7 },
+  { id: 'p24', ad: '24 Ders', ders: 24, birim: 399, liste: 690, ay: 6 },
+  { id: 'p48', ad: '48 Ders', ders: 48, birim: 349, liste: 590, ay: 6 },
+  { id: 'p72', ad: '72 Ders', ders: 72, birim: 319, liste: 540, ay: 6, populer: true },
+  { id: 'p96', ad: '96 Ders', ders: 96, birim: 299, liste: 510, ay: 12 },
+  { id: 'p144', ad: '144 Ders', ders: 144, birim: 279, liste: 480, ay: 12 },
+];
+const PESIN_INDIRIM = 0.1; // tek seferde ödeyene ek indirim
+const OGRETMEN_UCRETI = Number(process.env.DILKOPRU_OGRETMEN_UCRETI || 200); // öğretmene ders başı ödenen
+const IPTAL_SAAT = 12; // dersten en geç kaç saat önce iptal edilip hak geri alınabilir
+const paketFiyat = (p, plan) => {
+  const toplam = p.toplam ?? p.birim * p.ders;
+  const pesin = plan === 'pesin' && p.ay ? Math.round(toplam * (1 - PESIN_INDIRIM)) : toplam;
+  return { toplam: pesin, aylik: p.ay ? Math.round(toplam / p.ay) : null };
+};
 const COOKIE = 'dk_sid';
 
 const hash = (pw, salt = crypto.randomBytes(16).toString('hex')) => salt + ':' + crypto.scryptSync(pw, salt, 32).toString('hex');
@@ -61,7 +77,7 @@ module.exports = function dilKopru(app, { db }) {
     const m = new RegExp(`(?:^|;\\s*)${COOKIE}=([a-f0-9]+)`).exec(req.headers.cookie || '');
     const uid = m && S.sessions[m[1]];
     const u = uid && S.users.find(x => x.id === uid);
-    return u ? { id: u.id, role: u.role, name: u.name, email: u.email } : null;
+    return u ? { id: u.id, role: u.role, name: u.name, email: u.email, credits: u.credits || 0 } : null;
   };
   const login = (res, uid) => {
     const t = crypto.randomBytes(24).toString('hex');
@@ -74,7 +90,8 @@ module.exports = function dilKopru(app, { db }) {
     const t = S.teachers[id];
     const mine = S.bookings.filter(b => S.slots.find(s => s.id === b.slot_id)?.teacher_id === id);
     const rated = mine.filter(b => b.rating);
-    return { id, name: u.name, demo: !!u.demo, ...t,
+    const { price, ...rest } = t;
+    return { id, name: u.name, demo: !!u.demo, ...rest,
       rating: rated.length ? Math.round(rated.reduce((a, b) => a + b.rating, 0) / rated.length * 10) / 10 : null,
       lessons: mine.filter(b => b.status !== 'pending_payment').length };
   };
@@ -107,8 +124,20 @@ module.exports = function dilKopru(app, { db }) {
     if (m) { delete S.sessions[m[1]]; kaydet(); }
     res.setHeader('Set-Cookie', `${COOKIE}=; Path=/dilkopru; Max-Age=0`); res.json({ ok: true });
   });
-  router.get('/api/me', (req, res) => res.json({ user: req.me, profile: req.me?.role === 'teacher' ? teacherRow(req.me.id) : null, commission: COMMISSION }));
+  router.get('/api/me', (req, res) => res.json({ user: req.me, profile: req.me?.role === 'teacher' ? teacherRow(req.me.id) : null, teacherPay: OGRETMEN_UCRETI, cancelHours: IPTAL_SAAT }));
 
+  router.get('/api/packages', (req, res) => res.json({ pesinIndirim: PESIN_INDIRIM, paketler: PAKETLER.map(p => ({ ...p, pesin: paketFiyat(p, 'pesin'), aylik: paketFiyat(p, 'aylik') })) }));
+  // Şimdilik deneme ödemesi: para çekilmez, haklar hemen eklenir. Gerçek ödeme bağlanınca burası değişecek.
+  router.post('/api/buy', (req, res) => {
+    if (req.me?.role !== 'student') return err(res, 403, 'Paket almak için öğrenci olarak giriş yapın.');
+    const p = PAKETLER.find(x => x.id === req.body?.pkg); if (!p) return err(res, 400, 'Paket bulunamadı.');
+    const u = S.users.find(x => x.id === req.me.id);
+    if (p.id === 'tanisma' && (u.purchases || []).some(x => x.pkg === 'tanisma')) return err(res, 400, 'Tanışma paketi bir kez alınabilir.');
+    const plan = req.body?.plan === 'aylik' ? 'aylik' : 'pesin';
+    u.purchases = [...(u.purchases || []), { pkg: p.id, plan, tutar: paketFiyat(p, plan).toplam, ders: p.ders, tarih: nowIso() }];
+    u.credits = (u.credits || 0) + p.ders;
+    kaydet(); res.json({ credits: u.credits });
+  });
   router.get('/api/teachers', (req, res) => {
     ornekSaatler();
     const lang = String(req.query.lang || '').trim().toLocaleLowerCase('tr');
@@ -133,7 +162,7 @@ module.exports = function dilKopru(app, { db }) {
     const b = req.body || {};
     S.teachers[req.me.id] = {
       country: String(b.country || '').slice(0, 60), languages: String(b.languages || '').slice(0, 120), bio: String(b.bio || '').slice(0, 1500),
-      price: Math.max(100, Math.min(10000, Math.round(Number(b.price) || 0))), photo: /^https:\/\//.test(b.photo || '') ? String(b.photo).slice(0, 400) : '',
+      photo: /^https:\/\//.test(b.photo || '') ? String(b.photo).slice(0, 400) : '',
     };
     kaydet(); res.json(teacherRow(req.me.id));
   });
@@ -162,20 +191,20 @@ module.exports = function dilKopru(app, { db }) {
     const s = S.slots.find(x => x.id === Number(req.body?.slot_id));
     if (!s || new Date(s.starts_at) < new Date()) return err(res, 400, 'Bu saat artık yok.');
     if (slotBooking(s.id)) return err(res, 409, 'Bu saati başkası az önce aldı.');
-    const price = S.teachers[s.teacher_id].price, id = S.seq++;
-    S.bookings.push({ id, slot_id: s.id, student_id: req.me.id, price, commission: Math.round(price * COMMISSION), status: 'pending_payment',
+    const u = S.users.find(x => x.id === req.me.id);
+    if (!(u.credits > 0)) return err(res, 402, 'Ders hakkın kalmadı. Önce bir paket seç.');
+    u.credits--; const id = S.seq++;
+    S.bookings.push({ id, slot_id: s.id, student_id: req.me.id, price: 0, commission: 0, teacher_pay: OGRETMEN_UCRETI, status: 'paid',
       room: 'DilKopru-' + crypto.randomBytes(8).toString('hex'), rating: null, created_at: nowIso() });
     kaydet(); res.json({ id });
   });
   const myBooking = (req, statuses) => S.bookings.find(b => b.id === Number(req.body?.id) && b.student_id === req.me?.id && statuses.includes(b.status));
-  // Şimdilik deneme ödemesi. Gerçek ödeme sağlayıcısı bağlanınca burası değişecek.
-  router.post('/api/pay', (req, res) => {
-    const b = myBooking(req, ['pending_payment']); if (!b) return err(res, 400, 'Ödeme alınamadı.');
-    b.status = 'paid'; kaydet(); res.json({ ok: true });
-  });
   router.post('/api/cancel', (req, res) => {
-    const b = myBooking(req, ['pending_payment']); if (!b) return err(res, 400, 'Sadece ödenmemiş dersler iptal edilebilir.');
-    S.bookings.splice(S.bookings.indexOf(b), 1); kaydet(); res.json({ ok: true });
+    const b = myBooking(req, ['paid']); const s = b && S.slots.find(x => x.id === b.slot_id);
+    if (!s || new Date(s.starts_at) - Date.now() < IPTAL_SAAT * 3600e3) return err(res, 400, `Ders en geç ${IPTAL_SAAT} saat önce iptal edilebilir.`);
+    S.bookings.splice(S.bookings.indexOf(b), 1);
+    const u = S.users.find(x => x.id === req.me.id); u.credits = (u.credits || 0) + 1;
+    kaydet(); res.json({ ok: true });
   });
   router.post('/api/rate', (req, res) => {
     const n = Math.round(Number(req.body?.rating));

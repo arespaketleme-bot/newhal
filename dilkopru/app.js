@@ -1,7 +1,7 @@
 // DilKöprü arayüzü: tek sayfa, adres çubuğundaki # ile sayfa değişir.
 const $ = s => document.querySelector(s);
 const app = $('#app');
-let ME = null, RATE = 0.2;
+let ME = null, TPAY = 200, CANCELH = 12;
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const tl = n => new Intl.NumberFormat('tr-TR').format(n) + ' ₺';
@@ -10,7 +10,7 @@ const dayOf = iso => new Date(iso).toLocaleDateString('tr-TR', { weekday: 'long'
 const hourOf = iso => new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 const initials = n => esc(n.split(' ').map(x => x[0]).join('').slice(0, 2));
 const avatar = (t, big) => t.photo ? `<img class="avatar ${big ? 'big' : ''}" src="${esc(t.photo)}" alt="">` : `<div class="avatar ${big ? 'big' : ''}">${initials(t.name)}</div>`;
-const STATUS = { pending_payment: 'Ödeme bekliyor', paid: 'Ödendi', done: 'Tamamlandı' };
+const STATUS = { pending_payment: 'Ödeme bekliyor', paid: 'Ayrıldı', done: 'Tamamlandı' };
 
 async function api(p, body) {
   const r = await fetch(p.replace(/^\//, ''), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
@@ -21,10 +21,10 @@ async function api(p, body) {
 const msg = (el, text, ok) => { el.innerHTML = `<div class="msg ${ok ? 'ok' : 'err'}">${esc(text)}</div>`; };
 
 async function refreshMe() {
-  const d = await api('/api/me'); ME = d.user; RATE = d.commission;
-  $('#nav').innerHTML = `<a href="#/ogretmenler">Öğretmenler</a>` + (ME
+  const d = await api('/api/me'); ME = d.user; TPAY = d.teacherPay; CANCELH = d.cancelHours;
+  $('#nav').innerHTML = `<a href="#/ogretmenler">Öğretmenler</a><a href="#/fiyatlar">Fiyatlar</a>` + (ME
     ? `${ME.role === 'teacher' ? '<a href="#/panel">Öğretmen paneli</a>' : ''}<a href="#/derslerim">Derslerim</a>
-       <span class="mute">${esc(ME.name)}</span><a href="#" id="out">Çıkış</a>`
+       <span class="mute">${esc(ME.name)}${ME.role === 'student' ? ` · <b>${ME.credits} ders hakkı</b>` : ''}</span><a href="#" id="out">Çıkış</a>`
     : `<a href="#/giris">Giriş</a><a class="btn sm" href="#/kayit">Ücretsiz kayıt</a>`);
   const o = $('#out'); if (o) o.onclick = async e => { e.preventDefault(); await api('/api/logout', {}); await refreshMe(); location.hash = '#/'; };
 }
@@ -34,9 +34,44 @@ const teacherCard = t => `
         <div class="t-head">${avatar(t)}<div><b>${esc(t.name)}</b>${t.demo ? ' <span class="tag">Örnek profil</span>' : ''}<div class="mute">${esc(t.country)}${t.rating ? ' · ⭐ ' + t.rating : ''} · ${t.lessons} ders</div></div></div>
         <div>${t.languages.split(',').map(l => `<span class="tag">${esc(l.trim())}</span>`).join('')}</div>
         <p class="mute" style="margin:0">${esc(t.bio.slice(0, 120))}${t.bio.length > 120 ? '…' : ''}</p>
-        <div class="row sp"><span class="price">${tl(t.price)} <small class="mute">/ 50 dk</small></span>
+        <div class="row sp"><span class="mute">50 dk birebir</span>
           <a class="btn sm" href="#/ogretmen?id=${t.id}">${t.nextSlot ? 'Saat seç' : 'Profili gör'}</a></div>
       </div>`;
+
+const paketHTML = async () => {
+  const { paketler, pesinIndirim } = await api('/api/packages');
+  const [t, ...rest] = paketler;
+  return `<div class="tanis"><div><b>${t.ad}</b><small>${t.ders} ders · bir kez alınır</small></div><div class="row"><span class="tp">${tl2(t.toplam)}</span><button class="btn sun sm" data-buy="${t.id}">Başla</button></div></div>
+    <div class="paket-wrap"><div class="plan" id="plan"><button type="button" class="on" data-p="pesin">Peşin öde <em>%${Math.round(pesinIndirim * 100)} daha ucuz</em></button><button type="button" data-p="aylik">Aylık öde</button></div>
+    ${rest.map((p, i) => `<label class="pk ${p.populer ? 'pop' : ''}"><input type="radio" name="pk" value="${p.id}" ${i === 0 ? 'checked' : ''}>
+      <div class="pk-l"><b>${p.ad}</b> <span class="ay">${p.ay} aylık</span>${p.populer ? ' <span class="ay hot">En çok seçilen</span>' : ''}<small>${p.ders} birebir canlı ders · dilediğin öğretmenle</small></div>
+      <div class="pk-r"><s>${tl(p.liste)}/ders</s><span class="u">${tl(p.birim)}<small>/ders</small></span></div></label>`).join('')}
+    <div class="ozet"><span id="ozet-ad"></span><span class="tp" id="ozet-t"></span></div>
+    <button class="btn warm big" id="satinal">Paketi al →</button>
+    <p class="mute" style="text-align:center;margin:8px 0 0"><small>Ödeme şu an deneme modunda, gerçek para çekilmez.</small></p></div>`;
+};
+const tl2 = n => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: n % 1 ? 2 : 0 }).format(n) + ' ₺';
+async function paketBagla(root) {
+  const { paketler } = await api('/api/packages');
+  let plan = 'pesin';
+  const ciz = () => {
+    const p = paketler.find(x => x.id === root.querySelector('[name=pk]:checked').value);
+    root.querySelector('#ozet-ad').textContent = plan === 'pesin' ? `${p.ad} · tek seferde` : `${p.ad} · ${p.ay} ay boyunca aylık`;
+    root.querySelector('#ozet-t').textContent = plan === 'pesin' ? tl(p.pesin.toplam) : tl(p.aylik.aylik) + ' /ay';
+  };
+  root.querySelectorAll('#plan button').forEach(b => b.onclick = () => { root.querySelectorAll('#plan button').forEach(x => x.classList.toggle('on', x === b)); plan = b.dataset.p; ciz(); });
+  root.querySelectorAll('[name=pk]').forEach(r => r.onchange = ciz); ciz();
+  const al = async (pkg, pl) => {
+    if (!ME) return location.hash = '#/kayit';
+    if (ME.role !== 'student') return alert('Paketleri öğrenci hesapları alabilir.');
+    const p = paketler.find(x => x.id === pkg);
+    if (!confirm(`${p.ad} alınsın mı? (Deneme modu, para çekilmez)`)) return;
+    try { await api('/api/buy', { pkg, plan: pl }); await refreshMe(); alert(`${p.ders} ders hakkı hesabına eklendi. Şimdi öğretmenini seç.`); location.hash = '#/ogretmenler'; }
+    catch (e) { alert(e.message); }
+  };
+  root.querySelector('[data-buy]').onclick = () => al('tanisma', 'pesin');
+  root.querySelector('#satinal').onclick = () => al(root.querySelector('[name=pk]:checked').value, plan);
+}
 
 // ---- sayfalar ----
 const pages = {
@@ -94,15 +129,22 @@ const pages = {
         <div><div class="ic">🗣️</div><h3>Ana dili konuşan öğretmen</h3><p>Doğru telaffuz ve güncel, gerçek hayattan bir dil.</p></div>
         <div><div class="ic">🎯</div><h3>Tamamen birebir</h3><p>Ders sadece sana göre ilerler. Kalabalık sınıf yok.</p></div>
         <div><div class="ic">🕒</div><h3>Esnek saatler</h3><p>Sabah, akşam ya da hafta sonu. Saati sen seçersin.</p></div>
-        <div><div class="ic">💳</div><h3>Paket yok, ders başı öde</h3><p>Sadece aldığın ders kadar ödersin.</p></div>
+        <div><div class="ic">💳</div><h3>Paketle daha ucuz</h3><p>Ders sayısı arttıkça ders başı fiyat düşer. 279 ₺'ye kadar.</p></div>
         <div><div class="ic">⭐</div><h3>Gerçek öğrenci puanları</h3><p>Her ders sonrası öğrenciler öğretmeni puanlar.</p></div>
         <div><div class="ic">🏠</div><h3>Evinden çık(ma)</h3><p>Bilgisayar ya da telefonla, program yüklemeden bağlan.</p></div>
       </div>
     </div></section>
 
+    <section class="s" id="fiyat"><div class="wrap">
+      <div class="sh"><span class="kicker">Fiyatlar</span><h2>Ders sayısını seç</h2><p>Ders başı 279 ₺'den başlayan fiyatlar. Önce 4 derslik tanışma paketiyle dene.</p></div>
+      <div id="paketler"></div>
+    </div></section>
+
     <section class="s faq"><div class="wrap">
       <div class="sh"><span class="kicker">Sık sorulanlar</span><h2>Aklına takılanlar</h2></div>
       <details><summary>Dersler nasıl yapılıyor?</summary><p>Ders saatinde "Derslerim" sayfasında "Derse katıl" düğmesi açılır. Tıklayınca görüntülü odaya girersin. Ek bir program gerekmez.</p></details>
+      <details><summary>Paketim ne kadar geçerli?</summary><p>Tanışma paketi 1 hafta, 24, 48 ve 72 derslik paketler 6 ay, 96 ve 144 derslik paketler 12 ay geçerlidir. Dersleri istediğin öğretmenle kullanabilirsin.</p></details>
+      <details><summary>Dersi iptal edebilir miyim?</summary><p>Dersten en geç 12 saat önce iptal edersen ders hakkın geri gelir.</p></details>
       <details><summary>Bir ders ne kadar sürüyor?</summary><p>Her ders 50 dakikadır ve tamamen birebirdir.</p></details>
       <details><summary>Öğretmen başka ülkedeyse saat karışmaz mı?</summary><p>Karışmaz. Öğretmenin boş saatleri sana otomatik olarak kendi saatinle gösterilir.</p></details>
       <details><summary>Öğretmen olarak nasıl katılırım?</summary><p>"Öğretmen olarak katıl" ile kayıt ol, profilini ve boş saatlerini ekle. Öğrenciler seni hemen görmeye başlar.</p></details>
@@ -117,6 +159,12 @@ const pages = {
     $('#pick').onsubmit = e => { e.preventDefault(); location.hash = '#/ogretmenler?dil=' + encodeURIComponent(lang); };
     const list = (await api('/api/teachers')).slice(0, 3);
     $('#feat').innerHTML = list.map(teacherCard).join('');
+    $('#paketler').innerHTML = await paketHTML(); paketBagla($('#paketler'));
+  },
+
+  fiyatlar: async () => {
+    app.innerHTML = `<div class="sh"><span class="kicker">Fiyatlar</span><h2>Ders sayısını seç</h2><p>Ne kadar çok ders, o kadar ucuz. Dersleri dilediğin öğretmenle, dilediğin saatte kullan.</p></div>${await paketHTML()}`;
+    paketBagla(app);
   },
 
   ogretmenler: async q => {
@@ -135,13 +183,14 @@ const pages = {
       <div class="card"><div class="t-head">${avatar(t, true)}<div><h2 style="margin:0">${esc(t.name)}</h2>
         <div class="mute">${esc(t.country)}${t.rating ? ' · ⭐ ' + t.rating : ''} · ${t.lessons} ders</div>
         <div>${t.languages.split(',').map(l => `<span class="tag">${esc(l.trim())}</span>`).join('')}</div></div></div>
-        <p style="white-space:pre-line">${esc(t.bio)}</p><div class="price">${tl(t.price)} <small class="mute">/ 50 dakikalık birebir ders</small></div></div>
+        <p style="white-space:pre-line">${esc(t.bio)}</p><div class="mute">50 dakikalık birebir ders · paketindeki 1 ders hakkı kullanılır</div></div>
       <h3>Boş saatler <small class="mute">(senin saatinle)</small></h3><div id="m"></div>
       ${Object.keys(byDay).length ? Object.entries(byDay).map(([d, ss]) => `<div class="day">${d}</div><div class="slots">${ss.map(s => `<button class="slot" data-id="${s.id}">${hourOf(s.starts_at)}</button>`).join('')}</div>`).join('') : '<p class="mute">Şu an boş saat yok.</p>'}`;
     app.querySelectorAll('.slot').forEach(b => b.onclick = async () => {
       if (!ME) return location.hash = '#/giris';
-      if (!confirm(`${t.name} ile ${b.closest('.slots').previousElementSibling.textContent} ${b.textContent} dersi ayrılsın mı? Ücret: ${tl(t.price)}`)) return;
-      try { await api('/api/book', { slot_id: +b.dataset.id }); location.hash = '#/derslerim'; }
+      if (ME.role === 'student' && !ME.credits) { alert('Ders hakkın yok. Önce bir paket seç.'); return location.hash = '#/fiyatlar'; }
+      if (!confirm(`${t.name} ile ${b.closest('.slots').previousElementSibling.textContent} ${b.textContent} dersi ayrılsın mı? 1 ders hakkın kullanılacak.`)) return;
+      try { await api('/api/book', { slot_id: +b.dataset.id }); await refreshMe(); location.hash = '#/derslerim'; }
       catch (e) { msg($('#m'), e.message); }
     });
   },
@@ -183,16 +232,14 @@ const pages = {
         <label>Yaşadığın ülke<input name="country" value="${esc(p.country)}" placeholder="Örn. İngiltere"></label>
         <label>Öğrettiğin diller (virgülle)<input name="languages" value="${esc(p.languages)}" placeholder="İngilizce, Almanca"></label>
         <label>Kendini anlat<textarea name="bio">${esc(p.bio)}</textarea></label>
-        <label>50 dakikalık ders ücreti (₺)<input name="price" type="number" min="100" value="${p.price}"></label>
-        <label>Fotoğraf bağlantısı (isteğe bağlı)<input name="photo" value="${esc(p.photo)}"></label>
+                <label>Fotoğraf bağlantısı (isteğe bağlı)<input name="photo" value="${esc(p.photo)}"></label>
         <small class="mute" id="earn"></small>
         <button class="btn">Kaydet</button><div id="pm"></div></form>
       <div class="card"><h3 style="margin-top:0">Boş saatlerim</h3>
         <form class="row" id="sf"><input type="datetime-local" name="t" required><button class="btn sm">Ekle</button></form>
         <small class="mute">Saati kendi ülkenin saatiyle gir. Öğrenciler kendi saatleriyle görür.</small><div id="sm"></div>
         <div id="sl" style="margin-top:10px"></div></div></div>`;
-    const earn = () => { const v = +$('#pf').price.value || 0; $('#earn').textContent = `Her dersten eline geçecek: ${tl(Math.round(v * (1 - RATE)))} (platform payı %${Math.round(RATE * 100)})`; };
-    $('#pf').price.oninput = earn; earn();
+    $('#earn').textContent = `Verdiğin her 50 dakikalık ders için eline geçecek: ${tl(TPAY)}`;
     if (!p.languages) msg($('#pm'), 'Listede görünmek için dillerini yaz ve kaydet.');
     $('#pf').onsubmit = async e => { e.preventDefault(); try { await api('/api/profile', Object.fromEntries(new FormData(e.target))); msg($('#pm'), 'Kaydedildi.', true); } catch (err) { msg($('#pm'), err.message); } };
     const load = async () => {
@@ -210,23 +257,21 @@ const pages = {
     const ls = await api('/api/lessons'), now = Date.now(), teacher = ME.role === 'teacher';
     const row = l => {
       const start = new Date(l.starts_at).getTime(), end = start + l.minutes * 60000;
-      const open = l.status !== 'pending_payment' && now > start - 10 * 60000 && now < end;
+      const open = now > start - 10 * 60000 && now < end;
       let act = '';
-      if (l.status === 'pending_payment' && !teacher) act = `<button class="btn sm warm" data-pay="${l.id}">Öde (${tl(l.price)})</button> <button class="btn sm alt" data-cancel="${l.id}">İptal</button>`;
-      else if (open) act = `<a class="btn sm" target="_blank" rel="noopener" href="https://meet.jit.si/${l.room}">Derse katıl</a>`;
-      else if (l.status !== 'pending_payment' && now < start) act = '<span class="mute">Ders başlamadan 10 dk önce açılır</span>';
-      else if (!teacher && now >= end && !l.rating && l.status !== 'pending_payment') act = `<select data-rate="${l.id}"><option value="">Puan ver</option>${[5, 4, 3, 2, 1].map(n => `<option>${n}</option>`).join('')}</select>`;
+      if (open) act = `<a class="btn sm" target="_blank" rel="noopener" href="https://meet.jit.si/${l.room}">Derse katıl</a>`;
+      else if (now < start) act = '<span class="mute">10 dk önce açılır</span>' + (!teacher && start - now > CANCELH * 3600e3 ? ` <button class="btn sm alt" data-cancel="${l.id}">İptal</button>` : '');
+      else if (!teacher && now >= end && !l.rating) act = `<select data-rate="${l.id}"><option value="">Puan ver</option>${[5, 4, 3, 2, 1].map(n => `<option>${n}</option>`).join('')}</select>`;
       else if (l.rating) act = '⭐ ' + l.rating;
       return `<tr><td>${when(l.starts_at)}</td><td>${esc(teacher ? l.student : l.teacher)}</td>
-        <td>${teacher ? tl(l.price - l.commission) : tl(l.price)}</td><td><span class="st ${l.status}">${STATUS[l.status]}</span></td><td>${act}</td></tr>`;
+        ${teacher ? `<td>${tl(l.teacher_pay || 0)}</td>` : ''}<td><span class="st ${l.status}">${STATUS[l.status]}</span></td><td>${act}</td></tr>`;
     };
-    const earned = ls.filter(l => l.status !== 'pending_payment').reduce((a, l) => a + l.price - l.commission, 0);
-    app.innerHTML = `<div class="row sp"><h2>Derslerim</h2>${teacher ? `<span class="price">Toplam kazanç: ${tl(earned)}</span>` : '<a class="btn sm" href="#/ogretmenler">Yeni ders al</a>'}</div><div id="m"></div>
-      ${ls.length ? `<table><tr><th>Zaman</th><th>${teacher ? 'Öğrenci' : 'Öğretmen'}</th><th>${teacher ? 'Kazancın' : 'Ücret'}</th><th>Durum</th><th></th></tr>${ls.map(row).join('')}</table>` : '<p class="mute">Henüz dersin yok.</p>'}
-      ${!teacher ? '<p class="mute"><small>Not: Ödeme şu an deneme modunda, gerçek para çekilmez.</small></p>' : ''}`;
+    const earned = ls.reduce((a, l) => a + (l.teacher_pay || 0), 0);
+    app.innerHTML = `<div class="row sp"><h2>Derslerim</h2>${teacher ? `<span class="price">Toplam kazanç: ${tl(earned)}</span>` : `<span class="row"><b>${ME.credits} ders hakkın var</b><a class="btn sm sun" href="#/fiyatlar">Paket al</a><a class="btn sm" href="#/ogretmenler">Ders ayır</a></span>`}</div><div id="m"></div>
+      ${ls.length ? `<table><tr><th>Zaman</th><th>${teacher ? 'Öğrenci' : 'Öğretmen'}</th>${teacher ? '<th>Kazancın</th>' : ''}<th>Durum</th><th></th></tr>${ls.map(row).join('')}</table>` : '<p class="mute">Henüz dersin yok.</p>'}
+      ${!teacher ? `<p class="mute"><small>Dersi en geç ${CANCELH} saat önce iptal edersen ders hakkın geri gelir.</small></p>` : ''}`;
     const act = async (fn) => { try { await fn(); pages.derslerim(); } catch (e) { msg($('#m'), e.message); } };
-    app.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => act(() => api('/api/pay', { id: +b.dataset.pay })));
-    app.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => act(() => api('/api/cancel', { id: +b.dataset.cancel })));
+    app.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => confirm('Ders iptal edilsin mi? Ders hakkın geri gelir.') && act(async () => { await api('/api/cancel', { id: +b.dataset.cancel }); await refreshMe(); }));
     app.querySelectorAll('[data-rate]').forEach(s => s.onchange = () => s.value && act(() => api('/api/rate', { id: +s.dataset.rate, rating: +s.value })));
   },
 };
