@@ -1,10 +1,20 @@
-// Telefonda ilk ziyarette alt menüdeki "İlanlar" düğmesini oklu bir baloncukla tanıtır.
-// Bir kez gösterilir (tarayıcı hatırlar). Çerez kutusu ya da başka bir pencere açıkken beklenir.
+// Telefonda alt menüdeki düğmeleri sırayla oklu bir baloncukla tanıtır: önce "Kâtibe Sor", sonra "İlanlar".
+// Her biri bir kez gösterilir (tarayıcı hatırlar). Çerez kutusu ya da başka bir pencere açıkken beklenir.
 (function () {
-  var KEY = 'newhal_ipucu_ilanlar';
-  function seen() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
-  function markSeen() { try { localStorage.setItem(KEY, '1'); } catch (e) {} }
-  if (seen()) return;
+  var TIPS = [
+    { key: 'newhal_ipucu_katip', sel: '.bottom-nav-item[data-tab="katip"]',
+      baslik: '💬 Kâtibe sorun', dene: 'Hemen sor',
+      metin: 'Halde ne var, kim satıyor, hangi ihale açık? Buraya dokunun, yazarak ya da konuşarak sorun. İlanınızı da sizin için yazar.' },
+    { key: 'newhal_ipucu_ilanlar', sel: '.bottom-nav-item[data-tab="ads"]',
+      baslik: '🎬 İlanları kaydırarak izleyin', dene: 'Hemen dene',
+      metin: 'Bu tuşa basarsanız ilanları Reels kaydırır gibi tam ekran açabilirsiniz. Yukarı kaydırdıkça yeni ilan gelir.' },
+  ];
+  function isSeen(t) { try { return localStorage.getItem(t.key) === '1'; } catch (e) { return false; } }
+  function next() { for (var i = 0; i < TIPS.length; i++) if (!isSeen(TIPS[i])) return TIPS[i]; return null; }
+  var cur = next();
+  function seen() { return !cur || isSeen(cur); }
+  function markSeen() { try { localStorage.setItem(cur.key, '1'); } catch (e) {} }
+  if (!cur) return;
 
   var tip = null, btn = null, tries = 0, gozcu = null;
 
@@ -30,11 +40,13 @@
     tip.querySelector('.ipucu-ok').style.left = (cx - left - 9) + 'px';
   }
 
+  function onBtn() { hide(true); }
+
   function hide(remember) {
     if (!tip) return;
-    if (remember) markSeen();
+    if (remember) { markSeen(); cur = next(); if (cur) { tries = 0; setTimeout(wait, 20000); } }
     tip.classList.remove('show');
-    btn && btn.classList.remove('ipucu-hedef');
+    if (btn) { btn.classList.remove('ipucu-hedef'); btn.removeEventListener('click', onBtn); }
     document.body.classList.remove('ipucu-acik');
     var t = tip; tip = null;
     setTimeout(function () { t.remove(); }, 250);
@@ -43,15 +55,20 @@
   }
 
   function show() {
-    btn = document.querySelector('.bottom-nav-item[data-tab="ads"]');
-    if (!btn || !btn.offsetParent) return;   // telefon alt menüsü görünmüyor (bilgisayar)
+    btn = document.querySelector(cur.sel);
+    if (!btn || !btn.offsetParent) {
+      // Düğme gizli (ör. Kâtip kapalı) ama alt menü görünüyorsa sıradaki tanıtıma geç
+      var nav = document.getElementById('bottomNav');
+      if (nav && nav.offsetParent) { markSeen(); cur = next(); if (cur) setTimeout(wait, 1000); }
+      return;
+    }
     tip = document.createElement('div');
     tip.className = 'ipucu';
     tip.setAttribute('role', 'dialog');
     tip.innerHTML =
-      '<div class="ipucu-baslik">🎬 İlanları kaydırarak izleyin</div>' +
-      '<div class="ipucu-metin">Bu tuşa basarsanız ilanları Reels kaydırır gibi tam ekran açabilirsiniz. Yukarı kaydırdıkça yeni ilan gelir.</div>' +
-      '<div class="ipucu-alt"><button type="button" class="ipucu-dene">Hemen dene</button><button type="button" class="ipucu-tamam">Anladım</button></div>' +
+      '<div class="ipucu-baslik">' + cur.baslik + '</div>' +
+      '<div class="ipucu-metin">' + cur.metin + '</div>' +
+      '<div class="ipucu-alt"><button type="button" class="ipucu-dene">' + cur.dene + '</button><button type="button" class="ipucu-tamam">Anladım</button></div>' +
       '<span class="ipucu-ok" aria-hidden="true"></span>';
     document.body.appendChild(tip);
     btn.classList.add('ipucu-hedef');
@@ -61,7 +78,7 @@
     tip.querySelector('.ipucu-tamam').onclick = function () { hide(true); };
     tip.querySelector('.ipucu-dene').onclick = function () { hide(true); btn.click(); };
     // Kullanıcı düğmeye kendisi basarsa da tanıtım tamamlanmış sayılır
-    btn.addEventListener('click', function () { hide(true); }, { once: true });
+    btn.addEventListener('click', onBtn);
     window.addEventListener('resize', place);
     // Başka bir pencere (kurulum bandı, modal vb.) açılırsa geri çekil, sonra tekrar dene
     gozcu = setInterval(function () {
