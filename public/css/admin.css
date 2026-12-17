@@ -655,6 +655,12 @@ body { font-family: var(--font); background: var(--bg); color: var(--text-1); ov
   background: rgba(255,255,255,.04); color: var(--text-1); font: inherit; outline: none;
 }
 .broadcast-card textarea { resize: vertical; min-height: 140px; }
+.broadcast-card select {
+  width: fit-content; min-width: 140px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: rgba(0,0,0,.25); color: var(--text-1); font: inherit; outline: none;
+}
+.broadcast-card select option { background: #0e1626; }
+.broadcast-card input[type="checkbox"] { width: 20px; padding: 0; accent-color: var(--green-500); }
 .broadcast-card input:focus, .broadcast-card textarea:focus { border-color: var(--border-g); }
 .broadcast-card small, .broadcast-note { color: var(--text-3); font-size: 12px; }
 .broadcast-send { width: fit-content; padding: 12px 22px; border-radius: var(--radius); cursor: pointer; }

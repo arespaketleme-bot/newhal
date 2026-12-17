@@ -664,6 +664,7 @@ function showSection(name) {
     loadClaims();
   } else if (name === 'broadcast') {
     loadSentNotifications();
+    loadKatipBildirim();
   } else if (name === 'bulkLoc') {
     loadBulkLoc();
   } else if (name === 'heatmap') {
@@ -3777,4 +3778,85 @@ async function refreshLogs() {
   try { await loadLogs(); } finally {
     if (btn) { btn.disabled = false; btn.textContent = '🔄 Yenile'; }
   }
+}
+
+// ── Günlük Kâtip bildirimi ───────────────────────────────────
+function kbStatus(text, kind) {
+  const el = document.getElementById('kbStatus');
+  el.textContent = text || '';
+  el.className = 'broadcast-status' + (kind ? ' ' + kind : '');
+}
+
+function renderKatipBildirim(d) {
+  const s = d.settings;
+  const hour = document.getElementById('kbHour');
+  if (!hour.options.length) {
+    for (let h = 6; h <= 21; h++) hour.add(new Option(String(h).padStart(2, '0') + ':00', h));
+  }
+  document.getElementById('kbEnabled').checked = !!s.enabled;
+  hour.value = String(s.hour);
+  document.getElementById('kbTitle').value = s.title;
+  document.getElementById('kbMessages').value = s.messages.join('\n');
+  const parts = [];
+  parts.push(s.enabled
+    ? (d.sentToday ? '✅ Bugünkü bildirim gönderildi.' : `⏰ Bugün ${String(s.hour).padStart(2, '0')}:00'dan sonra gönderilecek.`)
+    : '⏸️ Günlük bildirim kapalı.');
+  parts.push(`Bugünün mesajı: "${d.todayMessage}"`);
+  if (d.subscribers != null) parts.push(`Bildirim izni veren cihaz (tarayıcı/Android): ${d.subscribers}`);
+  if (d.last) parts.push(`Son gönderim: ${new Date(d.last.at).toLocaleString('tr-TR')}${d.last.manual ? ' (elle)' : ''}`);
+  document.getElementById('kbInfo').textContent = parts.join(' · ');
+}
+
+async function loadKatipBildirim() {
+  try {
+    const res = await api('/api/admin/katip-bildirim');
+    if (!res) return;
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.error || 'Ayarlar okunamadı');
+    renderKatipBildirim(d);
+  } catch (err) {
+    document.getElementById('kbInfo').textContent = err.message;
+  }
+}
+
+async function saveKatipBildirim(event) {
+  event.preventDefault();
+  const btn = document.getElementById('kbSave');
+  btn.disabled = true;
+  kbStatus('');
+  try {
+    const res = await api('/api/admin/katip-bildirim', {
+      method: 'PUT',
+      body: JSON.stringify({
+        enabled: document.getElementById('kbEnabled').checked,
+        hour: Number(document.getElementById('kbHour').value),
+        title: document.getElementById('kbTitle').value,
+        messages: document.getElementById('kbMessages').value.split('\n'),
+      }),
+    });
+    if (!res) return;
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.error || 'Kaydedilemedi');
+    renderKatipBildirim(d);
+    kbStatus('Ayarlar kaydedildi.', 'success');
+  } catch (err) {
+    kbStatus(err.message, 'error');
+  } finally { btn.disabled = false; }
+}
+
+async function sendKatipBildirimNow() {
+  if (!confirm('Bugünün Kâtip bildirimi şimdi bildirim izni veren tüm üyelere gönderilecek. Bugün otomatik olarak bir daha gitmez. Gönderilsin mi?')) return;
+  const btn = document.getElementById('kbSendNow');
+  btn.disabled = true;
+  kbStatus('Gönderiliyor…');
+  try {
+    const res = await api('/api/admin/katip-bildirim/gonder', { method: 'POST' });
+    if (!res) return;
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.error || 'Gönderilemedi');
+    renderKatipBildirim(d);
+    kbStatus('Bildirim gönderildi.', 'success');
+  } catch (err) {
+    kbStatus(err.message, 'error');
+  } finally { btn.disabled = false; }
 }

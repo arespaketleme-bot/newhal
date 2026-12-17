@@ -1,5 +1,5 @@
 // NewHal uygulama önbelleği: sayfa iskeleti çevrimdışı açılır, veriler her zaman canlı çekilir.
-const CACHE = 'newhal-v2';
+const CACHE = 'newhal-v3';
 const SHELL = [
   '/', '/offline.html', '/manifest.webmanifest',
   '/css/main.css', '/js/main.js',
@@ -37,7 +37,7 @@ self.addEventListener('notificationclick', (event) => {
     const existing = clients.find(client => new URL(client.url).origin === self.location.origin);
     if (existing) {
       await existing.focus();
-      existing.postMessage({ type: target.searchParams.get('openMessages') === '1' ? 'NEWHAL_OPEN_MESSAGES' : 'NEWHAL_OPEN_NOTIFICATION' });
+      existing.postMessage({ type: target.searchParams.has('katip') ? 'NEWHAL_OPEN_KATIP' : target.searchParams.get('openMessages') === '1' ? 'NEWHAL_OPEN_MESSAGES' : 'NEWHAL_OPEN_NOTIFICATION' });
       return;
     }
     return self.clients.openWindow(target.href);

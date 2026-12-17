@@ -2610,6 +2610,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('message', event => {
     if (event.data?.type === 'NEWHAL_OPEN_NOTIFICATION') openNotifications();
     else if (event.data?.type === 'NEWHAL_OPEN_MESSAGES') openMessages();
+    else if (event.data?.type === 'NEWHAL_OPEN_KATIP' && window.openKatip) window.openKatip();
   });
 }
 

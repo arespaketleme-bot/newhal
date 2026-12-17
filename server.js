@@ -396,6 +396,8 @@ app.post('/api/admin/notifications/broadcast', requireAdmin, async (req, res) =>
 });
 
 require('./bildirim-kaydi').registerNotificationLog(app, { db, requireAdmin });
+// Günde bir kez "Yenilikleri Kâtibe sorun" bildirimi (ayarı yönetim panelinden)
+require('./katip-bildirim')(app, { db, requireAdmin, sendPush: sendBrowserPushMany, today: todayInIstanbul });
 
 // ── PUBLIC: Google Auth Routes ────────────────────────────────
 app.get('/auth/google', (req, res, next) => {

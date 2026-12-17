@@ -517,4 +517,14 @@
 
   window.openKatip = open;
   window.closeKatip = () => close();
+
+  // Günlük "Kâtibe sorun" bildirimine dokunulunca sayfa /?katip=1 ile açılır
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.has('katip')) {
+      u.searchParams.delete('katip');
+      window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash);
+      setTimeout(open, 400);
+    }
+  } catch {}
 })();

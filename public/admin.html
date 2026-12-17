@@ -778,6 +778,36 @@
             <p class="broadcast-status" id="broadcastStatus" aria-live="polite"></p>
           </form>
         </div>
+        <div class="broadcast-card" style="margin-top:24px;">
+          <form id="katipBildirimForm" onsubmit="saveKatipBildirim(event)">
+            <div>
+              <h2 style="margin:0 0 4px;font-size:18px">📜 Günlük Kâtip bildirimi</h2>
+              <p class="broadcast-note">Bildirim izni veren üyelere günde bir kez "yenilikleri Kâtibe sorun" bildirimi gider. Dokununca Kâtip açılır. Mesajlar her gün sırayla değişir.</p>
+            </div>
+            <label style="display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer">
+              <input type="checkbox" id="kbEnabled" style="width:20px;height:20px" /> Günlük bildirim açık
+            </label>
+            <div class="form-group">
+              <label for="kbHour">Gönderim saati (Türkiye saati)</label>
+              <select id="kbHour"></select>
+            </div>
+            <div class="form-group">
+              <label for="kbTitle">Başlık</label>
+              <input id="kbTitle" type="text" maxlength="80" required />
+            </div>
+            <div class="form-group">
+              <label for="kbMessages">Mesajlar</label>
+              <textarea id="kbMessages" rows="5" required></textarea>
+              <small>Her satıra bir mesaj yazın (en fazla 10). Her gün sıradaki mesaj gönderilir.</small>
+            </div>
+            <p class="broadcast-note" id="kbInfo">Yükleniyor…</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button class="btn-login broadcast-send" id="kbSave" type="submit">💾 Kaydet</button>
+              <button class="btn-sm" id="kbSendNow" type="button" onclick="sendKatipBildirimNow()" style="padding:10px 18px;border-radius:var(--radius);font-weight:600">📣 Bugünkünü şimdi gönder</button>
+            </div>
+            <p class="broadcast-status" id="kbStatus" aria-live="polite"></p>
+          </form>
+        </div>
         <div class="sent-log">
           <div class="sent-log-head">
             <div><h2>Giden Bildirimler</h2><p>Son 90 günde üyelere giden duyurular ve otomatik bildirimler</p></div>
