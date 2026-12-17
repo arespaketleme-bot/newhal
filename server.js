@@ -4620,6 +4620,9 @@ require('./anime')(app, { db });
 // ── Viral müzik üretici (/music): sadece sahibi, şifreyle, Kie AI Suno ──
 require('./music')(app, { db });
 
+// ── DilKöprü (/dilkopru): yurt dışı öğretmenlerle birebir dil dersi ──
+require('./dilkopru')(app, { db });
+
 // ── Muz birlikleri sayfası (/muzbir, muzbir.com buraya yönlenir) ──
 require('./muzbir')(app, { db, getIp, motorlar: katip.motorlar });
 
