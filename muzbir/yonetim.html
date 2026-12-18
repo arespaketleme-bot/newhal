@@ -68,6 +68,11 @@ td a{color:#1f7a3f;font-weight:600;text-decoration:none}
 .sor-ayar label{display:block;font-weight:600;font-size:.9rem;margin-bottom:14px}.sor-ayar small{font-weight:400;color:var(--soluk)}
 .sor-ayar textarea{display:block;width:100%;margin-top:6px;border:1px solid var(--cizgi);border-radius:12px;padding:12px;font:inherit;resize:vertical}.sor-ayar input[type=number]{margin-top:6px}
 .sor-ayar .sec{display:flex;align-items:center;gap:10px}.sor-ayar .sec input{width:20px;height:20px}
+.derleme-soru{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px}.derleme-soru>input{width:22px;height:22px;margin:10px 0 0}
+.derleme-soru textarea{display:block;width:100%;border:1px solid var(--cizgi);border-radius:12px;padding:10px 12px;font:inherit;resize:vertical;margin-bottom:8px}.derleme-soru textarea:first-child{font-weight:600}
+.derleme-soru .ust{align-items:center}.derleme-soru .ust div{display:flex;gap:8px}
+.derleme-alt{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;bottom:10px;box-shadow:0 12px 30px -14px #0e2a1c88}.derleme-alt div{display:flex;gap:8px;flex-wrap:wrap}
+.wa-paylas{border:0;background:#1a8f49;color:#fff;font:inherit;font-weight:600;padding:10px 18px;border-radius:12px;cursor:pointer}.wa-paylas.kucuk{padding:6px 12px;font-size:.85rem;border-radius:10px}.wa-paylas:disabled,.derleme-alt .duzenle:disabled{opacity:.5;cursor:default}
 .sor-durum{margin:0 0 12px;color:var(--soluk)}
 .sor-baslik{display:flex;justify-content:space-between;align-items:center;margin:26px 0 12px}.sor-baslik h2{font-family:Fraunces,serif;margin:0}
 @media(max-width:640px){.kutular{grid-template-columns:1fr 1fr}th:nth-child(4),td:nth-child(4){display:none}}
@@ -111,6 +116,12 @@ td a{color:#1f7a3f;font-weight:600;text-decoration:none}
         <div class="ikili"><label>Üye başına günlük soru<input name="ucretsiz" type="number" min="1" max="200"></label><label>Sitenin günlük soru sınırı<input name="gunluk" type="number" min="10" max="10000"></label></div>
         <div class="yaz-alt"><span id="sorMesaj" role="status"></span><button class="paylas-dugme">Kaydet</button></div>
       </form>
+      <div class="sor-baslik"><h2>En çok sorulanlar</h2><button type="button" class="paylas-dugme" id="derleDugme">Derleme hazırla</button></div>
+      <p class="sor-durum" id="derleDurum" role="status"></p>
+      <div id="derleme" hidden>
+        <div id="derlemeListe"></div>
+        <div class="kart derleme-alt"><span id="derlemeSecili"></span><div><button type="button" class="duzenle" id="derlemeKopya">Metni kopyala</button><button type="button" class="wa-paylas" id="derlemeWa">Seçilenleri WhatsApp'ta paylaş</button></div></div>
+      </div>
       <div class="sor-baslik"><h2>Konuşmalar</h2><button type="button" class="duzenle" id="sorTemizle">Hepsini sil</button></div>
       <div id="sorKayitlar"></div>
     </div>
@@ -173,7 +184,7 @@ document.querySelector('.sekmeler').addEventListener('click', e => {
   document.getElementById('paylasimSekme').hidden = b.dataset.sekme !== 'paylasimlar';
   document.getElementById('sorSekme').hidden = b.dataset.sekme !== 'sor';
   if (b.dataset.sekme === 'paylasimlar') akisYukle();
-  if (b.dataset.sekme === 'sor') sorYukle();
+  if (b.dataset.sekme === 'sor') { sorYukle(); derlemeYukle(); }
 });
 async function akisYukle() {
   const el = document.getElementById('paylasimlar');
@@ -334,6 +345,55 @@ sorForm.addEventListener('submit', async e => {
 document.getElementById('sorTemizle').onclick = async () => {
   if (!confirm('Bütün konuşma kayıtları silinsin mi? Geri alınamaz.')) return;
   try { await sorIstek('/temizle', {}); sorYukle(); } catch (err) { alert(err.message); }
+};
+
+// ---- En çok sorulanlar: derle, düzelt, WhatsApp'ta paylaş ----
+let derleme = null;
+const derleDurum = document.getElementById('derleDurum'), derleDugme = document.getElementById('derleDugme'), derlemeListe = document.getElementById('derlemeListe');
+function derlemeCiz() {
+  document.getElementById('derleme').hidden = !derleme || !derleme.sorular.length;
+  derleDugme.textContent = derleme ? 'Yeniden derle' : 'Derleme hazırla';
+  derleDurum.textContent = derleme ? `${tarih(derleme.t)} tarihinde son ${derleme.toplam} sorudan hazırlandı. Paylaşmadan önce cevapları okuyun, yanlışı kutunun içinde düzeltin.` : 'Üyelerin sorduğu benzer sorular birleştirilir, cevaplarıyla listelenir. Üye adı yazılmaz.';
+  if (!derleme) return;
+  derlemeListe.innerHTML = derleme.sorular.map((s, i) => `<div class="kart derleme-soru" data-id="${kac(s.id)}"><input type="checkbox" aria-label="Paylaşıma ekle" ${i < 5 ? 'checked' : ''}><div><textarea rows="2" maxlength="200" aria-label="Soru">${kac(s.soru)}</textarea><textarea rows="4" maxlength="800" aria-label="Cevap">${kac(s.cevap)}</textarea><div class="ust"><span>${s.adet} kez soruldu</span><div><button type="button" class="duzenle" data-cikar>Çıkar</button><button type="button" class="wa-paylas kucuk" data-tek>WhatsApp'ta paylaş</button></div></div></div></div>`).join('');
+  derlemeSay();
+}
+const derlemeOku = kart => { const [s, c] = kart.querySelectorAll('textarea'); return { id: kart.dataset.id, soru: s.value.trim(), cevap: c.value.trim() }; };
+const derlemeSecilen = () => [...derlemeListe.children].filter(k => k.querySelector('input').checked).map(derlemeOku).filter(s => s.soru && s.cevap);
+// Emoji yok: bazı WhatsApp sürümleri bağlantıyla gelen emojileri bozuk gösteriyor
+function derlemeMetni(l) {
+  const govde = l.length === 1 ? `*${l[0].soru}*\n${l[0].cevap}` : `*Muzbir'e en çok sorulan sorular*\n\n` + l.map((s, i) => `*${i + 1}. ${s.soru}*\n${s.cevap}`).join('\n\n');
+  return `${govde}\n\nSiz de sorun: https://muzbir.com/sor\n\n_Cevaplar yapay zeka yardımıyla hazırlandı, genel bilgidir. Önemli kararlarda ziraat mühendisinize danışın._`;
+}
+const waAdres = l => 'https://wa.me/?text=' + encodeURIComponent(derlemeMetni(l));
+function derlemeSay() {
+  const l = derlemeSecilen(), uzun = l.length && waAdres(l).length > 6000;
+  document.getElementById('derlemeSecili').textContent = !l.length ? 'Paylaşmak için soru seçin.' : uzun ? `${l.length} soru seçili. Mesaj WhatsApp düğmesi için uzun: daha az soru seçin ya da metni kopyalayıp yapıştırın.` : `${l.length} soru seçili.`;
+  document.getElementById('derlemeWa').disabled = !l.length || !!uzun;
+  document.getElementById('derlemeKopya').disabled = !l.length;
+}
+async function derlemeKaydet() {
+  try { await sorIstek('/derleme', { t: derleme.t, sorular: [...derlemeListe.children].map(derlemeOku) }); derleDurum.textContent = 'Değişiklik kaydedildi.'; } catch (e) { derleDurum.textContent = e.message; }
+}
+async function derlemeYukle() {
+  try { derleme = (await sorIstek('/derleme')).derleme; derlemeCiz(); } catch (e) { derleDurum.textContent = e.message; }
+}
+derleDugme.onclick = async () => {
+  if (derleme && !confirm('Liste yeni sorularla baştan hazırlanacak. Yaptığınız düzeltmeler silinir. Devam edilsin mi?')) return;
+  derleDugme.disabled = true; derleDurum.textContent = 'Sorular okunuyor, bu bir dakika kadar sürebilir…';
+  try { derleme = (await sorIstek('/derle', {})).derleme; derlemeCiz(); } catch (e) { derleDurum.textContent = e.message; }
+  derleDugme.disabled = false;
+};
+derlemeListe.addEventListener('input', derlemeSay);
+derlemeListe.addEventListener('change', e => { if (e.target.tagName === 'TEXTAREA') derlemeKaydet(); });
+derlemeListe.addEventListener('click', e => {
+  const kart = e.target.closest('.derleme-soru'); if (!kart) return;
+  if (e.target.closest('[data-tek]')) { const s = derlemeOku(kart); if (s.soru && s.cevap) window.open(waAdres([s]), '_blank', 'noopener'); }
+  if (e.target.closest('[data-cikar]') && confirm('Bu soru derlemeden çıkarılsın mı?')) { kart.remove(); derlemeSay(); derlemeKaydet(); }
+});
+document.getElementById('derlemeWa').onclick = () => window.open(waAdres(derlemeSecilen()), '_blank', 'noopener');
+document.getElementById('derlemeKopya').onclick = async () => {
+  try { await navigator.clipboard.writeText(derlemeMetni(derlemeSecilen())); derleDurum.textContent = 'Metin kopyalandı. WhatsApp\'ta yapıştırabilirsiniz.'; } catch { derleDurum.textContent = 'Kopyalanamadı, tarayıcı izin vermedi.'; }
 };
 </script>
 </body>

@@ -27,7 +27,8 @@ const declarations = tools => tools.map(t => ({
 }));
 
 // katip.js'teki soru-cevap döngüsünün beklediği motor: turn() bir tur konuşur, results() araç sonuçlarını ekler
-function engine({ key, system, messages, tools, fetchFn = fetch }) {
+// bekleme: cevabın başlaması için süre, enFazla: cevap uzunluğu (uzun liste isteyen işler artırır)
+function engine({ key, system, messages, tools, fetchFn = fetch, bekleme = 7000, enFazla = 4000 }) {
   const contents = messages.filter(m => m.role !== 'system').map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{
     // Eski kart numaraları silinir: model onları görünce arama yapmadan benzerlerini uyduruyor
     text: m.role === 'assistant' ? m.content.replace(/[ \t]*\[\[[^\]\n]*\]\][ \t]*\n?/g, '').trim() || '(kartlar gösterildi)' : m.content,
@@ -39,9 +40,9 @@ function engine({ key, system, messages, tools, fetchFn = fetch }) {
     const tries = MODELS.length * 2;
     let first;
     for (let attempt = 1; ; attempt++) {
-      // Cevap 7 saniyede başlamazsa diğer modele geçilir; son denemede sonuna kadar beklenir
+      // Cevap bekleme süresinde başlamazsa diğer modele geçilir; son denemede sonuna kadar beklenir
       const slow = new AbortController();
-      const timer = attempt < tries ? setTimeout(() => slow.abort(), 7000) : null;
+      const timer = attempt < tries ? setTimeout(() => slow.abort(), bekleme) : null;
       let err;
       try {
         const r = await fetchFn(`${BASE}${MODELS[model]}:streamGenerateContent?alt=sse`, {
@@ -50,7 +51,7 @@ function engine({ key, system, messages, tools, fetchFn = fetch }) {
             systemInstruction: { parts: [{ text: instruction }] }, contents,
             tools: [{ functionDeclarations: declarations(tools) }],
             toolConfig: { functionCallingConfig: only ? { mode: 'ANY', allowedFunctionNames: [].concat(only) } : { mode: useTools ? 'AUTO' : 'NONE' } },
-            generationConfig: { maxOutputTokens: 4000, thinkingConfig: { thinkingLevel: 'MINIMAL' } },
+            generationConfig: { maxOutputTokens: enFazla, thinkingConfig: { thinkingLevel: 'MINIMAL' } },
           }),
         });
         if (r.ok) return r;
