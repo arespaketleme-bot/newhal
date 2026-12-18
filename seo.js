@@ -201,7 +201,8 @@ module.exports = function registerSeo(app, { db, getClaims, siteUrl }) {
     const id = parseInt(req.params.key, 10);
     if (!id) return next();
     const pin = await db.getPin(id);
-    if (!pin || pin.status !== 'approved') return next();
+    // Silinen ya da kaldırılan sayfa Google'da 404 kalmasın, ilgili listeye yönlensin
+    if (!pin || pin.status !== 'approved') return res.redirect(301, '/isletmeler');
     if (req.params.key !== pinPath(pin).split('/').pop()) return res.redirect(301, pinPath(pin));
 
     const [claims, icons, all] = await Promise.all([getClaims(), categoryIcons(), db.getApprovedPins()]);
@@ -313,7 +314,7 @@ ${qa.html}`;
     if (!no) return next();
     const ads = await db.getAds();
     const ad = ads.find(a => a.no === no);
-    if (!isPublicAd(ad)) return next();
+    if (!isPublicAd(ad)) return res.redirect(301, '/ilanlar');
     if (req.params.key !== adPath(ad).split('/').pop()) return res.redirect(301, adPath(ad));
 
     const text = adText(ad);
@@ -387,9 +388,9 @@ ${related.length ? `<h2>Diğer güncel ilanlar</h2><ul class="list">${related.ma
   app.get('/kategori/:slug', async (req, res, next) => {
     const [pins, ads, icons] = await Promise.all([db.getApprovedPins(), db.getAds(), categoryIcons()]);
     const name = [...new Set(pins.map(p => p.category))].find(c => slugify(c) === req.params.slug);
-    if (!name) return next();
+    if (!name) return res.redirect(301, '/isletmeler');
     const list = pins.filter(p => p.category === name).sort((a, b) => a.title.localeCompare(b.title, 'tr'));
-    if (list.length < MIN_CATEGORY_PINS) return next();
+    if (list.length < MIN_CATEGORY_PINS) return res.redirect(301, '/isletmeler');
     const lower = name.toLocaleLowerCase('tr-TR');
     const products = buildProducts(pins, ads).filter(pr => pr.sellers.some(p => p.category === name)).slice(0, 20);
     const sellsTop = {};
@@ -436,7 +437,7 @@ ${catQa.html}`;
   app.get('/urun/:slug', async (req, res, next) => {
     const [pins, ads] = await Promise.all([db.getApprovedPins(), db.getAds()]);
     const pr = buildProducts(pins, ads).find(x => slugify(x.term) === req.params.slug);
-    if (!pr) return next();
+    if (!pr) return res.redirect(301, '/urunler');
     const recent = [...pr.ads].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     const isProduce = !!pr.group;
     const isGroup = pr.group === pr.term;
