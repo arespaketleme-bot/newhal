@@ -1,7 +1,7 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2.0",
-  "notes": "Uygulama içinden güncelleme",
-  "file": "Coklu-Alan-3.apk",
-  "sha256": "aae304db610f660d91133eec6c6625d2cc2db46fc25999388137b782f231478c"
+  "versionCode": 4,
+  "versionName": "1.3.0",
+  "notes": "WhatsApp doğrudan numara ekranıyla açılır",
+  "file": "Coklu-Alan-4.apk",
+  "sha256": "98dc34940b954bd22198cf79521c442900f359026add757eb0fbf7e1e29b8bba"
 }
