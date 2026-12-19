@@ -55,7 +55,7 @@ module.exports = function muzbir(app, { db, getIp, motorlar = async () => [] }) 
       const tuz = crypto.randomBytes(16).toString('hex');
       const karma = crypto.scryptSync(sifre, tuz, 64).toString('hex');
 
-      const sonuc = await (kuyruk = kuyruk.then(async () => {
+      const sonuc = await (kuyruk = kuyruk.catch(() => {}).then(async () => {
         const liste = await yukle();
         if (liste.some((u) => u.telefon === telefon)) return 'var';
         const davetNo = Number(req.body?.davet); const davetEden = Number.isInteger(davetNo) ? liste.find((x) => x.no === davetNo)?.id : undefined;
@@ -86,7 +86,7 @@ module.exports = function muzbir(app, { db, getIp, motorlar = async () => [] }) 
   }
   async function oturumAc(uye) {
     const token = crypto.randomBytes(32).toString('hex');
-    await (kuyruk = kuyruk.then(async () => {
+    await (kuyruk = kuyruk.catch(() => {}).then(async () => {
       uye.oturumlar = [...(uye.oturumlar || []), tokenKarma(token)].slice(-5);
       await db.savePrivateJson(DOSYA, await yukle());
     }));
@@ -124,7 +124,7 @@ module.exports = function muzbir(app, { db, getIp, motorlar = async () => [] }) 
     const uye = await uyeBul(req).catch(() => null);
     if (uye) {
       const k = tokenKarma(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
-      await (kuyruk = kuyruk.then(async () => {
+      await (kuyruk = kuyruk.catch(() => {}).then(async () => {
         uye.oturumlar = (uye.oturumlar || []).filter((x) => x !== k);
         await db.savePrivateJson(DOSYA, await yukle());
       })).catch(() => {});
@@ -140,7 +140,7 @@ module.exports = function muzbir(app, { db, getIp, motorlar = async () => [] }) 
       const metin = String(req.body?.metin || '').trim();
       if (metin.length < 5) return res.status(400).json({ hata: 'Fikrinizi biraz daha açık yazın.' });
       if (metin.length > 2000) return res.status(400).json({ hata: 'Fikir en fazla 2000 karakter olabilir.' });
-      await (fikirKuyruk = fikirKuyruk.then(async () => {
+      await (fikirKuyruk = fikirKuyruk.catch(() => {}).then(async () => {
         const v = await db.getPrivateJson(FIKIR_DOSYA);
         const liste = Array.isArray(v) ? v : [];
         if (liste.filter((f) => f.uyeId === uye.id && Date.now() - Date.parse(f.tarih) < 3600 * 1000).length >= 5) throw Object.assign(new Error('sinir'), { kod: 429 });
@@ -164,10 +164,10 @@ module.exports = function muzbir(app, { db, getIp, motorlar = async () => [] }) 
     if (!akis) { const v = await db.getPrivateJson(AKIS_DOSYA).catch(() => null); akis = Array.isArray(v) ? v : []; }
     return akis;
   }
-  const akisYaz = (fn) => (akisKuyruk = akisKuyruk.then(async () => {
+  const akisYaz = (fn) => (akisKuyruk = akisKuyruk.catch(() => {}).then(async () => {
     const liste = await akisYukle();
     const sonuc = await fn(liste);
-    await db.savePrivateJson(AKIS_DOSYA, liste);
+    if ((await db.savePrivateJson(AKIS_DOSYA, liste)) === false) throw new Error('paylaşımlar kaydedilemedi');
     return sonuc;
   }).catch((e) => { akis = null; throw e; }));
   const paylasimSayac = new Map();
@@ -186,7 +186,7 @@ module.exports = function muzbir(app, { db, getIp, motorlar = async () => [] }) 
   const fotolarOf = (p) => (Array.isArray(p.fotolar) && p.fotolar.length ? p.fotolar : p.foto ? [p.foto] : []);
   function disaPaylasim(p, ben) {
     return {
-      id: p.id, metin: p.metin, fotolar: fotolarOf(p), foto: fotolarOf(p)[0] || null, video: p.video || null, tarih: p.tarih,
+      id: p.id, metin: p.metin, fotolar: fotolarOf(p), foto: fotolarOf(p)[0] || null, video: p.video || null, tarih: p.tarih, duzenlendi: p.duzenlendi || null,
       yazar: { ad: p.ad, no: p.no, yonetim: !!p.yonetim }, benim: !!ben && p.uyeId === ben.id,
       begeni: (p.begeniler || []).length, begendim: !!ben && (p.begeniler || []).includes(ben.id),
       yorumlar: (p.yorumlar || []).map((y) => ({ id: y.id, metin: y.metin, tarih: y.tarih, yazar: { ad: y.ad, no: y.no }, benim: !!ben && y.uyeId === ben.id })),
@@ -415,7 +415,7 @@ module.exports = function muzbir(app, { db, getIp, motorlar = async () => [] }) 
     if (!yoneticiMi(req)) return res.status(401).json({ hata: 'Şifre yanlış.' });
     const { id, islem } = req.body || {};
     try {
-      const sonuc = await (kuyruk = kuyruk.then(async () => {
+      const sonuc = await (kuyruk = kuyruk.catch(() => {}).then(async () => {
         const liste = await yukle();
         const i = liste.findIndex((u) => u.id === id);
         if (i < 0) return { kod: 404, hata: 'Üye bulunamadı.' };
@@ -458,6 +458,36 @@ module.exports = function muzbir(app, { db, getIp, motorlar = async () => [] }) 
     const liste = (await akisYukle()).slice().sort((a, b) => b.tarih.localeCompare(a.tarih));
     res.json({ paylasimlar: liste.map((p) => ({ ...disaPaylasim(p, null), yorumlar: (p.yorumlar || []).map((y) => ({ id: y.id, metin: y.metin, tarih: y.tarih, yazar: { ad: y.ad, no: y.no } })) })) });
   });
+  // Yönetici her paylaşımın yazısını ve fotoğraflarını düzeltebilir, videosunu kaldırabilir. Duvarda düzenlendiği yazar
+  app.post('/muzbir/api/yonetim/paylasim-duzenle', async (req, res) => {
+    if (!yoneticiMi(req)) return res.status(401).json({ hata: 'Şifre yanlış.' });
+    const { id, videoSil } = req.body || {};
+    const metin = String(req.body?.metin || '').trim();
+    const fotolar = [...new Set((Array.isArray(req.body?.fotolar) ? req.body.fotolar : []).map(String))];
+    if (metin.length > 3000) return res.status(400).json({ hata: 'Paylaşım en fazla 3000 karakter olabilir.' });
+    if (fotolar.length > 10) return res.status(400).json({ hata: 'Bir paylaşıma en fazla 10 fotoğraf eklenebilir.' });
+    try {
+      const onEk = db.pinImageUrlPrefix() + 'muzbir/';
+      const r = await akisYaz((liste) => {
+        const p = liste.find((x) => x.id === id);
+        if (!p) return { kod: 404, hata: 'Paylaşım bulunamadı. Üye silmiş olabilir.' };
+        const eski = fotolarOf(p);
+        if (fotolar.some((u) => !u.startsWith(onEk) && !eski.includes(u))) return { kod: 400, hata: 'Fotoğraf bulunamadı, tekrar yükleyin.' };
+        const video = videoSil === true ? null : p.video || null;
+        if (!metin && !fotolar.length && !video) return { kod: 400, hata: 'Paylaşım boş kalamaz. Tamamen kaldırmak için silin.' };
+        if (metin === (p.metin || '') && video === (p.video || null) && fotolar.join() === eski.join()) return { kod: 200, p };
+        const silinen = { fotolar: eski.filter((u) => !fotolar.includes(u)), video: video ? null : p.video };
+        Object.assign(p, { metin, fotolar, foto: fotolar[0] || null, video, duzenlendi: new Date().toISOString() });
+        return { kod: 200, p, silinen };
+      });
+      if (r.kod !== 200) return res.status(r.kod).json({ hata: r.hata });
+      if (r.silinen) medyaSil(r.silinen);   // dosyalar ancak değişiklik kaydedilince silinir
+      res.json({ paylasim: disaPaylasim(r.p, null) });
+    } catch (e) {
+      console.error('Muzbir paylaşım düzenleme hatası:', e.message);
+      res.status(500).json({ hata: 'Kaydedilemedi, tekrar deneyin.' });
+    }
+  });
   app.post('/muzbir/api/yonetim/paylasim', express.json({ limit: '2kb' }), async (req, res) => {
     if (!yoneticiMi(req)) return res.status(401).json({ hata: 'Şifre yanlış.' });
     const { id, yorumId } = req.body || {};
@@ -481,7 +511,7 @@ module.exports = function muzbir(app, { db, getIp, motorlar = async () => [] }) 
     if (!yoneticiMi(req)) return res.status(401).json({ hata: 'Şifre yanlış.' });
     const { id, islem } = req.body || {};
     try {
-      await (fikirKuyruk = fikirKuyruk.then(async () => {
+      await (fikirKuyruk = fikirKuyruk.catch(() => {}).then(async () => {
         const v = await db.getPrivateJson(FIKIR_DOSYA);
         let liste = Array.isArray(v) ? v : [];
         if (islem === 'sil') liste = liste.filter((x) => x.id !== id);

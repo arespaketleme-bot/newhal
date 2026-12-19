@@ -649,7 +649,7 @@ havaGetir('Anamur');
   }
   function kart(p) {
     return `<article class="gonderi" data-id="${p.id}">
-      <div class="g-ust">${av(p.yazar)}<div><div class="g-ad">${kac(p.yazar.ad)}${p.yazar.yonetim ? '<small class="yonetim-rozet">✔ Yönetim</small>' : p.yazar.no ? `<small>#${p.yazar.no}</small>` : ''}</div><div class="g-zaman">${once(p.tarih)}</div></div>${p.benim ? '<button class="g-sil" data-sil title="Paylaşımı sil">🗑</button>' : ''}</div>
+      <div class="g-ust">${av(p.yazar)}<div><div class="g-ad">${kac(p.yazar.ad)}${p.yazar.yonetim ? '<small class="yonetim-rozet">✔ Yönetim</small>' : p.yazar.no ? `<small>#${p.yazar.no}</small>` : ''}</div><div class="g-zaman">${once(p.tarih)}${p.duzenlendi ? (p.yazar.yonetim ? ' · düzenlendi' : ' · yönetim düzenledi') : ''}</div></div>${p.benim ? '<button class="g-sil" data-sil title="Paylaşımı sil">🗑</button>' : ''}</div>
       ${p.metin ? `<p class="g-metin">${kac(p.metin)}</p>` : ''}
       ${galeri(p)}
       ${p.video ? `<video class="g-foto g-video" src="${kac(p.video)}#t=0.1" controls playsinline preload="metadata"></video>` : ''}

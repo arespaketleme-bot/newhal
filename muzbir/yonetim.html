@@ -57,6 +57,8 @@ td a{color:#1f7a3f;font-weight:600;text-decoration:none}
 .perde{position:fixed;inset:0;background:#0e2a1ccc;display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
 .perde[hidden]{display:none}
 .duzen{background:#fff;border-radius:20px;padding:28px;width:100%;max-width:440px}
+.pd{max-width:600px;max-height:calc(100dvh - 40px);overflow-y:auto}.pd textarea{display:block;width:100%;margin-top:6px;border:1px solid var(--cizgi);border-radius:12px;padding:12px;font:inherit;font-weight:400;resize:vertical}
+.pd .ekle-dugme{display:inline-block;margin:8px 0 0}.pd-fotolar{display:flex;gap:8px;flex-wrap:wrap}.pd-fotolar img{width:92px;height:92px;object-fit:cover}
 .duzen h2{font-family:Fraunces,serif;margin:0 0 16px}
 .duzen label{display:block;font-size:.85rem;font-weight:600;margin-bottom:12px}.duzen label input{margin-top:6px}.duzen small{font-weight:400;color:var(--soluk)}
 .ikili{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -139,6 +141,17 @@ td a{color:#1f7a3f;font-weight:600;text-decoration:none}
     <div class="dugmeler"><button type="button" class="sil-dugme" id="duzenSil">Üyeyi sil</button><span></span><button type="button" id="duzenKapat">Vazgeç</button><button class="kaydet">Kaydet</button></div>
   </form>
 </div>
+<div class="perde" id="pdPerde" hidden>
+  <form class="duzen pd" id="pdForm" novalidate role="dialog" aria-modal="true" aria-labelledby="pdBaslik">
+    <h2 id="pdBaslik">Paylaşımı düzenle</h2>
+    <p class="sor-durum" id="pdYazar"></p>
+    <label>Yazı<textarea name="metin" rows="7" maxlength="3000"></textarea></label>
+    <div id="pdMedya"></div>
+    <label class="ekle-dugme">📷 Fotoğraf ekle<input type="file" id="pdFoto" accept="image/*" multiple hidden></label>
+    <p class="hata" id="pdMesaj" role="status"></p>
+    <div class="dugmeler"><span></span><button type="button" id="pdKapat">Vazgeç</button><button class="kaydet">Kaydet</button></div>
+  </form>
+</div>
 <script>
 let sifre = sessionStorage.getItem('muzbirYonetim') || '', veri = null;
 const kac = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -186,17 +199,19 @@ document.querySelector('.sekmeler').addEventListener('click', e => {
   if (b.dataset.sekme === 'paylasimlar') akisYukle();
   if (b.dataset.sekme === 'sor') { sorYukle(); derlemeYukle(); }
 });
+let akisListe = [];
 async function akisYukle() {
   const el = document.getElementById('paylasimlar');
   const r = await fetch('api/yonetim/akis', { headers: { 'x-yonetici-sifre': sifre } });
   const v = await r.json().catch(() => ({ paylasimlar: [] }));
-  el.innerHTML = (v.paylasimlar || []).map(p => `
+  akisListe = v.paylasimlar || [];
+  el.innerHTML = akisListe.map(p => `
     <div class="kart">
-      <div class="ust"><b>${kac(p.yazar.ad)} ${p.yazar.yonetim ? '<span class="rozet">✔ Yönetim</span>' : `<span class="no">#${p.yazar.no ?? '?'}</span>`}</b><span>${tarih(p.tarih)} · 🍌 ${p.begeni} · 💬 ${p.yorumlar.length}</span></div>
+      <div class="ust"><b>${kac(p.yazar.ad)} ${p.yazar.yonetim ? '<span class="rozet">✔ Yönetim</span>' : `<span class="no">#${p.yazar.no ?? '?'}</span>`}</b><span>${tarih(p.tarih)}${p.duzenlendi ? ' · düzenlendi' : ''} · 🍌 ${p.begeni} · 💬 ${p.yorumlar.length}</span></div>
       ${p.metin ? `<div class="metin">${kac(p.metin)}</div>` : ''}
       ${(p.fotolar || (p.foto ? [p.foto] : [])).length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${(p.fotolar || [p.foto]).map(u => `<a href="${kac(u)}" target="_blank" rel="noopener"><img src="${kac(u)}" alt="" style="width:110px;height:110px;object-fit:cover;border-radius:10px"></a>`).join('')}</div>` : ''}
       ${p.video ? `<video src="${kac(p.video)}#t=0.1" controls preload="metadata" style="max-width:280px;max-height:200px;border-radius:10px;margin-bottom:10px;background:#000;display:block"></video>` : ''}
-      <div class="islemler"><button class="sil" data-akis-sil="${p.id}">Paylaşımı sil</button></div>
+      <div class="islemler"><button data-akis-duzenle="${p.id}">Düzenle</button><button class="sil" data-akis-sil="${p.id}">Paylaşımı sil</button></div>
       ${p.yorumlar.map(y => `<div class="yorum-satir"><span><b>${kac(y.yazar.ad)}</b> ${kac(y.metin)}</span><button class="sil" data-akis-sil="${p.id}" data-yorum="${y.id}">Sil</button></div>`).join('')}
     </div>`).join('') || '<p class="bos">Henüz paylaşım yok.</p>';
 }
@@ -395,6 +410,56 @@ document.getElementById('derlemeWa').onclick = () => window.open(waAdres(derleme
 document.getElementById('derlemeKopya').onclick = async () => {
   try { await navigator.clipboard.writeText(derlemeMetni(derlemeSecilen())); derleDurum.textContent = 'Metin kopyalandı. WhatsApp\'ta yapıştırabilirsiniz.'; } catch { derleDurum.textContent = 'Kopyalanamadı, tarayıcı izin vermedi.'; }
 };
+
+// ---- Paylaşım düzenle ----
+// foto: { url } sunucudaki, { veri } yeni eklenen. Yüklenen fotoğraf url alır, hata olursa yeniden yüklenmez
+let pd = null;
+const pdPerde = document.getElementById('pdPerde'), pdForm = document.getElementById('pdForm');
+const pdMesaj = t => { document.getElementById('pdMesaj').textContent = t || ''; };
+function pdCiz() {
+  const el = document.getElementById('pdMedya');
+  el.innerHTML = `<div class="pd-fotolar">${pd.fotolar.map((f, i) => `<div class="on-izleme"><img src="${kac(f.url || f.veri)}" alt="Fotoğraf ${i + 1}"><button type="button" data-k="${i}" aria-label="Fotoğrafı kaldır">×</button></div>`).join('')}</div>${pd.video ? `<div class="on-izleme"><video src="${kac(pd.video)}#t=0.1" controls preload="metadata"></video><button type="button" data-video aria-label="Videoyu kaldır">×</button></div>` : ''}`;
+  el.querySelectorAll('button').forEach(b => b.onclick = () => { if (pd.mesgul) return; if (b.dataset.k) pd.fotolar.splice(+b.dataset.k, 1); else pd.video = null; pdCiz(); });
+}
+async function pdFotoEkle(dosyalar) {
+  const bu = pd; if (!bu || bu.mesgul) return;
+  pdMesaj('');
+  for (const f of dosyalar.filter(f => f && f.type.startsWith('image/'))) {
+    if (bu.fotolar.length >= 10) { pdMesaj('En fazla 10 fotoğraf eklenebilir.'); break; }
+    try { bu.fotolar.push({ veri: await yKucult(f) }); } catch { pdMesaj('Bir fotoğraf açılamadı.'); }
+    if (pd === bu) pdCiz(); else return;
+  }
+}
+const pdDegisti = () => pdForm.metin.value.trim() !== (pd.p.metin || '') || pd.video !== pd.p.video || pd.fotolar.map(f => f.url).join() !== pd.p.fotolar.join();
+function pdKapat() { if (!pd || pd.mesgul || (pdDegisti() && !confirm('Değişiklikler kaydedilmedi. Vazgeçilsin mi?'))) return; pd = null; pdPerde.hidden = true; }
+document.getElementById('paylasimlar').addEventListener('click', e => {
+  const b = e.target.closest('[data-akis-duzenle]'); if (!b) return;
+  const p = akisListe.find(x => x.id === b.dataset.akisDuzenle); if (!p) return;
+  pd = { p, fotolar: p.fotolar.map(url => ({ url })), video: p.video, mesgul: false };
+  pdForm.metin.value = p.metin || ''; pdMesaj('');
+  document.getElementById('pdYazar').textContent = p.yazar.yonetim ? 'Muzbir Yönetimi paylaşımı. Duvarda "düzenlendi" yazar.' : `${p.yazar.ad} paylaştı. Duvarda "yönetim düzenledi" yazar.`;
+  pdCiz(); pdPerde.hidden = false; pdForm.metin.focus();
+});
+document.getElementById('pdFoto').onchange = e => { const fl = [...e.target.files]; e.target.value = ''; pdFotoEkle(fl); };
+pdForm.addEventListener('paste', e => {
+  const fl = [...(e.clipboardData?.items || [])].filter(i => i.kind === 'file' && i.type.startsWith('image/')).map(i => i.getAsFile()).filter(Boolean);
+  if (fl.length) { e.preventDefault(); pdFotoEkle(fl); }
+});
+document.getElementById('pdKapat').onclick = pdKapat;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && pd) pdKapat(); });
+pdForm.addEventListener('submit', async e => {
+  e.preventDefault(); if (!pd || pd.mesgul) return;
+  const btn = pdForm.querySelector('.kaydet'), h = { 'Content-Type': 'application/json', 'x-yonetici-sifre': sifre };
+  const gonder = async (yol, govde) => { const r = await fetch('api/' + yol, { method: 'POST', headers: h, body: JSON.stringify(govde) }); const v = await r.json().catch(() => ({})); if (!r.ok) throw new Error(v.hata || 'Kaydedilemedi, tekrar deneyin.'); return v; };
+  pd.mesgul = true; btn.disabled = true; pdMesaj('');
+  try {
+    for (const f of pd.fotolar) if (!f.url) { btn.textContent = 'Fotoğraf yükleniyor…'; f.url = (await gonder('foto', { veri: f.veri })).url; }
+    btn.textContent = 'Kaydediliyor…';
+    await gonder('yonetim/paylasim-duzenle', { id: pd.p.id, metin: pdForm.metin.value, fotolar: pd.fotolar.map(f => f.url), videoSil: !!pd.p.video && !pd.video });
+    pd = null; pdPerde.hidden = true; akisYukle();
+  } catch (err) { pd.mesgul = false; pdMesaj(err.message === 'Failed to fetch' ? 'Bağlantı kurulamadı, tekrar deneyin.' : err.message); }
+  finally { btn.disabled = false; btn.textContent = 'Kaydet'; }
+});
 </script>
 </body>
 </html>
