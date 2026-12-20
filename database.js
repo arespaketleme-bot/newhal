@@ -15,6 +15,7 @@ const AD_MEDIA_BUCKET  = 'ad-media';   // ilan resim ve videoları (herkese aç�
 // Depoda dosya gerçekten yok mu (ilk kullanım), yoksa geçici bir hata mı?
 const isStorageNotFound = e => !!e && (/not.?found/i.test(String(e.message || '')) || String(e.statusCode) === '404');
 const APP_DATA_BUCKET  = 'app-data';   // ilan listesi (özel)
+const KLIP_BUCKET      = 'music-klip'; // müzik sayfasının klipleri (özel)
 const ADS_FILE         = 'ads.json';
 const ADS_CACHE_MS     = 60 * 1000;
 const AD_FIRST_NO      = 1000;
@@ -281,6 +282,30 @@ const db = {
 
   async deletePrivateJson(name) {
     const { error } = await supabase.storage.from(APP_DATA_BUCKET).remove([name]);
+    return !error;
+  },
+
+  /** Müzik sayfasının klipleri — herkese kapalı ayrı depo (app-data yalnız 1 MB json kabul eder) */
+  async savePrivateFile(name, buffer, contentType) {
+    const yukle = () => supabase.storage.from(KLIP_BUCKET).upload(name, buffer, { upsert: true, contentType });
+    let { error } = await yukle();
+    if (error && /bucket/i.test(error.message || '')) {   // ilk klipte depo henüz yok
+      const acilis = await supabase.storage.createBucket(KLIP_BUCKET, { public: false, fileSizeLimit: 52428800, allowedMimeTypes: ['video/mp4'] });
+      if (acilis.error) console.error('Klip deposu açılamadı:', acilis.error.message);
+      ({ error } = await yukle());
+    }
+    if (error) console.error(`${name} kaydedilemedi:`, error.message);
+    return !error;
+  },
+
+  async getPrivateFile(name) {
+    const { data, error } = await supabase.storage.from(KLIP_BUCKET).download(name);
+    if (error && !isStorageNotFound(error)) throw new Error(`${name} şu an okunamadı`);
+    return data ? Buffer.from(await data.arrayBuffer()) : null;
+  },
+
+  async deletePrivateFile(name) {
+    const { error } = await supabase.storage.from(KLIP_BUCKET).remove([name]);
     return !error;
   },
 

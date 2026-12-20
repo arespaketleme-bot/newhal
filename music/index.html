@@ -14,7 +14,7 @@ label{display:block;font-weight:600;margin:12px 0 6px}textarea,input{width:100%;
 .oner{width:100%;margin-top:10px;padding:12px;border:1px solid var(--vurgu2);border-radius:10px;background:#1d1636;color:var(--yazi);font:inherit;font-weight:600;cursor:pointer}.oner:disabled{opacity:.5}
 .oneri{display:block;width:100%;text-align:left;margin-top:8px;padding:12px;border:1px solid #2f2848;border-radius:10px;background:#0f0c18;color:var(--yazi);font:inherit;cursor:pointer}.oneri:hover,.oneri.on{border-color:var(--vurgu)}.oneri.on{background:#2a1230}.oneri span{display:block}
 .klipAc{background:none;border:1px solid var(--vurgu2);color:var(--yazi);border-radius:8px;padding:6px 10px;font:inherit;font-size:14px;cursor:pointer;margin:6px 0 0 10px}
-.video canvas,.video video{width:100%;max-width:300px;border-radius:12px;margin:8px auto;aspect-ratio:9/16;background:#000}.yazilar input{margin-bottom:6px}
+.video video{display:block;width:100%;max-width:300px;border-radius:12px;margin:8px auto;aspect-ratio:9/16;background:#000}.yazilar input{margin-bottom:6px}
 .klip{border:1px solid #2f2848;border-radius:12px;padding:14px;margin:0 0 14px;background:#0f0c18;color:var(--yazi)}.klip ol{padding-left:20px;margin:8px 0}.klip li{margin-bottom:12px}.klip .sec{margin-top:8px}
 .sahne{border-top:1px solid #2f2848;padding:8px 0;font-size:14px}.klip a.oner{display:block;text-align:center;text-decoration:none}
 .kutu{display:flex;align-items:center;gap:8px;font-weight:400;font-size:14px;color:var(--soluk);margin:8px 0 0}.kutu input{width:auto}
@@ -34,6 +34,7 @@ label{display:block;font-weight:600;margin:12px 0 6px}textarea,input{width:100%;
 <p id="tahmin" class="soluk" style="margin:14px 0 0"></p><p id="azkredi" style="display:none;color:var(--kirmizi);margin:10px 0 0">Krediniz bir şarkıya yetmeyebilir. Önce Kie AI hesabınıza kredi yükleyin.</p><button class="ana" id="uret">Şarkıyı üret</button><p id="bilgi" class="soluk" style="min-height:22px;margin:10px 0 0"></p>
 </div>
 <div id="sonuc" class="kart" style="display:none"><h3 style="margin:0">Yeni şarkıların</h3><p id="harcanan" class="soluk" style="margin:4px 0 0"></p><div id="parcalar"></div></div>
+<div class="kart" id="klipKart" style="display:none"><h3 style="margin:0 0 6px">Kliplerim</h3><p class="soluk" style="margin:0 0 10px">Klip hazırlanırken sayfayı kapatabilirsin, bitince burada durur. Son 20 klip saklanır.</p><div id="klipler"></div></div>
 <div class="kart"><h3 style="margin:0 0 6px">Geçmiş</h3><p class="soluk" style="margin:0 0 6px">Şarkılar 14 gün sonra silinir. Beğendiğinizi indirin.</p><div id="gecmis" class="soluk">Henüz şarkı yok.</div></div>
 </div></main>
 <script>
@@ -96,6 +97,6 @@ document.addEventListener("click",e=>{const b=e.target.closest(".canvaAc");if(!b
  kutu.onclick=async e=>{const t=e.target.closest("button");if(!t)return;const is=t.dataset.is;
   if(is==="ses"||is==="kapak")dosyaIndir(t,k,is);else if(is==="yeni")klipPlan(kutu,k);
   else if(is==="kopya"&&k.metin){try{await navigator.clipboard.writeText(k.metin);t.textContent="✓ Kopyalandı"}catch{kutu.querySelector(".klipBilgi").textContent="Kopyalanamadı, metni elle seç."}}}});
-function basla(){$("giris").style.display="none";$("uygulama").style.display="block";kredi();tahmin();gecmis();izle()}
-SIFRE?basla():cikis();
-</script><script src="/music/klip.js"></script></body></html>
+function basla(){$("giris").style.display="none";$("uygulama").style.display="block";kredi();tahmin();gecmis();izle();klipleriYukle()}
+
+</script><script src="/music/klip.js"></script><script>SIFRE?basla():cikis();</script></body></html>

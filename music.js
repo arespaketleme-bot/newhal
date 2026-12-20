@@ -3,12 +3,9 @@
 const express = require('express');
 const path = require('path');
 const crypto = require('crypto');
-const fs = require('fs');
-const os = require('os');
-const { execFile } = require('child_process');
-const ffmpeg = require('ffmpeg-static');
 const oner = require('./music-oneri');
 const klipPlani = require('./music-klip');
+const klipIsleri = require('./music-klip-isler');
 
 const KLASOR = path.join(__dirname, 'music');
 const GECMIS = 'music-gecmis.json';
@@ -126,11 +123,6 @@ module.exports = function music(app, { db }) {
     if (!sarki) return res.status(404).json({ hata: 'Şarkı bulunamadı' });
     res.json(await klipPlani({ key: await geminiAnahtari(), sarki }));
   });
-  router.post('/api/aciklama', izin, express.json(), async (req, res) => {
-    const sarki = await sarkiBul(req.body?.ses);
-    if (!sarki) return res.status(404).json({ hata: 'Şarkı bulunamadı' });
-    res.json(await klipPlani.aciklama({ key: await geminiAnahtari(), sarki }));
-  });
   router.post('/api/dosya', izin, express.json(), async (req, res) => {
     const sarki = await sarkiBul(req.body?.ses);
     const adres = sarki && (req.body.tur === 'kapak' ? sarki.kapak : sarki.ses);
@@ -141,17 +133,31 @@ module.exports = function music(app, { db }) {
       res.type(r.headers.get('content-type') || 'application/octet-stream').send(Buffer.from(await r.arrayBuffer()));
     } catch { res.status(502).json({ hata: 'Dosya alınamadı. 14 günü geçen şarkılar silinmiş olabilir.' }); }
   });
-  // Tarayıcıda yapılan klibi düzgün mp4 yapar; görüntü yeniden işlenmez, sunucuyu yormaz
-  router.post('/api/video', izin, express.raw({ type: 'video/mp4', limit: '60mb' }), async (req, res) => {
-    if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(415).json({ hata: 'Bu video türü işlenmiyor' });
-    const ad = path.join(os.tmpdir(), `klip_${crypto.randomUUID()}`), girdi = ad + '_ham.mp4', cikti = ad + '.mp4';
-    try {
-      await fs.promises.writeFile(girdi, req.body);
-      await new Promise((ok, red) => execFile(ffmpeg, ['-y', '-i', girdi, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', cikti], { timeout: 60000 }, (e) => (e ? red(e) : ok())));
-      res.type('video/mp4').send(await fs.promises.readFile(cikti));
-    } catch (e) { console.error('Klip dosyası:', e.message.slice(0, 200)); res.status(500).json({ hata: 'Video işlenemedi' }); }
-    finally { fs.rm(girdi, { force: true }, () => {}); fs.rm(cikti, { force: true }, () => {}); }
-  });
+  // Klipler sunucuda yapılır ve saklanır; sayfa kapansa da sürer
+  const klipler = klipIsleri({ db, hazirla: async (sarki) => {
+    const key = await geminiAnahtari(), s = { ...sarki, baslik: sarki.ad };
+    const [plan, a] = await Promise.all([klipPlani({ key, sarki: s }), klipPlani.aciklama({ key, sarki: s })]);
+    return { yazilar: plan.sahneler.map((x) => x.yazi), paylasim: { aciklama: a.aciklama, etiketler: a.etiketler.join(' ') } };
+  } });
+  const guvenli = (f) => (req, res) => f(req, res).catch((e) => { console.error('Klip isteği:', e.message); if (!res.headersSent) res.status(500).json({ hata: 'Şu an olmadı, biraz sonra tekrar dene.' }); });
+  const metin = (x, n) => String(x ?? '').trim().slice(0, n);
+  router.get('/api/klipler', izin, guvenli(async (req, res) => res.json(await klipler.listele())));
+  router.post('/api/klip-baslat', izin, express.json(), guvenli(async (req, res) => {
+    const b = req.body || {}, sarki = await sarkiBul(b.ses);
+    if (!sarki) return res.status(404).json({ hata: 'Şarkı geçmişte bulunamadı' });
+    res.json(await klipler.baslat(sarki, { hareketli: b.hareketli, yazili: b.yazili,
+      yazilar: Array.isArray(b.yazilar) ? Array.from({ length: 6 }, (_, i) => metin(b.yazilar[i], 80)) : null,
+      paylasim: b.paylasim ? { aciklama: metin(b.paylasim.aciklama, 80), etiketler: metin(b.paylasim.etiketler, 160) } : null }));
+  }));
+  router.get('/api/klip-video/:id', izin, guvenli(async (req, res) => {
+    const v = await klipler.video(req.params.id);
+    if (!v) return res.status(404).json({ hata: 'Klip bulunamadı' });
+    res.set('Cache-Control', 'private, no-store').type('video/mp4').send(v);
+  }));
+  router.post('/api/klip-sil', izin, express.json(), guvenli(async (req, res) => {
+    if (!(await klipler.sil(req.body?.id))) return res.status(409).json({ hata: 'Bu klip şu an silinemiyor' });
+    res.json({ tamam: true });
+  }));
   router.post('/api/oneri', izin, express.json(), async (req, res) => {
     res.json(await oner({ key: await geminiAnahtari(), tarz: req.body?.tarz, ipucu: req.body?.ipucu, gorulen: req.body?.gorulen }));
   });

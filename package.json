@@ -9,6 +9,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.9.0",
+    "@fontsource/inter": "5.3.2",
+    "@napi-rs/canvas": "1.2.1",
     "@supabase/supabase-js": "^2.107.0",
     "apify-client": "^2.23.3",
     "bcryptjs": "^2.4.3",
