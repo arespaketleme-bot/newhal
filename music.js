@@ -118,13 +118,18 @@ module.exports = function music(app, { db }) {
   }
   // Yalnız kendi ürettiğimiz şarkılar: gelen adres geçmişte yoksa hiçbir yere bağlanılmaz
   async function sarkiBul(ses) {
-    for (const g of await gecmisOku()) for (const p of g.parcalar || []) if (p.ses === ses) return { ...p, konu: g.konu };
+    for (const g of await gecmisOku()) for (const p of g.parcalar || []) if (p.ses === ses) return { ...p, konu: g.konu, tarz: g.tarz };
     return null;
   }
   router.post('/api/klip', izin, express.json(), async (req, res) => {
     const sarki = await sarkiBul(req.body?.ses);
     if (!sarki) return res.status(404).json({ hata: 'Şarkı bulunamadı' });
     res.json(await klipPlani({ key: await geminiAnahtari(), sarki }));
+  });
+  router.post('/api/aciklama', izin, express.json(), async (req, res) => {
+    const sarki = await sarkiBul(req.body?.ses);
+    if (!sarki) return res.status(404).json({ hata: 'Şarkı bulunamadı' });
+    res.json(await klipPlani.aciklama({ key: await geminiAnahtari(), sarki }));
   });
   router.post('/api/dosya', izin, express.json(), async (req, res) => {
     const sarki = await sarkiBul(req.body?.ses);

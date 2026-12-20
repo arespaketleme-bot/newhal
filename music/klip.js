@@ -28,7 +28,7 @@
     return s ? [...satirlar, s] : satirlar;
   }
 
-  function cizici(tuval, resim, yazilar, ad) {
+  function cizici(tuval, resim, yazilar, ad, alt) {
     const c = tuval.getContext('2d');
     // Bulanık arka plan: küçültülüp büyütülen kapak (her tarayıcıda çalışır)
     const kucuk = document.createElement('canvas'); kucuk.width = 18; kucuk.height = 32;
@@ -72,7 +72,7 @@
         for (;; punto -= 6) { c.font = `800 ${punto}px ${YAZI_TIPI}`; satirlar = satirla(c, yazi, EN - 110); if (punto <= 40 || (satirlar.length <= 3 && satirlar.every((s) => c.measureText(s).width <= EN - 80))) break; }
         const gir = Math.min(sn / 0.35, 1), cik = Math.min(Math.max((SAHNE - sn) / 0.25, 0), 1);
         const yay = 1 + 2.2 * Math.pow(gir - 1, 3) + 1.2 * Math.pow(gir - 1, 2);
-        const orta = tam ? 820 : 835, ara = punto * 1.18;
+        const orta = alt ? 795 : tam ? 820 : 835, ara = punto * 1.18;
         c.save(); c.globalAlpha = Math.min(gir * 1.5, 1) * cik; c.translate(EN / 2, orta); c.scale(Math.max(yay, 0.01), Math.max(yay, 0.01));
         satirlar.forEach((s, i) => {
           const y = (i - (satirlar.length - 1) / 2) * ara;
@@ -82,23 +82,30 @@
         c.restore();
       }
 
-      const adet = 32, en = 14;
+      const adet = 32, en = 14, taban = alt ? 1005 : 1075; // Instagram hikayede alt kısmı örter, yazılar yukarıda durur
       for (let i = 0; i < adet; i++) { // müzikle oynayan çubuklar
-        const h = 8 + Math.pow(bantlar[2 + i * 2] / 255, 1.6) * 110, x = (EN - adet * 19) / 2 + i * 19;
-        c.fillStyle = `hsl(${330 - i * 2.4},100%,${62 + vurus * 12}%)`; c.beginPath(); c.roundRect(x, 1075 - h, en, h, 6); c.fill();
+        const h = 8 + Math.pow(bantlar[2 + i * 2] / 255, 1.6) * (alt ? 60 : 110), x = (EN - adet * 19) / 2 + i * 19;
+        c.fillStyle = `hsl(${330 - i * 2.4},100%,${62 + vurus * 12}%)`; c.beginPath(); c.roundRect(x, taban - h, en, h, 6); c.fill();
       }
       c.globalAlpha = 0.95; c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = `700 32px ${YAZI_TIPI}`; c.fillText('♪ ' + (ad.length > 32 ? ad.slice(0, 31) + '…' : ad), EN / 2, 1120);
+      c.font = `700 32px ${YAZI_TIPI}`; c.fillText('♪ ' + (ad.length > 32 ? ad.slice(0, 31) + '…' : ad), EN / 2, taban + 40);
+      if (alt) {
+        const sigdir = (yazi, y, kalin, renk) => {
+          let p = 30; do { c.font = `${kalin} ${p}px ${YAZI_TIPI}`; } while (c.measureText(yazi).width > EN - 90 && --p > 16);
+          c.fillStyle = renk; c.fillText(yazi, EN / 2, y, EN - 60);
+        };
+        sigdir(alt.aciklama, taban + 80, 500, '#fff'); sigdir(alt.etiketler, taban + 118, 700, '#ffd84d');
+      }
       c.globalAlpha = 1;
       if (t > SURE - 0.5) { c.fillStyle = `rgba(0,0,0,${(t - SURE + 0.5) * 2})`; c.fillRect(0, 0, EN, BOY); }
     };
   }
 
-  async function kaydet({ baglam, ses, bas, resim, yazilar, ad, tuval, ilerle }) {
+  async function kaydet({ baglam, ses, bas, resim, yazilar, ad, alt, tuval, ilerle }) {
     const tur = window.MediaRecorder && tuval.captureStream && TURLER.find((x) => MediaRecorder.isTypeSupported(x));
     if (!tur) throw new Error('Bu tarayıcı video yapamıyor. Sayfayı güncel Chrome ile aç.');
     tuval.width = EN; tuval.height = BOY;
-    const ciz = cizici(tuval, resim, yazilar, ad);
+    const ciz = cizici(tuval, resim, yazilar, ad, alt);
     const kaynak = baglam.createBufferSource(), olcer = baglam.createAnalyser(), kisik = baglam.createGain(), cikis = baglam.createMediaStreamDestination();
     kaynak.buffer = ses; olcer.fftSize = 256; olcer.smoothingTimeConstant = 0.75;
     kaynak.connect(olcer); olcer.connect(kisik); kisik.connect(cikis);
@@ -116,16 +123,22 @@
       const t0 = baglam.currentTime + 0.05;
       kisik.gain.setValueAtTime(1, t0); kisik.gain.setValueAtTime(1, t0 + SURE - 1.2); kisik.gain.linearRampToValueAtTime(0, t0 + SURE);
       kaynak.start(t0, bas, SURE);
+      let kareSayisi = 0;
       await new Promise((ok) => {
+        let son = 0, bitti = false, istek = 0;
         const kare = () => {
+          if (bitti) return;
           const t = Math.max(baglam.currentTime - t0, 0);
-          if (sorun || t >= SURE || kayit.state === 'inactive') return ok();
-          olcer.getByteFrequencyData(bantlar); ciz(t, bantlar); ilerle(t / SURE); requestAnimationFrame(kare);
+          if (sorun || t >= SURE || kayit.state === 'inactive') { bitti = true; clearInterval(yedek); cancelAnimationFrame(istek); return ok(); }
+          son = performance.now(); kareSayisi++;
+          olcer.getByteFrequencyData(bantlar); ciz(t, bantlar); ilerle(t / SURE);
         };
-        kare();
-        // Sayfa gizlenince çizim durur; beklemede kalmasın
-        const bekci = setInterval(() => { if (sorun || baglam.currentTime - t0 > SURE + 3) { clearInterval(bekci); ok(); } }, 500);
+        const dongu = () => { kare(); if (!bitti) istek = requestAnimationFrame(dongu); };
+        // Pencere başka pencerenin altında kalınca tarayıcı çizim sırası vermez; o zaman zamanlayıcı çizer
+        const yedek = setInterval(() => { if (performance.now() - son > 45) kare(); }, 33);
+        dongu();
       });
+      if (!sorun && kareSayisi < SURE * 10) sorun = new Error('Görüntü takıldı. Sayfayı önde ve açık tutup tekrar dene.');
     } finally {
       document.removeEventListener('visibilitychange', gizli);
       if (kayit.state !== 'inactive') kayit.stop();
@@ -134,6 +147,24 @@
     await bitti; akis.getTracks().forEach((x) => x.stop());
     if (sorun) throw sorun;
     return new Blob(parcalar, { type: tur.split(';')[0] });
+  }
+
+  const TELEFON = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+  const dosyaAdi = (k) => `${k.ad.replace(/[\\/:*?"<>|]/g, ' ').trim()} klip.${k.uzanti}`;
+  const indir = (k) => { const a = document.createElement('a'); a.href = k.adres; a.download = dosyaAdi(k); a.click(); };
+
+  // Hikayeye doğrudan gönderme yalnız telefonun paylaşma ekranıyla olur. Instagram hazır açıklama almadığı için yazı panoya da kopyalanır.
+  async function paylas(k, not) {
+    const metin = `${k.paylasim.aciklama}\n${k.paylasim.etiketler}`;
+    const kopya = navigator.clipboard?.writeText(metin).then(() => true, () => false) ?? false; // paylaşma ekranı dokunuş anında açılmalı, beklenmez
+    const dosya = new File([k.video], dosyaAdi(k), { type: k.video.type });
+    if (TELEFON && navigator.canShare?.({ files: [dosya] })) {
+      try { await navigator.share({ files: [dosya] }); not((await kopya) ? 'Açıklama ve etiketler kopyalandı. İstersen Instagram\'da yapıştırabilirsin.' : ''); }
+      catch (e) { not(e.name === 'AbortError' ? 'Paylaşmaktan vazgeçtin.' : 'Paylaşma ekranı açılmadı. Klibi indirip Instagram\'dan ekle.'); }
+      return;
+    }
+    indir(k);
+    not(`Klip indirildi${(await kopya) ? ', açıklama ve etiketler kopyalandı' : ''}. ${TELEFON ? 'Instagram\'ı aç, hikayene bu videoyu ekle.' : 'Instagram bilgisayardan hikaye paylaştırmıyor. Videoyu telefonuna gönderip hikayene ekle ya da bu sayfayı telefonda aç.'}`);
   }
 
   async function yap(kutu, k) {
@@ -150,17 +181,20 @@
       if (!k.sesVerisi) isler.push(dosya(k.ses).then((b) => b.arrayBuffer()).then((b) => baglam.decodeAudioData(b)).then((x) => { k.sesVerisi = x; }));
       if (k.kapak && !k.resim) isler.push(dosya(k.ses, 'kapak').then((b) => createImageBitmap(b)).then((x) => { k.resim = x; }).catch(() => {})); // kapaksız da klip olur
       if (!k.yazilar) isler.push(gonder('/klip', { ses: k.ses }).then((r) => r.json()).then((d) => { k.yazilar = (d.sahneler || []).map((x) => x.yazi); }).catch(() => { k.yazilar = [k.ad]; }));
+      if (!k.paylasim) isler.push(gonder('/aciklama', { ses: k.ses }).then((r) => { if (!r.ok) throw 0; return r.json(); }).catch(() => ({ aciklama: 'Bunu kime gönderirdin?', etiketler: ['#yenişarkı', '#müzik', '#keşfet'] }))
+        .then((d) => { k.paylasim = { aciklama: d.aciklama, etiketler: d.etiketler.join(' ') }; }));
       await Promise.all(isler);
       if (k.sesVerisi.duration < SURE) throw new Error('Şarkı 30 saniyeden kısa, klip yapılamıyor.');
       const tuval = kutu.querySelector('canvas'), video = kutu.querySelector('video');
       video.pause(); video.style.display = 'none'; tuval.style.display = 'block';
       const ham = await kaydet({ baglam, ses: k.sesVerisi, bas: k.hareketli() ? hareketliYer(k.sesVerisi) : 0, resim: k.resim, yazilar: k.yazilar, ad: k.ad, tuval,
+        alt: k.yaziliMi() ? { aciklama: k.paylasim.aciklama, etiketler: k.paylasim.etiketler.split(/\s+/).slice(0, 3).join(' ') } : null,
         ilerle: (x) => k.bilgi(`Klip yapılıyor: %${Math.round(x * 100)}. Bu sayfadan çıkma.`) });
       k.bilgi('Video dosyası tamamlanıyor...');
       let son = ham;
       try { const r = await api('/video', { method: 'POST', headers: { 'Content-Type': ham.type }, body: ham }); if (r.ok) son = await r.blob(); } catch {}
       if (k.adres) URL.revokeObjectURL(k.adres);
-      k.adres = URL.createObjectURL(son); k.uzanti = /mp4/.test(son.type) ? 'mp4' : 'webm';
+      k.video = son; k.adres = URL.createObjectURL(son); k.uzanti = /mp4/.test(son.type) ? 'mp4' : 'webm';
       video.src = k.adres; video.style.display = 'block'; tuval.style.display = 'none';
       k.hazir();
       k.bilgi(k.uzanti === 'mp4' ? 'Klibin hazır! 🎉' : 'Klibin hazır. Bu tarayıcının video türünü bazı uygulamalar kabul etmez, sorun olursa Chrome ile yap.');
@@ -174,19 +208,24 @@
     if (eski) { if (!calisan) eski.remove(); return; }
     const kutu = document.createElement('div'); kutu.className = 'klip video'; kutu.dataset.ses = b.dataset.ses;
     kutu.innerHTML = `<b>30 saniyelik klip</b><p class="soluk klipDurum" style="margin:6px 0"></p><canvas style="display:none"></canvas><video controls playsinline style="display:none"></video>
-<button class="ana" data-is="indir" style="display:none">Klibi indir</button>
-<div class="ayar" style="display:none"><label>Ekrandaki yazılar</label><div class="yazilar"></div><label class="kutu"><input type="checkbox" class="hareketli"> Şarkının en hareketli yerini kullan</label>
+<button class="ana" data-is="paylas" style="display:none">📲 Instagram'da hikaye paylaş</button><p class="soluk paylasNot" style="margin:6px 0 0"></p>
+<button class="oner" data-is="indir" style="display:none">Klibi indir</button>
+<div class="ayar" style="display:none"><label>Ekrandaki yazılar</label><div class="yazilar"></div><label>Açıklama ve etiketler</label><input class="aciklama" maxlength="80" aria-label="Açıklama" style="margin-bottom:6px"><input class="etiketler" maxlength="160" aria-label="Etiketler">
+<label class="kutu"><input type="checkbox" class="yazili" checked> Açıklama ve ilk 3 etiket videoda görünsün</label><label class="kutu"><input type="checkbox" class="hareketli"> Şarkının en hareketli yerini kullan</label>
 <div class="sec"><button data-is="yeniden">🔄 Yeniden yap</button></div></div>`;
     parca.after(kutu);
     const sec = (s) => kutu.querySelector(s);
     const k = { ses: b.dataset.ses, ad: b.dataset.ad, kapak: !!b.dataset.kapak, bilgi: (x) => { sec('.klipDurum').textContent = x; },
-      hareketli: () => sec('.hareketli').checked, dugme: (x) => { sec('[data-is=yeniden]').disabled = x; },
-      hazir: () => { sec('[data-is=indir]').style.display = 'block'; sec('.ayar').style.display = 'block';
+      yaziliMi: () => sec('.yazili').checked, hareketli: () => sec('.hareketli').checked, dugme: (x) => { sec('[data-is=yeniden]').disabled = x; },
+      hazir: () => { for (const x of ['indir', 'paylas']) sec(`[data-is=${x}]`).style.display = 'block'; sec('.paylasNot').textContent = '';
+        sec('.aciklama').value = k.paylasim.aciklama; sec('.etiketler').value = k.paylasim.etiketler; sec('.ayar').style.display = 'block';
         sec('.yazilar').innerHTML = Array.from({ length: 6 }, (_, i) => `<input maxlength="80" aria-label="${i + 1}. yazı" value="${esc(k.yazilar[i] || '')}">`).join(''); } };
     kutu.onclick = (o) => {
       const is = o.target.closest('button')?.dataset.is;
-      if (is === 'indir') { const a = document.createElement('a'); a.href = k.adres; a.download = `${k.ad.replace(/[\\/:*?"<>|]/g, ' ').trim()} klip.${k.uzanti}`; a.click(); }
-      if (is === 'yeniden') { k.yazilar = [...kutu.querySelectorAll('.yazilar input')].map((x) => x.value.trim()); yap(kutu, k); }
+      const oku = () => { k.paylasim = { aciklama: sec('.aciklama').value.trim(), etiketler: sec('.etiketler').value.trim() }; };
+      if (is === 'indir') indir(k);
+      if (is === 'paylas') { oku(); paylas(k, (x) => { sec('.paylasNot').textContent = x; }); }
+      if (is === 'yeniden') { oku(); k.yazilar = [...kutu.querySelectorAll('.yazilar input')].map((x) => x.value.trim()); yap(kutu, k); }
     };
     yap(kutu, k);
   });
