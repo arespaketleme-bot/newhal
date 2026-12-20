@@ -3,6 +3,7 @@
 const express = require('express');
 const path = require('path');
 const crypto = require('crypto');
+const oner = require('./music-oneri');
 
 const KLASOR = path.join(__dirname, 'music');
 const GECMIS = 'music-gecmis.json';
@@ -94,7 +95,7 @@ module.exports = function music(app, { db }) {
   router.get('/', (req, res) => res.sendFile(path.join(KLASOR, 'index.html')));
   router.post('/api/giris', izin, (req, res) => res.json({ tamam: true }));
   router.get('/api/durum', izin, (req, res) => res.json(DURUM));
-  router.get('/api/bakiye', izin, async (req, res) => res.json({ kredi: await bakiye() }));
+  router.get('/api/bakiye', izin, async (req, res) => { const k = await bakiye(); res.json(k == null ? { kredi: null } : await maliyet(k)); });
   router.get('/api/tahmin', izin, async (req, res) => res.json(await maliyet(KREDI_TAHMIN)));
   router.get('/api/gecmis', izin, async (req, res) => res.json((await gecmisOku()).slice().reverse()));
   router.post('/api/baslat', izin, express.json(), (req, res) => {
@@ -106,6 +107,11 @@ module.exports = function music(app, { db }) {
     DURUM = { calisiyor: true, hata: null, durum: 'BASLADI', sonuc: null };
     calistir({ konu, tarz, dil: req.body?.dil, enstrumantal: !!req.body?.enstrumantal });
     res.json({ tamam: true });
+  });
+  router.post('/api/oneri', izin, express.json(), async (req, res) => {
+    let key = '';
+    try { key = ((await db.getPrivateJson('gemini.json')) || {}).key || ''; } catch {} // Kâtibin ücretsiz anahtarı
+    res.json(await oner({ key, tarz: req.body?.tarz, ipucu: req.body?.ipucu, gorulen: req.body?.gorulen }));
   });
   router.use(express.static(KLASOR));
   app.use('/music', router);

@@ -11,6 +11,9 @@ label{display:block;font-weight:600;margin:12px 0 6px}textarea,input{width:100%;
 .tarzlar button.on,.sec button.on{border-color:var(--vurgu);background:#2a1230}.sec{display:flex;gap:8px;flex-wrap:wrap}
 .ana{width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:linear-gradient(90deg,var(--vurgu),var(--vurgu2));color:#fff;font-weight:700;font-size:17px;cursor:pointer}.ana:disabled{opacity:.5}
 .parca{display:flex;gap:12px;align-items:center;margin:10px 0}.parca img{width:64px;height:64px;border-radius:10px;object-fit:cover}.parca div{flex:1;min-width:0}.parca audio{width:100%}
+.oner{width:100%;margin-top:10px;padding:12px;border:1px solid var(--vurgu2);border-radius:10px;background:#1d1636;color:var(--yazi);font:inherit;font-weight:600;cursor:pointer}.oner:disabled{opacity:.5}
+.oneri{display:block;width:100%;text-align:left;margin-top:8px;padding:12px;border:1px solid #2f2848;border-radius:10px;background:#0f0c18;color:var(--yazi);font:inherit;cursor:pointer}.oneri:hover,.oneri.on{border-color:var(--vurgu)}.oneri.on{background:#2a1230}.oneri span{display:block}
+.kutu{display:flex;align-items:center;gap:8px;font-weight:400;font-size:14px;color:var(--soluk);margin:8px 0 0}.kutu input{width:auto}
 .soluk{color:var(--soluk);font-size:14px}a{color:var(--vurgu)}@media(max-width:480px){.tarzlar{grid-template-columns:repeat(2,1fr)}}
 </style></head><body><main>
 <div id="giris" class="kart" style="display:none;max-width:360px;margin:60px auto"><h2 style="margin:0 0 12px">Giriş</h2><input id="sifre" type="password" placeholder="Şifre"><button class="ana" id="gir">Gir</button><p id="giris-hata" style="color:var(--kirmizi);min-height:20px"></p></div>
@@ -18,6 +21,8 @@ label{display:block;font-weight:600;margin:12px 0 6px}textarea,input{width:100%;
 <h1>🎵 <span>Viral Müzik Üret</span></h1><p class="alt">Konuyu yaz, tarzı seç. Yapay zeka iki farklı şarkı yapar. <span id="kredi"></span></p>
 <div class="kart">
 <label>Şarkı ne hakkında?</label><textarea id="konu" rows="3" maxlength="300" placeholder="Örn: Pazartesi sabahı işe gitmek istemeyen biri"></textarea>
+<button class="oner" id="oner">💡 Bana konu öner</button><label class="kutu"><input type="checkbox" id="sadeceTarz"> Yalnız seçtiğim tarza göre öner</label>
+<p id="onerBilgi" class="soluk" style="margin:8px 0 0"></p><div id="oneriler"></div>
 <label>Tarz</label><div class="tarzlar" id="tarzlar">
 <button data-v="tiktok" class="on">📱 TikTok pop</button><button data-v="rap">🎤 Türkçe rap</button><button data-v="arabesk">🌙 Arabesk trap</button>
 <button data-v="dans">🪩 Dans</button><button data-v="akustik">🎸 Akustik</button><button data-v="komik">😂 Komik</button></div>
@@ -39,9 +44,9 @@ secici("tarzlar",v=>tarz=v);secici("dil",v=>dil=v);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const parcaHtml=p=>`<div class="parca">${p.kapak?`<img src="${esc(p.kapak)}" alt="">`:""}<div><b>${esc(p.baslik||"Şarkı")}</b> <span class="soluk">${p.sure?p.sure+" sn":""}</span><audio controls preload="none" src="${esc(p.ses)}"></audio><a href="${esc(p.ses)}" download target="_blank">İndir</a></div></div>`;
 const DURUMLAR={BASLADI:"Başladı...",waiting:"Sırada bekliyor...",queuing:"Sırada bekliyor...",generating:"Şarkılar yapılıyor..."};
-const para=m=>m?`${m.kredi} kredi · ${m.dolar.toLocaleString("tr-TR")} $ · ${m.tl.toLocaleString("tr-TR")} TL`:"";
+const para=m=>m?`${m.kredi.toLocaleString("tr-TR")} kredi · ${m.dolar.toLocaleString("tr-TR")} $ · ${m.tl.toLocaleString("tr-TR")} TL`:"";
 async function tahmin(){try{const m=await(await api("/tahmin")).json();$("tahmin").innerHTML=`💰 Tahmini maliyet: <b>${para(m)}</b> (2 şarkı, şarkı başı ${(m.tl/2).toLocaleString("tr-TR")} TL, 1 $ = ${m.kur.toLocaleString("tr-TR")} TL)`}catch{}}
-async function kredi(){try{const d=await(await api("/bakiye")).json();$("kredi").textContent=d.kredi!=null?`Kalan kredi: ${d.kredi}`:"";$("azkredi").style.display=d.kredi!=null&&d.kredi<12?"block":"none"}catch{}}
+async function kredi(){try{const d=await(await api("/bakiye")).json();$("kredi").textContent=d.kredi!=null?`Kalan: ${para(d)}`:"";$("azkredi").style.display=d.kredi!=null&&d.kredi<12?"block":"none"}catch{}}
 async function gecmis(){const g=await(await api("/gecmis")).json();if(!g.length)return;
  $("gecmis").innerHTML=g.map(x=>`<div style="margin-top:12px"><div class="soluk">${esc(x.tarih)} · ${esc(x.konu)}${x.maliyet?` · 💰 ${para(x.maliyet)}`:""}</div>${x.parcalar.map(parcaHtml).join("")}</div>`).join("")}
 async function izle(){const d=await(await api("/durum")).json();
@@ -52,6 +57,18 @@ async function izle(){const d=await(await api("/durum")).json();
 $("uret").onclick=async()=>{const konu=$("konu").value.trim();if(!konu){$("bilgi").textContent="Önce konuyu yaz.";return}
  const r=await api("/baslat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({konu,tarz,dil,enstrumantal:dil==="yok"})});
  const d=await r.json();if(!r.ok){$("bilgi").textContent=d.hata||"Başlamadı";return}$("sonuc").style.display="none";izle()};
+const TARZ_ADI=Object.fromEntries([...$("tarzlar").children].map(b=>[b.dataset.v,b.textContent]));let gorulen=[],oneriler=[],secilen="";
+$("oner").onclick=async()=>{const b=$("oner");b.disabled=true;$("onerBilgi").textContent="Konular düşünülüyor...";
+ try{const yazi=$("konu").value.trim();
+  const r=await api("/oneri",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tarz:$("sadeceTarz").checked?tarz:"",ipucu:yazi===secilen?"":yazi,gorulen})});
+  if(!r.ok)throw new Error();const d=await r.json();oneriler=d.oneriler;gorulen=[...gorulen,...oneriler.map(x=>x.konu)].slice(-30);
+  $("oneriler").innerHTML=oneriler.map((x,i)=>`<button class="oneri" data-i="${i}"><b>${esc(x.konu)}</b><span class="soluk">${esc(TARZ_ADI[x.tarz]||"")} · Nakarat: "${esc(x.nakarat)}"</span><span class="soluk">${esc(x.neden)}</span></button>`).join("");
+  $("onerBilgi").textContent=(d.kaynak==="hazir"?"Yapay zeka şu an cevap vermedi, hazır listeden seçtim. ":"")+"Beğendiğine dokun, konu ve tarz kendiliğinden dolsun.";b.textContent="🔄 Başka konular öner"}
+ catch{$("onerBilgi").textContent="Öneri gelmedi, tekrar dene."}b.disabled=false};
+$("oneriler").onclick=e=>{const b=e.target.closest(".oneri");if(!b)return;const x=oneriler[b.dataset.i];
+ [...$("oneriler").children].forEach(y=>y.classList.toggle("on",y===b));
+ secilen=$("konu").value=(x.nakarat?`${x.konu}. Nakarat: "${x.nakarat}"`:x.konu).slice(0,300);
+ const t=[...$("tarzlar").children].find(y=>y.dataset.v===x.tarz);if(t)t.click();$("bilgi").textContent="Konu hazır. Şarkıyı üretebilirsin."};
 function basla(){$("giris").style.display="none";$("uygulama").style.display="block";kredi();tahmin();gecmis();izle()}
 SIFRE?basla():cikis();
 </script></body></html>
