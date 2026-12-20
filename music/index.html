@@ -13,7 +13,8 @@ label{display:block;font-weight:600;margin:12px 0 6px}textarea,input{width:100%;
 .parca{display:flex;gap:12px;align-items:center;margin:10px 0}.parca img{width:64px;height:64px;border-radius:10px;object-fit:cover}.parca div{flex:1;min-width:0}.parca audio{width:100%}
 .oner{width:100%;margin-top:10px;padding:12px;border:1px solid var(--vurgu2);border-radius:10px;background:#1d1636;color:var(--yazi);font:inherit;font-weight:600;cursor:pointer}.oner:disabled{opacity:.5}
 .oneri{display:block;width:100%;text-align:left;margin-top:8px;padding:12px;border:1px solid #2f2848;border-radius:10px;background:#0f0c18;color:var(--yazi);font:inherit;cursor:pointer}.oneri:hover,.oneri.on{border-color:var(--vurgu)}.oneri.on{background:#2a1230}.oneri span{display:block}
-.klipAc{background:none;border:1px solid var(--vurgu2);color:var(--yazi);border-radius:8px;padding:6px 10px;font:inherit;font-size:14px;cursor:pointer;margin-left:10px}
+.klipAc{background:none;border:1px solid var(--vurgu2);color:var(--yazi);border-radius:8px;padding:6px 10px;font:inherit;font-size:14px;cursor:pointer;margin:6px 0 0 10px}
+.video canvas,.video video{width:100%;max-width:300px;border-radius:12px;margin:8px auto;aspect-ratio:9/16;background:#000}.yazilar input{margin-bottom:6px}
 .klip{border:1px solid #2f2848;border-radius:12px;padding:14px;margin:0 0 14px;background:#0f0c18;color:var(--yazi)}.klip ol{padding-left:20px;margin:8px 0}.klip li{margin-bottom:12px}.klip .sec{margin-top:8px}
 .sahne{border-top:1px solid #2f2848;padding:8px 0;font-size:14px}.klip a.oner{display:block;text-align:center;text-decoration:none}
 .kutu{display:flex;align-items:center;gap:8px;font-weight:400;font-size:14px;color:var(--soluk);margin:8px 0 0}.kutu input{width:auto}
@@ -45,7 +46,7 @@ $("gir").onclick=gir;$("sifre").onkeydown=e=>{if(e.key==="Enter")gir()};
 function secici(id,f){$(id).onclick=e=>{const b=e.target.closest("button");if(!b)return;[...$(id).children].forEach(x=>x.classList.toggle("on",x===b));f(b.dataset.v)}}
 secici("tarzlar",v=>tarz=v);secici("dil",v=>dil=v);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const parcaHtml=p=>`<div class="parca">${p.kapak?`<img src="${esc(p.kapak)}" alt="">`:""}<div><b>${esc(p.baslik||"Şarkı")}</b> <span class="soluk">${p.sure?p.sure+" sn":""}</span><audio controls preload="none" src="${esc(p.ses)}"></audio><a href="${esc(p.ses)}" download target="_blank">İndir</a><button class="klipAc" data-ses="${esc(p.ses)}" data-ad="${esc(p.baslik||"sarki")}" data-kapak="${p.kapak?1:""}">🎬 Canva'da klip hazırla</button></div></div>`;
+const parcaHtml=p=>`<div class="parca">${p.kapak?`<img src="${esc(p.kapak)}" alt="">`:""}<div><b>${esc(p.baslik||"Şarkı")}</b> <span class="soluk">${p.sure?p.sure+" sn":""}</span><audio controls preload="none" src="${esc(p.ses)}"></audio><a href="${esc(p.ses)}" download target="_blank">İndir</a><button class="klipAc klipYap" data-ses="${esc(p.ses)}" data-ad="${esc(p.baslik||"sarki")}" data-kapak="${p.kapak?1:""}">🎬 Klibi yap</button><button class="klipAc canvaAc" data-ses="${esc(p.ses)}" data-ad="${esc(p.baslik||"sarki")}" data-kapak="${p.kapak?1:""}">🎨 Canva'da klip hazırla</button></div></div>`;
 const DURUMLAR={BASLADI:"Başladı...",waiting:"Sırada bekliyor...",queuing:"Sırada bekliyor...",generating:"Şarkılar yapılıyor..."};
 const para=m=>m?`${m.kredi.toLocaleString("tr-TR")} kredi · ${m.dolar.toLocaleString("tr-TR")} $ · ${m.tl.toLocaleString("tr-TR")} TL`:"";
 async function tahmin(){try{const m=await(await api("/tahmin")).json();$("tahmin").innerHTML=`💰 Tahmini maliyet: <b>${para(m)}</b> (2 şarkı, şarkı başı ${(m.tl/2).toLocaleString("tr-TR")} TL, 1 $ = ${m.kur.toLocaleString("tr-TR")} TL)`}catch{}}
@@ -84,9 +85,9 @@ async function klipPlan(kutu,k){const y=kutu.querySelector(".plan");y.innerHTML=
   y.innerHTML=(d.kaynak==="hazir"?'<p class="soluk">Yapay zeka şu an cevap vermedi, sade bir plan hazırladım.</p>':"")+d.sahneler.map(x=>`<div class="sahne"><b>${esc(x.sure)}. saniye</b> · ${esc(x.sahne)}${x.yazi?`<br>Yazı: <b>"${esc(x.yazi)}"</b>`:""}<br><span class="soluk">Canva'da ara: ${esc(x.arama)}</span></div>`).join("");
   k.metin=d.sahneler.map(x=>`${x.sure}. saniye: ${x.sahne}\nYazı: ${x.yazi}\nCanva'da ara: ${x.arama}`).join("\n\n")}
  catch{y.innerHTML='<p class="soluk">Plan gelmedi, "Başka plan" ile tekrar dene.</p>'}}
-document.addEventListener("click",e=>{const b=e.target.closest(".klipAc");if(!b)return;const parca=b.closest(".parca"),var_=parca.nextElementSibling;
- if(var_&&var_.classList.contains("klip")){var_.remove();return}
- const k={ses:b.dataset.ses,ad:b.dataset.ad,metin:""},kutu=document.createElement("div");kutu.className="klip";
+document.addEventListener("click",e=>{const b=e.target.closest(".canvaAc");if(!b)return;const parca=b.closest(".parca"),var_=[...parca.parentNode.querySelectorAll(".klip.canva")].find(x=>x.dataset.ses===b.dataset.ses);
+ if(var_){var_.remove();return}
+ const k={ses:b.dataset.ses,ad:b.dataset.ad,metin:""},kutu=document.createElement("div");kutu.className="klip canva";kutu.dataset.ses=b.dataset.ses;
  kutu.innerHTML=`<b>30 saniyelik dikey klip</b><ol><li>Dosyaları indir.<div class="sec"><button data-is="ses">Şarkı</button>${b.dataset.kapak?'<button data-is="kapak">Kapak</button>':""}</div></li>
  <li>Canva'yı aç, boş bir dikey video başlat.<a class="oner" href="${CANVA}" target="_blank" rel="noopener">Canva'yı aç</a></li>
  <li>İndirdiğin dosyaları Canva'da "Yüklemeler" bölümüne bırak. Şarkıyı videoya ekle, 30 saniyeye kısalt.</li>
@@ -97,4 +98,4 @@ document.addEventListener("click",e=>{const b=e.target.closest(".klipAc");if(!b)
   else if(is==="kopya"&&k.metin){try{await navigator.clipboard.writeText(k.metin);t.textContent="✓ Kopyalandı"}catch{kutu.querySelector(".klipBilgi").textContent="Kopyalanamadı, metni elle seç."}}}});
 function basla(){$("giris").style.display="none";$("uygulama").style.display="block";kredi();tahmin();gecmis();izle()}
 SIFRE?basla():cikis();
-</script></body></html>
+</script><script src="/music/klip.js"></script></body></html>

@@ -3,6 +3,10 @@
 const express = require('express');
 const path = require('path');
 const crypto = require('crypto');
+const fs = require('fs');
+const os = require('os');
+const { execFile } = require('child_process');
+const ffmpeg = require('ffmpeg-static');
 const oner = require('./music-oneri');
 const klipPlani = require('./music-klip');
 
@@ -131,6 +135,17 @@ module.exports = function music(app, { db }) {
       if (!r.ok) throw new Error(String(r.status));
       res.type(r.headers.get('content-type') || 'application/octet-stream').send(Buffer.from(await r.arrayBuffer()));
     } catch { res.status(502).json({ hata: 'Dosya alınamadı. 14 günü geçen şarkılar silinmiş olabilir.' }); }
+  });
+  // Tarayıcıda yapılan klibi düzgün mp4 yapar; görüntü yeniden işlenmez, sunucuyu yormaz
+  router.post('/api/video', izin, express.raw({ type: 'video/mp4', limit: '60mb' }), async (req, res) => {
+    if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(415).json({ hata: 'Bu video türü işlenmiyor' });
+    const ad = path.join(os.tmpdir(), `klip_${crypto.randomUUID()}`), girdi = ad + '_ham.mp4', cikti = ad + '.mp4';
+    try {
+      await fs.promises.writeFile(girdi, req.body);
+      await new Promise((ok, red) => execFile(ffmpeg, ['-y', '-i', girdi, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', cikti], { timeout: 60000 }, (e) => (e ? red(e) : ok())));
+      res.type('video/mp4').send(await fs.promises.readFile(cikti));
+    } catch (e) { console.error('Klip dosyası:', e.message.slice(0, 200)); res.status(500).json({ hata: 'Video işlenemedi' }); }
+    finally { fs.rm(girdi, { force: true }, () => {}); fs.rm(cikti, { force: true }, () => {}); }
   });
   router.post('/api/oneri', izin, express.json(), async (req, res) => {
     res.json(await oner({ key: await geminiAnahtari(), tarz: req.body?.tarz, ipucu: req.body?.ipucu, gorulen: req.body?.gorulen }));
