@@ -524,6 +524,7 @@ ${groups.filter(g => g[1].length).map(([h, list]) => `<h2>${h}</h2><ul class="ch
         ...pins.map(p => ({ loc: pinPath(p), freq: 'weekly', pri: '0.8', mod: day(p.reviewed_at || p.created_at) })),
         ...ads.filter(isPublicAd)
           .map(a => ({ loc: adPath(a), freq: 'weekly', pri: '0.6', mod: day(a.updated_at || a.created_at) })),
+        { loc: '/katibesor', freq: 'monthly', pri: '0.7' },
         { loc: '/hakkimizda', freq: 'monthly', pri: '0.4' },
         { loc: '/iletisim', freq: 'monthly', pri: '0.4' },
         { loc: '/kullanim-sartlari', freq: 'yearly', pri: '0.2' },
