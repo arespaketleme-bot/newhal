@@ -4,6 +4,7 @@ const express = require('express');
 const path = require('path');
 const crypto = require('crypto');
 const oner = require('./music-oneri');
+const klipPlani = require('./music-klip');
 
 const KLASOR = path.join(__dirname, 'music');
 const GECMIS = 'music-gecmis.json';
@@ -20,7 +21,7 @@ const MODEL = 'V6';
 function parcaOku(d) {
   let y = d.response;
   if (!y) { try { y = JSON.parse(d.resultJson || '{}'); } catch { y = {}; } }
-  return (y.data || []).filter((s) => s.audio_url).map((s) => ({ baslik: s.title, ses: s.audio_url, kapak: s.image_url, sure: Math.round(s.duration || 0) }));
+  return (y.data || []).filter((s) => s.audio_url).map((s) => ({ baslik: s.title, ses: s.audio_url, kapak: s.image_url, sure: Math.round(s.duration || 0), soz: String(s.prompt || '').slice(0, 5000) }));
 }
 
 module.exports = function music(app, { db }) {
@@ -108,10 +109,31 @@ module.exports = function music(app, { db }) {
     calistir({ konu, tarz, dil: req.body?.dil, enstrumantal: !!req.body?.enstrumantal });
     res.json({ tamam: true });
   });
+  async function geminiAnahtari() { // Kâtibin ücretsiz anahtarı
+    try { return ((await db.getPrivateJson('gemini.json')) || {}).key || ''; } catch { return ''; }
+  }
+  // Yalnız kendi ürettiğimiz şarkılar: gelen adres geçmişte yoksa hiçbir yere bağlanılmaz
+  async function sarkiBul(ses) {
+    for (const g of await gecmisOku()) for (const p of g.parcalar || []) if (p.ses === ses) return { ...p, konu: g.konu };
+    return null;
+  }
+  router.post('/api/klip', izin, express.json(), async (req, res) => {
+    const sarki = await sarkiBul(req.body?.ses);
+    if (!sarki) return res.status(404).json({ hata: 'Şarkı bulunamadı' });
+    res.json(await klipPlani({ key: await geminiAnahtari(), sarki }));
+  });
+  router.post('/api/dosya', izin, express.json(), async (req, res) => {
+    const sarki = await sarkiBul(req.body?.ses);
+    const adres = sarki && (req.body.tur === 'kapak' ? sarki.kapak : sarki.ses);
+    if (!adres) return res.status(404).json({ hata: 'Dosya bulunamadı' });
+    try {
+      const r = await fetch(adres, { signal: AbortSignal.timeout(60000) });
+      if (!r.ok) throw new Error(String(r.status));
+      res.type(r.headers.get('content-type') || 'application/octet-stream').send(Buffer.from(await r.arrayBuffer()));
+    } catch { res.status(502).json({ hata: 'Dosya alınamadı. 14 günü geçen şarkılar silinmiş olabilir.' }); }
+  });
   router.post('/api/oneri', izin, express.json(), async (req, res) => {
-    let key = '';
-    try { key = ((await db.getPrivateJson('gemini.json')) || {}).key || ''; } catch {} // Kâtibin ücretsiz anahtarı
-    res.json(await oner({ key, tarz: req.body?.tarz, ipucu: req.body?.ipucu, gorulen: req.body?.gorulen }));
+    res.json(await oner({ key: await geminiAnahtari(), tarz: req.body?.tarz, ipucu: req.body?.ipucu, gorulen: req.body?.gorulen }));
   });
   router.use(express.static(KLASOR));
   app.use('/music', router);

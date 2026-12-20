@@ -35,6 +35,27 @@ function hazirdan(tarz, gorulen = [], adet = 5) {
   return liste.slice(0, adet);
 }
 
+const METIN = { type: 'STRING' };
+// Verilen şemaya uyan dolu bir liste döndürür; ilk model cevap vermezse ikincisini dener
+async function geminiJson({ key, istek, sema, sicaklik = 0.9, fetchFn = fetch }) {
+  let sonHata;
+  for (const model of MODELLER) {
+    try {
+      const r = await fetchFn(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.timeout(15000),
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: istek }] }],
+          generationConfig: { temperature: sicaklik, maxOutputTokens: 2000, thinkingConfig: { thinkingLevel: 'MINIMAL' }, responseMimeType: 'application/json', responseSchema: sema } }),
+      });
+      if (!r.ok) throw new Error(`Gemini ${r.status}: ${(await r.text()).replace(/\s+/g, ' ').slice(0, 200)}`);
+      const d = await r.json();
+      const liste = JSON.parse((d.candidates?.[0]?.content?.parts || []).filter((p) => p.text && !p.thought).map((p) => p.text).join(''));
+      if (!Array.isArray(liste) || !liste.length) throw new Error('boş cevap');
+      return liste;
+    } catch (e) { sonHata = e; }
+  }
+  throw sonHata;
+}
+
 async function geminiden({ key, tarz, ipucu, gorulen, fetchFn }) {
   const bugun = new Date().toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', weekday: 'long' });
   const istek = [
@@ -47,32 +68,10 @@ async function geminiden({ key, tarz, ipucu, gorulen, fetchFn }) {
     'Gerçek kişi, sanatçı, marka ya da var olan şarkı adı kullanma. Siyaset, din, küfür, cinsellik ve şiddet olmasın.',
     'konu: en fazla 100 harf. neden: neden tutabileceği, en fazla 60 harf, garanti verme. nakarat: dile dolanan özgün bir söz, 2 ila 5 kelime. Doğal Türkçe yaz.',
   ].filter(Boolean).join('\n');
-  const metin = { type: 'STRING' };
-  let sonHata;
-  for (const model of MODELLER) {
-    try {
-      const r = await fetchFn(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.timeout(15000),
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: istek }] }],
-          generationConfig: {
-            temperature: 1.1, maxOutputTokens: 2000, thinkingConfig: { thinkingLevel: 'MINIMAL' }, responseMimeType: 'application/json',
-            responseSchema: { type: 'ARRAY', items: { type: 'OBJECT', required: ['konu', 'neden', 'nakarat', 'tarz'],
-              properties: { konu: metin, neden: metin, nakarat: metin, tarz: { type: 'STRING', enum: Object.keys(TARZ_ADI) } } } },
-          },
-        }),
-      });
-      if (!r.ok) throw new Error(`Gemini ${r.status}: ${(await r.text()).replace(/\s+/g, ' ').slice(0, 200)}`);
-      const d = await r.json();
-      const yazi = (d.candidates?.[0]?.content?.parts || []).filter((p) => p.text && !p.thought).map((p) => p.text).join('');
-      const liste = JSON.parse(yazi)
-        .map((x) => ({ konu: temiz(x.konu, 200), neden: temiz(x.neden, 120), nakarat: temiz(x.nakarat, 60), tarz: tarz || (TARZ_ADI[x.tarz] ? x.tarz : 'tiktok') }))
-        .filter((x) => x.konu).slice(0, 5);
-      if (!liste.length) throw new Error('boş cevap');
-      return liste;
-    } catch (e) { sonHata = e; }
-  }
-  throw sonHata;
+  const liste = await geminiJson({ key, istek, fetchFn, sicaklik: 1.1, sema: { type: 'ARRAY', items: { type: 'OBJECT', required: ['konu', 'neden', 'nakarat', 'tarz'],
+    properties: { konu: METIN, neden: METIN, nakarat: METIN, tarz: { type: 'STRING', enum: Object.keys(TARZ_ADI) } } } } });
+  return liste.map((x) => ({ konu: temiz(x.konu, 200), neden: temiz(x.neden, 120), nakarat: temiz(x.nakarat, 60), tarz: tarz || (TARZ_ADI[x.tarz] ? x.tarz : 'tiktok') }))
+    .filter((x) => x.konu).slice(0, 5);
 }
 
 module.exports = async function oner({ key, tarz, ipucu, gorulen, fetchFn = fetch }) {
@@ -85,3 +84,4 @@ module.exports = async function oner({ key, tarz, ipucu, gorulen, fetchFn = fetc
   }
   return { kaynak: 'hazir', oneriler: hazirdan(tarz, gorulen) };
 };
+Object.assign(module.exports, { geminiJson, METIN, temiz });
