@@ -4537,7 +4537,7 @@ app.get('/.well-known/assetlinks.json', (req, res) => {
 });
 
 // ── Telefon + şifre ile hesap ve kullanıcı profilleri ──
-require('./giris-karti')(app, { db, requireAuth, today: todayInIstanbul });
+require('./giris-karti')(app, { db, requireAuth, today: todayInIstanbul, getEconomyRules });
 const accounts = require('./accounts')(app, { db, supabase: db.supabase, jwt, JWT_SECRET, requireAuth, getIp, notifyNewMember, awardEconomyPoints });
 require('./social')(app, {
   supabase: db.supabase, jwt, JWT_SECRET, requireAuth, sendBrowserPush,

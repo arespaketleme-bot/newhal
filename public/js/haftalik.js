@@ -45,11 +45,13 @@
     const perde = document.createElement('div');
     perde.className = 'hk-perde';
     perde.innerHTML = `<div class="hk-kart" role="dialog" aria-modal="true" aria-label="Haftalık giriş kartı">${icerik(kart)}
-      <button type="button" class="hk-tamam">${kart.gun === 7 ? 'Yaşasın!' : 'Tamam'}</button></div>`;
+      <button type="button" class="hk-tamam">${kart.gun === 7 ? 'Yaşasın!' : 'Tamam'}</button>
+      <button type="button" class="hk-hizli">Daha hızlı nasıl puan kazanırım?</button></div>`;
     const tus = e => { if (e.key === 'Escape') kapat(); };
     const kapat = () => { perde.remove(); document.removeEventListener('keydown', tus); };
     perde.onclick = e => { if (e.target === perde) kapat(); };
     perde.querySelector('.hk-tamam').onclick = kapat;
+    perde.querySelector('.hk-hizli').onclick = () => { kapat(); window.seviyeAc?.(); };
     document.addEventListener('keydown', tus);
     document.body.appendChild(perde);
     perde.querySelector('.hk-tamam').focus({ preventScroll: true });
@@ -81,6 +83,7 @@
     } catch { /* bağlantı yoksa sonraki açılışta denenir */ } finally { istek = null; }
   }
 
+  window.haftalikKart = () => kart;
   window.haftalikKartYokla = yokla;
   // Google dönüşünde oturum sayfa hazır olunca kaydedilir; o yüzden yükleme bitince bakılır
   if (document.readyState === 'complete') yokla(); else window.addEventListener('load', yokla);

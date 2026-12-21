@@ -767,6 +767,7 @@
             <div class="pf-level">
               <div class="pf-level-top"><strong id="profileLevelLabel">Seviye 1</strong><span id="profileLevelProgressText">0 / 1.000 puan</span></div>
               <div class="profile-level-track"><span id="profileLevelProgressBar"></span></div>
+              <button type="button" class="sv-kisa" id="seviyeKisa" onclick="seviyeAc()">Nasıl seviye atlarım?</button>
             </div>
           </div>
           <div class="pf-points"><span>💰 Para Puan</span><strong id="profilePointsBalance">0</strong></div>
@@ -804,6 +805,7 @@
 
         <section class="pf-panel profile-rewards" data-panel="rewards" aria-label="Para Puan ve davet">
           <div class="hk-profil" id="haftalikProfil" hidden></div>
+          <div class="sv" id="seviyeTavsiye" hidden></div>
           <div class="pf-invite-hero">
             <b>👥 Arkadaşını davet et, 100 Para Puan kazan</b>
             <span>Davet ettiğin kişi de üye olunca <span class="hediye-puan">Para Puan</span> hediye alır.</span>
@@ -1041,6 +1043,7 @@
   <script src="js/main.js"></script>
   <script src="/js/bugun.js" defer></script>
   <script src="/js/haftalik.js" defer></script>
+  <script src="/js/seviye.js" defer></script>
   <script src="/js/tema.js" defer></script>
   <script src="/js/sesli.js" defer></script>
   <script src="/js/katip-ses.js" defer></script>

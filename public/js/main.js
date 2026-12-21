@@ -4414,6 +4414,7 @@ async function openProfileModal() {
   document.getElementById('profileLevelLabel').textContent = `Seviye ${Number(myProfile.level || 1)}`;
   document.getElementById('profileLevelProgressText').textContent = `${Number(myProfile.level_progress || 0).toLocaleString('tr-TR')} / 1.000 puan`;
   document.getElementById('profileLevelProgressBar').style.width = `${Math.max(0, Math.min(100, Number(myProfile.level_progress || 0) / 10))}%`;
+  window.seviyeYaz?.(myProfile);
   document.getElementById('profileReferralLink').value = inviteLink(myProfile.referral_code);
   loadInviteStats();
   document.getElementById('profileLoginInfo').textContent = myProfile.login === 'telefon'
