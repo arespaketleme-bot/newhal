@@ -135,9 +135,9 @@ module.exports = function registerAccounts(app, { db, supabase, jwt, JWT_SECRET,
     const [accounts, profiles, shops] = await Promise.all([load(ACCOUNTS_FILE), load(PROFILES_FILE), db.getPinsByOwner(user.id)]);
     const account = accounts[user.id];
     const profile = profiles[user.id] || {};
-    const [pointsBalance, activities] = await Promise.all([getPointsBalance(user.id), getRecentActivities(user.id)]);
-    const level = Math.floor(pointsBalance / 1000) + 1;
-    const levelProgress = pointsBalance % 1000;
+    const [{ balance: pointsBalance, earned }, activities] = await Promise.all([getPoints(user.id), getRecentActivities(user.id)]);
+    const level = Math.floor(earned / 1000) + 1;
+    const levelProgress = earned % 1000;
     res.json({
       id: user.id, name: user.name, avatar: user.avatar || '', email: user.email || '',
       points_balance: pointsBalance, level, level_progress: levelProgress, referral_code: `NH${user.id}`,
@@ -148,19 +148,25 @@ module.exports = function registerAccounts(app, { db, supabase, jwt, JWT_SECRET,
     });
   });
 
-  async function getPointsBalance(userId) {
-    let balance = 0;
+  // Seviye kazanılan toplam puana bakar; puan harcamak seviyeyi düşürmez
+  async function getPoints(userId) {
+    let balance = 0, earned = 0;
     for (let offset = 0; ; offset += 1000) {
       const { data, error } = await supabase.from('newhal_points_ledger').select('amount,created_by')
         .eq('user_id', userId).order('id', { ascending: true }).range(offset, offset + 999);
       if (error) {
         console.error('Para Puan bakiyesi alınamadı:', error.message);
-        return balance;
+        return { balance, earned };
       }
-      (data || []).forEach(row => { balance += (row.created_by === 'economy:vitrin_purchase' || String(row.created_by || '').startsWith('spend:')) ? -Math.abs(Number(row.amount || 0)) : Number(row.amount || 0); });
+      (data || []).forEach(row => {
+        const amount = Number(row.amount || 0);
+        const spent = row.created_by === 'economy:vitrin_purchase' || String(row.created_by || '').startsWith('spend:');
+        balance += spent ? -Math.abs(amount) : amount;
+        if (!spent) earned += amount;
+      });
       if (!data || data.length < 1000) break;
     }
-    return balance;
+    return { balance, earned };
   }
 
   async function getRecentActivities(userId) {

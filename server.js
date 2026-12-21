@@ -268,12 +268,13 @@ function isSpendRow(row) { const c = String(row.created_by || ''); return c === 
 
 // ── ADMIN: Tüm kullanıcıları getir ───────────────────────────
 app.get('/api/admin/users', requireAdmin, async (req, res) => {
-  const balances = new Map();
+  const balances = new Map(), earned = new Map();
   for (let offset = 0; ; offset += 1000) {
     const { data, error } = await db.supabase.from('newhal_points_ledger')
     .select('user_id,amount,created_by').order('id', { ascending: true }).range(offset, offset + 999);
     if (error) return res.status(500).json({ error: 'Kullanıcı puanları alınamadı' });
     (data || []).forEach(row => balances.set(row.user_id, (balances.get(row.user_id) || 0) + (isSpendRow(row) ? -Math.abs(Number(row.amount || 0)) : Number(row.amount || 0))));
+    (data || []).filter(row => !isSpendRow(row)).forEach(row => earned.set(row.user_id, (earned.get(row.user_id) || 0) + Number(row.amount || 0)));
     if (!data || data.length < 1000) break;
   }
   const users = await db.getAllUsers();
@@ -281,7 +282,7 @@ app.get('/api/admin/users', requireAdmin, async (req, res) => {
   res.json(users.map(user => {
     const pointsBalance = balances.get(user.id) || 0;
     const { googleId, google_id, ...rest } = user;
-    return { ...rest, phone_number: phoneNumbers[user.id] || '', points_balance: pointsBalance, level: Math.floor(pointsBalance / 1000) + 1 };
+    return { ...rest, phone_number: phoneNumbers[user.id] || '', points_balance: pointsBalance, points_earned: earned.get(user.id) || 0, level: Math.floor((earned.get(user.id) || 0) / 1000) + 1 };
   }));
 });
 

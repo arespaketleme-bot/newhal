@@ -1864,7 +1864,7 @@ async function loadUsers() {
           <td>${esc(u.email)}</td>
           <td>${u.phone_number ? `<a href="tel:${esc(String(u.phone_number).replace(/\D/g, ''))}">${esc(u.phone_number)}</a>${waIntl(u.phone_number) ? `<br><button type="button" class="btn-sm btn-wa user-wa-btn" data-uid="${Number(u.id)}">💬 WhatsApp'tan yaz</button>` : ''}` : '—'}</td>
           <td><strong id="userPointsBalance-${Number(u.id)}" data-balance="${Number(u.points_balance || 0)}">${Number(u.points_balance || 0).toLocaleString('tr-TR')} Para Puan</strong></td>
-          <td><strong id="userLevel-${Number(u.id)}">Seviye ${Number(u.level || 1)}</strong></td>
+          <td><strong id="userLevel-${Number(u.id)}" data-earned="${Number(u.points_earned) || 0}">Seviye ${Number(u.level || 1)}</strong></td>
           <td class="user-points-actions"><input type="number" id="userPointsAmount-${Number(u.id)}" min="1" max="100000" step="1" placeholder="Miktar" aria-label="Yüklenecek Para Puan" /><button type="button" class="btn-sm btn-approve" onclick="addUserPoints(${Number(u.id)})">Yükle</button></td>
           <td>${d}</td>
         `;
@@ -1896,7 +1896,10 @@ async function addUserPoints(userId) {
     const next = Number(balance.dataset.balance || 0) + data.amount;
     balance.dataset.balance = String(next);
     balance.textContent = `${next.toLocaleString('tr-TR')} Para Puan`;
-    document.getElementById(`userLevel-${userId}`).textContent = `Seviye ${Math.floor(next / 1000) + 1}`;
+    // Seviye kazanılan toplam puana göredir, eldeki bakiyeye göre değil
+    const levelEl = document.getElementById(`userLevel-${userId}`);
+    levelEl.dataset.earned = String(Number(levelEl.dataset.earned || 0) + data.amount);
+    levelEl.textContent = `Seviye ${Math.floor(Number(levelEl.dataset.earned) / 1000) + 1}`;
     input.value = '';
     showToast(`${data.amount.toLocaleString('tr-TR')} Para Puan yüklendi`, 'success');
   } catch (err) {

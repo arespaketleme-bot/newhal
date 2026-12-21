@@ -97,7 +97,7 @@ Harita ve işletmeler
 - Bildirimler zil simgesinden görülür; telefonda bildirim izni verilirse anlık bildirim gelir.
 
 Para Puan
-- Üye olana hediye Para Puan verilir. Haftalık giriş kartı: 7 gün üst üste giriş yapan üye 7. günde 1.000 Para Puan kazanır; tek tek girişlere puan verilmez, bir gün atlanırsa kart 1. günden başlar. Kart "Profil" → "Puan & Davet" bölümünde görülür. Aynı yerde seviye atlamak için kalan puan, her işin kaç puan verdiği ve o işe götüren düğmeler vardır. İlan verince, beğeni, yorum ve takip ile ek puan kazanılır. Her 1.000 puanda seviye atlanır.
+- Üye olana hediye Para Puan verilir. Haftalık giriş kartı: 7 gün üst üste giriş yapan üye 7. günde 1.000 Para Puan kazanır; tek tek girişlere puan verilmez, bir gün atlanırsa kart 1. günden başlar. Kart "Profil" → "Puan & Davet" bölümünde görülür. Aynı yerde seviye atlamak için kalan puan, her işin kaç puan verdiği ve o işe götüren düğmeler vardır. İlan verince, beğeni, yorum ve takip ile ek puan kazanılır. Kazanılan her 1.000 puanda seviye atlanır; puan harcamak seviyeyi düşürmez.
 - "Puan & Davet": kişisel davet bağlantınızı paylaşın; davet ettiğiniz kişi üye olunca siz 100 Para Puan kazanırsınız, ona da üyelik hediyesi verilir.
 - Para Puan, profilde "➕ 1.000 / 2.500 / 5.000" düğmeleriyle satın alınabilir. Vitrin ilanında ve "300 bin takipçili Facebook sayfamızda reklam" (5.000 Para Puan) için kullanılır.
 

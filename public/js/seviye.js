@@ -34,7 +34,7 @@
     const gun = kart && kart.gun < 7 ? 7 - kart.gun : 0;
     yer.innerHTML = `<h4>⭐ Seviye ${seviye + 1} için ${sayi(kalan)} puan kaldı</h4>
       <p class="sv-kolay">${gun ? `En kolay yol: <b>${gun} gün</b> daha üst üste gir, haftalık kartın dolsun.` : 'En kolay yol: 7 gün üst üste gir, haftalık kartın dolsun.'} 1.000 puanla seviye atlarsın.</p><ul></ul>
-      <p class="sv-not">Para Puan harcarsan seviyen de düşebilir.</p>`;
+      <p class="sv-not">Para Puan harcasan da seviyen düşmez.</p>`;
     const ul = yer.querySelector('ul');
     isler(kurallar).forEach(i => {
       const li = document.createElement('li');
