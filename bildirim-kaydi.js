@@ -9,9 +9,10 @@ function kindOf(title) {
   if (title.startsWith('Haftalık bülten:')) return 'bulten';
   if (title.startsWith('🔔 Takip ettiğiniz ')) return 'takip';
   if (title.startsWith('📌 Sanal Hal panosundaki')) return 'pano';
+  if (title.startsWith('🎉 Tebrikler, Seviye ')) return 'seviye';
   return 'duyuru';
 }
-const PERSONAL = new Set(['ozet', 'takip', 'pano']);   // kişiye göre değişen bildirimler: alıcılar tek tek gösterilir
+const PERSONAL = new Set(['ozet', 'takip', 'pano', 'seviye']);   // kişiye göre değişen bildirimler: alıcılar tek tek gösterilir
 
 // rows: yeniden eskiye sıralı satırlar
 function groupNotifications(rows) {

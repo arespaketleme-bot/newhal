@@ -3703,6 +3703,7 @@ setInterval(() => {
 
 // Dükkan sahiplerine her akşam ilanlarının günlük görüntülenmesi bildirilir
 adDigest.startAdDigest({ db, loadStats, sendPush: sendBrowserPushMany, today: todayInIstanbul, siteUrl: SITE_URL });
+require('./seviye-tebrik')({ db, sendPush: sendBrowserPushMany });
 
 const totalShares = a => Object.values(a.shares || {}).reduce((x, y) => x + y, 0);
 

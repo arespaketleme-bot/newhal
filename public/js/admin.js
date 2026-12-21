@@ -1713,7 +1713,7 @@ async function resetEngagement() {
   loadEngagement();
 }
 
-const SENT_KINDS = { duyuru: '📣 Duyuru', bulten: '📰 Haftalık bülten', ozet: '📊 Günlük ilan özeti', takip: '🔔 İlan takibi', pano: '📌 Sanal Hal cevabı' };
+const SENT_KINDS = { duyuru: '📣 Duyuru', bulten: '📰 Haftalık bülten', ozet: '📊 Günlük ilan özeti', takip: '🔔 İlan takibi', pano: '📌 Sanal Hal cevabı', seviye: '🎉 Seviye tebriki' };
 async function loadSentNotifications() {
   const box = document.getElementById('sentLogList');
   if (!box.children.length) box.innerHTML = '<p class="sent-log-empty">Yükleniyor...</p>';
