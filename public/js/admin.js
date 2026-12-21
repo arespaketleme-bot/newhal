@@ -138,7 +138,7 @@ async function loadAll() {
   await Promise.all([loadStats(), loadPending(), loadApproved(), loadRejected(), loadCategories(), loadReports(), loadLogs(), loadClaims(), loadBusinessLevelRules(), loadEconomyRules(), loadEconomyLedger()]);
 }
 
-const ECONOMY_LABELS = { ad_created: 'İlan ekledi', ad_like: 'İlan beğendi', ad_comment: 'İlana yorum yaptı', follow_given: 'Takip etti', followed_received: 'Takip edildi', new_user: 'Yeni kullanıcı kaydı', daily_login: 'Günlük giriş', referral: 'Davet ödülü' };
+const ECONOMY_LABELS = { ad_created: 'İlan ekledi', ad_like: 'İlan beğendi', ad_comment: 'İlana yorum yaptı', follow_given: 'Takip etti', followed_received: 'Takip edildi', new_user: 'Yeni kullanıcı kaydı', daily_login: 'Günlük giriş', weekly_login: '7 gün üst üste giriş', welcome_bonus: 'Hoş geldin hediyesi', referral: 'Davet ödülü' };
 
 async function loadEconomyLedger() {
   const res = await api('/api/admin/economy-ledger');

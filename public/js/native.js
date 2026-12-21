@@ -230,7 +230,7 @@
     window.isStandaloneApp = () => true;
     // Uygulama içinde satın alma yok; puan kullanarak kazanılır
     window.buyParaPuan = window.openParaPuanPicker = () =>
-      toast('Para Puan\'ı her gün giriş yaparak, ilan vererek ve arkadaş davet ederek kazanabilirsiniz.', 'success');
+      toast('Para Puan\'ı 7 gün üst üste giriş yaparak, ilan vererek ve arkadaş davet ederek kazanabilirsiniz.', 'success');
     // İzin daha önce verildiyse cihaz kimliği her açılışta tazelenir (değişebilir)
     if (PN && authHeader().Authorization) {
       PN.checkPermissions().then(p => { if (p.receive === 'granted') PN.register().catch(() => {}); }).catch(() => {});

@@ -7,7 +7,7 @@ const crypto = require('crypto');
 const FILE = 'apple-accounts.json';
 const BUNDLE = () => String(process.env.APNS_BUNDLE_ID || 'com.newhal.app').trim();
 
-module.exports = function registerApple(app, { db, jwt, JWT_SECRET, awardEconomyPoints, notifyNewMember, todayInIstanbul }) {
+module.exports = function registerApple(app, { db, jwt, JWT_SECRET, awardEconomyPoints, notifyNewMember }) {
   let keys = [], keysAt = 0;
   async function appleKey(kid) {
     const find = () => keys.find(k => k.kid === kid);
@@ -74,14 +74,13 @@ module.exports = function registerApple(app, { db, jwt, JWT_SECRET, awardEconomy
         all[p.sub] = { userId: user.id, refresh };
         if (!(await db.savePrivateJson(FILE, all))) console.error('Apple hesap bağı kaydedilemedi');
       }
-      const { data: daily } = await db.supabase.rpc('newhal_award_daily_login', { p_user_id: user.id, p_day_key: todayInIstanbul() });
       let welcome = 0;
       if (created) {
         welcome = (await awardEconomyPoints(user.id, 'welcome_bonus', `welcome:${user.id}`)).amount;
         notifyNewMember(user).catch(err => console.error('Yeni üye Telegram bildirimi gönderilemedi:', err.message));
       }
       const token = jwt.sign({ id: user.id, name: user.name, email: user.email, role: 'user' }, JWT_SECRET, { expiresIn: '30d' });
-      res.set('Cache-Control', 'no-store').json({ token, name: user.name, points: daily === true ? 100 : 0, welcome });
+      res.set('Cache-Control', 'no-store').json({ token, name: user.name, points: 0, welcome });
     } catch (err) {
       console.error('Apple girişi tamamlanamadı:', err.message);
       res.status(500).json({ error: 'Giriş tamamlanamadı, tekrar deneyin' });

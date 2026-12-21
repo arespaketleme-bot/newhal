@@ -202,7 +202,7 @@
         box.append(b);
       });
       if (hak.paketler.some(p => hak.bakiye < p.puan)) {
-        box.append(el('small', '', 'Her gün giriş yaparak, ilan vererek ve arkadaş davet ederek Para Puan kazanırsınız.'));
+        box.append(el('small', '', '7 gün üst üste giriş yaparak, ilan vererek ve arkadaş davet ederek Para Puan kazanırsınız.'));
         if (!window.NEWHAL_NATIVE) { const row = el('div', 'katip-card-row'); row.append(btn('katip-act', '💰 Para Puan yükle', () => go(() => openParaPuanPicker()))); box.append(row); }
       }
     }

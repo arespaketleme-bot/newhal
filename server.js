@@ -413,7 +413,7 @@ app.get('/auth/google', (req, res, next) => {
 const isAppLogin = req => String(req.headers.cookie || '').split(';').some(part => part.trim() === 'newhal_app=ios');
 
 const guvenlik = require('./guvenlik')(app, { db, requireAuth, getIp, sendTelegram, tgEsc: s => tgEsc(s) });
-const appleGiris = require('./apple-giris')(app, { db, jwt, JWT_SECRET, todayInIstanbul, awardEconomyPoints, notifyNewMember });
+const appleGiris = require('./apple-giris')(app, { db, jwt, JWT_SECRET, awardEconomyPoints, notifyNewMember });
 
 // Google'dan dönüşte hata olursa çıplak "Internal Server Error" yerine siteye dönülür ve hata yöneticiye bildirilir
 let googleAuthFailNotifiedAt = 0;
@@ -446,17 +446,6 @@ app.get('/auth/google/callback',
     const cookie = String(req.headers.cookie || '').split(';').map(part => part.trim()).find(part => part.startsWith('newhal_referral='));
     let referralCode = '';
     try { referralCode = cleanReferralCode(cookie ? decodeURIComponent(cookie.slice('newhal_referral='.length)) : ''); } catch {}
-    let pointsAwarded = false;
-    try {
-      const { data, error } = await db.supabase.rpc('newhal_award_daily_login', {
-        p_user_id: req.user.id,
-        p_day_key: todayInIstanbul(),
-      });
-      if (error) throw error;
-      pointsAwarded = data === true;
-    } catch (err) {
-      console.error('Google giriş puanı verilemedi:', err.message);
-    }
     if (req.user._newhalCreated && referralCode) {
       const referrerId = Number(referralCode.slice(2));
       if (Number.isSafeInteger(referrerId) && referrerId !== Number(req.user.id)) {
@@ -484,10 +473,10 @@ app.get('/auth/google/callback',
     }
     if (isAppLogin(req)) {
       res.clearCookie('newhal_app', { httpOnly: true, secure: true, sameSite: 'lax', path: '/' });
-      const code = ios.issueAppCode({ token, name: req.user.name, points: pointsAwarded ? 100 : 0, welcome: welcomeBonus || 0 });
+      const code = ios.issueAppCode({ token, name: req.user.name, points: 0, welcome: welcomeBonus || 0 });
       return res.redirect(`/app-giris?code=${encodeURIComponent(code)}`);
     }
-    res.redirect(`/?googleAuth=success&token=${token}&name=${encodeURIComponent(req.user.name)}${pointsAwarded ? '&points=100' : ''}${welcomeBonus ? `&welcome=${welcomeBonus}` : ''}`);
+    res.redirect(`/?googleAuth=success&token=${token}&name=${encodeURIComponent(req.user.name)}${welcomeBonus ? `&welcome=${welcomeBonus}` : ''}`);
   }
 );
 
@@ -1985,7 +1974,7 @@ app.get('/api/admin/economy-rules', requireAdmin, async (req, res) => res.json(a
 // Herkese açık: giriş penceresindeki "hoş geldin hediyesi" yazısı için
 app.get('/api/welcome-bonus', async (req, res) => {
   res.set('Cache-Control', 'public, max-age=300');
-  try { res.json({ amount: (await getEconomyRules()).welcomeBonus || 0, daily: 100 }); } catch { res.json({ amount: 0, daily: 100 }); }
+  try { res.json({ amount: (await getEconomyRules()).welcomeBonus || 0 }); } catch { res.json({ amount: 0 }); }
 });
 app.put('/api/admin/economy-rules', requireAdmin, async (req, res) => {
   if (req.body && req.body.welcomeBonus === undefined) req.body.welcomeBonus = (await getEconomyRules()).welcomeBonus;
@@ -4460,7 +4449,7 @@ app.get('/u/:code', async (req, res) => {
   } catch {}
   const target = `/?ref=${encodeURIComponent(code)}&kaynak=davet`;
   const title = name ? `${name} seni NewHal'e davet ediyor 🎁` : 'NewHal\'e davetlisin 🎁';
-  const description = 'Mersin Hal Kompleksi cebinde: işletmeler haritada, ücretsiz ilan, esnafla mesajlaşma. Üye ol, 150 Para Puan hediye!';
+  const description = 'Mersin Hal Kompleksi cebinde: işletmeler haritada, ücretsiz ilan, esnafla mesajlaşma. Üyelik ücretsiz!';
   res.type('html').send(`<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <title>${htmlEsc(title)}</title>
 <meta name="robots" content="noindex">
@@ -4548,6 +4537,7 @@ app.get('/.well-known/assetlinks.json', (req, res) => {
 });
 
 // ── Telefon + şifre ile hesap ve kullanıcı profilleri ──
+require('./giris-karti')(app, { db, requireAuth, today: todayInIstanbul });
 const accounts = require('./accounts')(app, { db, supabase: db.supabase, jwt, JWT_SECRET, requireAuth, getIp, notifyNewMember, awardEconomyPoints });
 require('./social')(app, {
   supabase: db.supabase, jwt, JWT_SECRET, requireAuth, sendBrowserPush,

@@ -48,28 +48,8 @@ module.exports = function registerAccounts(app, { db, supabase, jwt, JWT_SECRET,
   const loginFails = new Map();   // telefon → yanlış deneme zamanları
   const registers = new Map();    // IP → kayıt zamanları
   const recent = (map, key, windowMs) => (map.get(key) || []).filter(t => t > Date.now() - windowMs);
-  const dayKey = () => {
-    const parts = Object.fromEntries(new Intl.DateTimeFormat('en', {
-      timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit',
-    }).formatToParts(new Date()).map(part => [part.type, part.value]));
-    return `${parts.year}-${parts.month}-${parts.day}`;
-  };
   const cleanReferralCode = value => /^NH[1-9]\d{0,17}$/i.test(String(value || '').trim())
     ? String(value).trim().toUpperCase() : '';
-
-  async function awardDailyLogin(userId) {
-    try {
-      const { data, error } = await supabase.rpc('newhal_award_daily_login', {
-        p_user_id: userId,
-        p_day_key: dayKey(),
-      });
-      if (error) throw error;
-      return data === true;
-    } catch (error) {
-      console.error('Günlük giriş puanı verilemedi:', error.message);
-      return false;
-    }
-  }
 
   async function awardReferral(newUserId, referralCode) {
     const code = cleanReferralCode(referralCode);
@@ -115,7 +95,6 @@ module.exports = function registerAccounts(app, { db, supabase, jwt, JWT_SECRET,
       await supabase.from('users').delete().eq('id', user.id);
       return res.status(500).json({ error: 'Hesap açılamadı, tekrar deneyin' });
     }
-    const pointsAwarded = await awardDailyLogin(user.id);
     const referralAwarded = await awardReferral(user.id, req.body.referralCode);
     // Hoş geldin hediyesi: yeni üyeye bir kez Para Puan
     const welcomeBonus = awardEconomyPoints
@@ -123,7 +102,7 @@ module.exports = function registerAccounts(app, { db, supabase, jwt, JWT_SECRET,
       : 0;
     tries.push(Date.now());
     registers.set(ip, tries);
-    res.status(201).json({ token: signToken(user), name: user.name, pointsAwarded, referralAwarded, welcomeBonus });
+    res.status(201).json({ token: signToken(user), name: user.name, referralAwarded, welcomeBonus });
     if (notifyNewMember) {
       notifyNewMember(user).catch(err => console.error('Yeni üye Telegram bildirimi gönderilemedi:', err.message));
     }
@@ -145,8 +124,7 @@ module.exports = function registerAccounts(app, { db, supabase, jwt, JWT_SECRET,
       return res.status(401).json({ error: 'Telefon ya da şifre hatalı' });
     }
     loginFails.delete(phone);
-    const pointsAwarded = await awardDailyLogin(user.id);
-    res.json({ token: signToken(user), name: user.name, pointsAwarded });
+    res.json({ token: signToken(user), name: user.name });
   });
 
   // ── Kendi profilim ──
@@ -196,7 +174,7 @@ module.exports = function registerAccounts(app, { db, supabase, jwt, JWT_SECRET,
     const labels = {
       ad_created: ['📢', 'İlan ekledi'], ad_like: ['♥', 'İlan beğendi'], ad_comment: ['💬', 'İlana yorum yaptı'],
       follow_given: ['👥', 'Bir üyeyi takip etti'], followed_received: ['👤', 'Yeni takipçi kazandı'],
-      daily_login: ['☀️', 'Günlük giriş yaptı'], referral: ['🎁', 'Davet ödülü kazandı'], vitrin_purchase: ['⭐', 'Vitrin başvurusu yaptı'],
+      daily_login: ['☀️', 'Günlük giriş yaptı'], weekly_login: ['🏆', '7 gün üst üste giriş yaptı'], welcome_bonus: ['🎁', 'Hoş geldin hediyesi'], referral: ['🎁', 'Davet ödülü kazandı'], vitrin_purchase: ['⭐', 'Vitrin başvurusu yaptı'],
       'spend:katip': ['🤖', 'Kâtip için soru hakkı aldı'], 'spend:facebook_ad': ['📣', 'Facebook sayfasında reklam aldı'], play_purchase: ['🛒', 'Para Puan satın aldı'], telegram_stars: ['⭐', 'Telegram ile Para Puan aldı'],
     };
     return (data || []).map(row => {

@@ -123,10 +123,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     window.history.replaceState({}, document.title, window.location.pathname);
     const welcome = Number(urlParams.get('welcome')) || 0;
-    const total = (urlParams.get('points') === '100' ? 100 : 0) + welcome;
-    const points = total ? ` ${welcome ? '🎁 Hoş geldin hediyesiyle birlikte ' : ''}${total} Para Puan kazandın!` : '';
     localStorage.removeItem('newhalReferralCode');
-    setTimeout(() => showWelcomeCard({ name, points: total, isNew: welcome > 0 }), 500);
+    setTimeout(() => showWelcomeCard({ name, points: welcome, isNew: welcome > 0 }), 500);
   } else if (urlParams.get('error') === 'google_auth_failed') {
     showToast('❌ Google ile giriş tamamlanamadı. Lütfen bir kez daha deneyin.', 'error');
     window.history.replaceState({}, document.title, window.location.pathname);
@@ -3322,8 +3320,9 @@ function renderAdAlertWords(max = 10) {
 let welcomeGiftPoints = 0;
 fetch('/api/welcome-bonus').then(r => r.ok ? r.json() : null).then(d => {
   if (!d) return;
-  welcomeGiftPoints = (Number(d.amount) || 0) + (Number(d.daily) || 0);
+  welcomeGiftPoints = Number(d.amount) || 0;
   if (!welcomeGiftPoints) return;
+  document.querySelectorAll('.hediye-puan').forEach(e => { e.textContent = `${welcomeGiftPoints} Para Puan`; });
   const box = document.getElementById('authGift');
   if (box) { document.getElementById('authGiftPoints').textContent = welcomeGiftPoints; box.hidden = false; }
   const t = document.querySelector('#joinNudge .join-nudge-text b');
@@ -4317,17 +4316,17 @@ function showWelcomeCard({ name, points = 0, isNew = false, extra = '' }) {
   setTimeout(close, points ? 6500 : 4500);
 }
 
-function onLoggedIn({ token, name, pointsAwarded, referralAwarded, welcomeBonus }, message) {
+function onLoggedIn({ token, name, referralAwarded, welcomeBonus }, message) {
   logEvent(/açıldı/.test(message || '') ? 'Yeni üye oldu' : 'Üye girişi yaptı');
   localStorage.setItem('userToken', token);
   localStorage.setItem('userName', name);
   updateAuthUI(name);
   closeAuthModal();
   localStorage.removeItem('newhalReferralCode');
-  const totalPoints = (pointsAwarded ? 100 : 0) + (Number(welcomeBonus) || 0);
-  const reward = totalPoints ? ` ${welcomeBonus ? '🎁 Hoş geldin hediyesiyle birlikte ' : ''}${totalPoints} Para Puan kazandın!` : '';
+  const totalPoints = Number(welcomeBonus) || 0;
   const referral = referralAwarded ? ' Davet bağlantısıyla kayıt olduğun için davet eden kişi 100 Para Puan kazandı.' : '';
   showWelcomeCard({ name, points: totalPoints, isNew: /açıldı/.test(message || ''), extra: referral.trim() });
+  window.haftalikKartYokla?.();
   NHGuvenlik.sync();
   loadMyClaims();
   loadPins();
@@ -4471,7 +4470,7 @@ function myReferralCode() {
 const inviteLink = code => `${location.origin}/u/${encodeURIComponent(code || myReferralCode())}`;
 function inviteMessage() {
   return `Selam! Mersin Hal Kompleksi'ndeki işletmeler, ilanlar ve esnafla mesajlaşma NewHal'de tek yerde 🍅🍋\n` +
-    `Bu linkle üye olursan 150 Para Puan hediye kazanırsın 🎁\n${inviteLink()}`;
+    `Bu linkle üye olursan ${welcomeGiftPoints ? `${welcomeGiftPoints} Para Puan` : 'Para Puan'} hediye kazanırsın 🎁\n${inviteLink()}`;
 }
 async function shareInvite(how) {
   if (!myReferralCode()) { openAuthModal(); setAuthTab('register'); return; }
@@ -4507,7 +4506,7 @@ function renderInviteNudge() {
   const card = document.createElement('div');
   card.id = 'inviteNudge';
   card.className = 'join-nudge invite-nudge';
-  card.innerHTML = `<div class="join-nudge-text"><b>👥 Esnaf arkadaşını davet et, 100 Para Puan kazan</b><span>Davet ettiğin kişi de 150 Para Puan hediye alır.<span class="invite-nudge-count"></span></span></div>
+  card.innerHTML = `<div class="join-nudge-text"><b>👥 Esnaf arkadaşını davet et, 100 Para Puan kazan</b><span>Davet ettiğin kişi de ${welcomeGiftPoints ? `${welcomeGiftPoints} Para Puan` : 'Para Puan'} hediye alır.<span class="invite-nudge-count"></span></span></div>
     <div class="invite-nudge-actions">
       <button type="button" class="join-nudge-btn wa">💬 WhatsApp</button>
       <button type="button" class="invite-mini">📤</button>

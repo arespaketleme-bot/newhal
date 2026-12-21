@@ -698,13 +698,13 @@
           <h3 style="margin: 0 0 8px 0; color: var(--text-1);" id="authTitle">Ücretsiz Üye Olun</h3>
           <p style="margin: 0; color: var(--text-2); font-size: 14px;">30 saniyede hesap açın, halin tüm imkanlarından yararlanın</p>
         </div>
-        <div class="auth-gift" id="authGift" hidden>🎁 Üye olana hemen <b id="authGiftPoints">150</b> Para Puan hediye!</div>
+        <div class="auth-gift" id="authGift" hidden>🎁 Üye olana hemen <b id="authGiftPoints"></b> Para Puan hediye!</div>
         <ul class="auth-perks" aria-label="Üyelerin avantajları">
           <li><span>📢</span><b>Ücretsiz ilan verin</b><small>Malınızı tüm hal esnafı görsün</small></li>
           <li><span>🔔</span><b>Aradığınız ürün gelince haber alın</b><small>İlan takibiyle fırsatı kaçırmayın</small></li>
           <li><span>💬</span><b>Esnafla doğrudan mesajlaşın</b><small>Aracı yok, komisyon yok</small></li>
           <li><span>🏪</span><b>Dükkanınızı sahiplenin</b><small>Bilgilerinizi ve ürünlerinizi kendiniz güncelleyin</small></li>
-          <li><span>💰</span><b>Para Puan kazanın</b><small>Her gün girişte, ilan verince ve arkadaş davet edince</small></li>
+          <li><span>💰</span><b>Para Puan kazanın</b><small>7 gün üst üste girince 1.000 puan; ilan verince ve arkadaş davet edince ek puan</small></li>
         </ul>
   
         <div class="auth-body">
@@ -803,9 +803,10 @@
         </section>
 
         <section class="pf-panel profile-rewards" data-panel="rewards" aria-label="Para Puan ve davet">
+          <div class="hk-profil" id="haftalikProfil" hidden></div>
           <div class="pf-invite-hero">
             <b>👥 Arkadaşını davet et, 100 Para Puan kazan</b>
-            <span>Davet ettiğin kişi de üye olunca 150 Para Puan hediye alır.</span>
+            <span>Davet ettiğin kişi de üye olunca <span class="hediye-puan">Para Puan</span> hediye alır.</span>
           </div>
           <div class="invite-stats" id="profileInviteStats"><span>👥 <b id="profileInviteCount">0</b> kişi katıldı</span><span>💰 <b id="profileInvitePoints">0</b> puan kazandın</span></div>
           <div class="invite-actions">
@@ -816,7 +817,7 @@
             <input id="profileReferralLink" type="text" readonly aria-label="Davet bağlantın" />
             <button type="button" class="btn-outline" onclick="copyReferralLink()">🔗 Kopyala</button>
           </div>
-          <p class="pf-note">💡 Her gün girişte 100 Para Puan, ilan verince ve beğeni, yorum, takip ile ek puan kazanırsın. Her 1.000 puanda seviye atlarsın.</p>
+          <p class="pf-note">💡 7 gün üst üste giriş yapınca 1.000 Para Puan kazanırsın. İlan verince ve beğeni, yorum, takip ile de ek puan alırsın. Her 1.000 puanda seviye atlarsın.</p>
         </section>
 
         <section class="pf-panel" data-panel="info">
@@ -1039,6 +1040,7 @@
   <script src="/js/guvenlik.js"></script>
   <script src="js/main.js"></script>
   <script src="/js/bugun.js" defer></script>
+  <script src="/js/haftalik.js" defer></script>
   <script src="/js/tema.js" defer></script>
   <script src="/js/sesli.js" defer></script>
   <script src="/js/katip-ses.js" defer></script>
