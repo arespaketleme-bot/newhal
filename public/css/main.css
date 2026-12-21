@@ -3297,3 +3297,4 @@ body { overflow-x: clip; max-width: 100%; }
 .sv li button{flex:none;max-width:104px;min-height:42px;padding:8px 12px;border:0;border-radius:11px;background:#15803d;color:#fff;font:inherit;font-size:13px;font-weight:700;line-height:1.2;cursor:pointer}
 .sv-not{margin:6px 0 0;font-size:12.5px;color:var(--text-2)}
 .hk-hizli{display:block;width:100%;margin-top:8px;padding:11px;border:0;background:none;color:#fff;font:inherit;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.sv-isaret{outline:3px solid #f59e0b;outline-offset:3px}

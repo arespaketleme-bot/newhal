@@ -5,11 +5,20 @@
   const yukle = fetch('/api/puan-kurallari').then(r => (r.ok ? r.json() : null)).then(d => { kurallar = d; }).catch(() => {});
 
   const kapatVe = is => () => { closeProfileModal(); setTimeout(is, 250); };
+  // Beğen düğmesi olan ilk ilana iner (telefondaki kaydırmalı akışta kalp favoridir, puan vermez)
+  const ilanlaraGit = () => {
+    if (isMapFullscreen()) toggleMapFullscreen(false);
+    const dugme = document.querySelector('#adsGrid .ad-like-btn:not(.is-liked)');
+    (dugme || document.getElementById('adsGrid')).scrollIntoView({ block: dugme ? 'center' : 'start', behavior: 'instant' });
+    if (!dugme) return;
+    dugme.classList.add('sv-isaret');
+    setTimeout(() => dugme.classList.remove('sv-isaret'), 4000);
+  };
   const isler = k => [
     { puan: k.adCreated, ikon: '📢', ad: 'İlan ver', aciklama: 'Sattığın ya da aradığın ürünü yaz.', tus: 'İlan ver', git: kapatVe(() => openUserAdModal()) },
     { puan: k.referral, ikon: '💬', ad: 'Arkadaşını davet et', aciklama: 'Linkinle üye olan her arkadaşın için.', tus: 'Davet et', git: () => shareInvite('whatsapp') },
-    { puan: k.adLike, ikon: '❤️', ad: 'İlan beğen', aciklama: 'Beğendiğin her farklı ilan için.', tus: 'İlanlara git', git: kapatVe(() => bottomNavGo('ads')) },
-    { puan: k.adComment, ikon: '✍️', ad: 'İlana yorum yaz', aciklama: 'Fiyatı, miktarı ya da teslim yerini sor.', tus: 'İlanlara git', git: kapatVe(() => bottomNavGo('ads')) },
+    { puan: k.adLike, ikon: '❤️', ad: 'İlan beğen', aciklama: 'İlanın altındaki Beğen düğmesine dokun.', tus: 'İlanlara git', git: kapatVe(ilanlaraGit) },
+    { puan: k.adComment, ikon: '✍️', ad: 'İlana yorum yaz', aciklama: 'Fiyatı, miktarı ya da teslim yerini sor.', tus: 'İlanlara git', git: kapatVe(ilanlaraGit) },
     { puan: k.followGiven, ikon: '👥', ad: 'Esnafı takip et', aciklama: 'Alışveriş yaptığın üyeleri bul.', tus: 'Üye ara', git: () => setProfileTab('members') },
     { puan: k.followedReceived, ikon: '👤', ad: 'Takipçi kazan', aciklama: 'Fotoğrafını ve kendini anlatan yazıyı ekle, seni tanısınlar.', tus: 'Profilini düzenle', git: () => setProfileTab('info') },
   ].filter(i => i.puan > 0).sort((a, b) => b.puan - a.puan);
