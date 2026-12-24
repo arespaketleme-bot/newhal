@@ -21,7 +21,8 @@
     "jsonwebtoken": "^9.0.2",
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0",
-    "web-push": "^3.6.7"
+    "web-push": "^3.6.7",
+    "ws": "8.18.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.0"

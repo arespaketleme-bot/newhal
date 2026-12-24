@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Son Adacık: Mersin</title>
+<meta name="description" content="Kızkalesi, Mersin Sahili ve Anamur'da geçen çok kişilik parti oyunu. Arkadaşını it, adada son kalan sen ol.">
+<meta name="theme-color" content="#0b7f96">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='18' r='12' fill='%23ff8a1f'/><path d='M16 7q6-7 11-3-3 6-11 3' fill='%232f8f3e'/></svg>">
+<link rel="stylesheet" href="stil.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="sahne" aria-label="Oyun alanı"></canvas>
+<div id="adlar" aria-hidden="true"></div>
+
+<main id="giris" class="ekran">
+  <h1><span>Son</span> <span>Adacık</span></h1>
+  <p class="alt">Mersin'de bir ada batıyor. Arkadaşını it, son kalan sen ol.</p>
+  <form id="form">
+    <label for="ad">Adın</label>
+    <input id="ad" maxlength="14" autocomplete="nickname" placeholder="Örnek: Deniz">
+    <div id="davet" hidden></div>
+    <button class="ana" id="kur" type="submit">Oda kur</button>
+    <div class="kodla" id="kodla">
+      <label for="kod">Arkadaşının oda kodu</label>
+      <div class="sira"><input id="kod" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"><button type="button" class="ikinci" id="gir">Odaya gir</button></div>
+    </div>
+    <p id="hata" role="alert"></p>
+  </form>
+</main>
+
+<section id="lobi" class="ekran" hidden>
+  <p class="kucuk">Oda kodu</p>
+  <strong id="lobikod"></strong>
+  <button class="ikinci" id="paylas">Davet linkini gönder</button>
+  <ul id="lobiliste"></ul>
+  <button class="ana" id="basla">Oyunu başlat</button>
+  <p id="lobinot"></p>
+</section>
+
+<div id="ust" hidden>
+  <div id="puanlar"></div>
+  <div id="orta"><b id="sure"></b><span id="kalan"></span></div>
+  <div id="yer"></div>
+</div>
+<div id="duyuru" role="status"></div>
+<div id="alt" hidden>
+  <div id="cubuk"><i></i></div>
+  <div id="guc"></div>
+  <div id="dugmeler">
+    <button id="bit" aria-label="İt"><span>İt</span></button>
+    <button id="bzip" aria-label="Zıpla"><span>Zıpla</span></button>
+  </div>
+</div>
+<p id="tuslar" hidden>Yürü: <kbd>W A S D</kbd> ya da oklar &nbsp; Zıpla: <kbd>Boşluk</kbd> &nbsp; İt: <kbd>E</kbd> ya da tıkla</p>
+<button id="ses" aria-label="Sesi kapat">Ses açık</button>
+<script src="fizik.js"></script>
+<script type="module" src="oyna.js"></script>
+</body>
+</html>

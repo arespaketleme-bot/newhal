@@ -4615,6 +4615,10 @@ require('./music')(app, { db });
 // ── DilKöprü (/dilkopru): yurt dışı öğretmenlerle birebir dil dersi ──
 require('./dilkopru')(app, { db });
 
+// ── Son Adacık (/oyun): çok kişilik parti oyunu ──
+const oyun = require('./oyun')('/oyun');
+app.use((req, res, next) => { if (!oyun.sayfa(req, res)) next(); });
+
 // ── Muz birlikleri sayfası (/muzbir, muzbir.com buraya yönlenir) ──
 require('./muzbir')(app, { db, getIp, motorlar: katip.motorlar });
 
@@ -5095,10 +5099,11 @@ app.use((err, req, res, next) => {
   res.redirect('/?error=server');
 });
 
-app.listen(PORT, () => {
+const httpSunucusu = app.listen(PORT, () => {
   console.log(`\n✅ NewHal sunucusu çalışıyor!`);
   console.log(`🌐 Ana site   : http://localhost:${PORT}`);
   console.log(`🔐 Admin panel: http://localhost:${PORT}/admin\n`);
   loadMersinWeatherStory();
   scheduleMersinWeatherRefresh();
 });
+oyun.bagla(httpSunucusu);
