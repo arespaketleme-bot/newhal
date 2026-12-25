@@ -3,7 +3,7 @@ import * as T from 'three';
 import { dunyaKur, carpis, hatimde, yol, yolK, lerp, yumusak, TAU, FI0, KOSE, HATIM, HN, MAKAM } from './dunya.js';
 import { Kalabalik, Oyuncu, GOREVLI } from './insan.js';
 import { SY, sayKur, carpisSay } from './say.js';
-import { muzikUret } from './muzik.js';
+import { fonYukle } from './fon.js';
 import { CEMRE, TS, YIGIN, carpisTas, havuzda, tasAdim, tasKur } from './tas.js';
 const { PI, sin, cos, hypot, atan2, max, min, abs, floor } = Math, $ = s => document.querySelector(s);
 const aci = a => ((a + PI) % TAU + TAU) % TAU - PI;
@@ -20,11 +20,12 @@ const RABBENA = ['رَبَّنَا آتِنَا فِي الدُّنْيَا حَ
 const D_SAFA = ['إِنَّ الصَّفَا وَالْمَرْوَةَ مِنْ شَعَائِرِ اللَّهِ', 'İnnes-safa vel-mervete min şeairillah', 'Şüphesiz Safa ile Merve, Allah\'ın nişanelerindendir.', 'Bakara 158'];
 const D_TEPE = ['لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', 'La ilahe illallahü vahdehu la şerike leh, lehül-mülkü ve lehül-hamdü ve hüve ala külli şeyin kadir', 'Allah\'tan başka ilah yoktur, tektir, ortağı yoktur. Mülk onundur, hamd onadır, her şeye gücü yeter.', 'Safa ve Merve tepelerinde okunur'];
 const D_YESIL = ['رَبِّ اغْفِرْ وَارْحَمْ إِنَّكَ أَنْتَ الْأَعَزُّ الْأَكْرَمُ', 'Rabbiğfir verham, inneke entel-eazzül-ekrem', 'Rabbim! Bağışla ve merhamet et. Sen en güçlü ve en cömert olansın.', 'Yeşil ışıklar arasında okunur'];
+const D_LEB = ['لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لَا شَرِيكَ لَكَ', 'Lebbeyk Allahümme lebbeyk, lebbeyke la şerike leke lebbeyk, innel-hamde ven-nimete leke vel-mülk, la şerike lek', 'Buyur Allah\'ım, buyur! Buyur, senin hiçbir ortağın yoktur, buyur! Hamd de nimet de mülk de senindir. Senin ortağın yoktur.', 'Telbiye, ihrama girince okunur'];
 // Duaların sesi. uclu.mp3 ve turkce.mp3 içinde kayıtlar art arda durur: PARCA = [dosya, başlangıç, bitiş]
-const SESLER = ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'rabbena', 'safa', 'tepe', 'uclu', 'turkce'];
+const SESLER = ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'rabbena', 'safa', 'tepe', 'uclu', 'turkce', 'lebbeyk', 'tr-lebbeyk'];
 const PARCA = { yesil: ['uclu', 0, 5.1], besmele: ['uclu', 6.7, 8.9], tekbir: ['uclu', 10.7, 12],
   'tr-d1': ['turkce', 0.05, 6.6], 'tr-d2': ['turkce', 8, 15.4], 'tr-d3': ['turkce', 16.65, 27.2], 'tr-d4': ['turkce', 27.8, 35.2], 'tr-d5': ['turkce', 35.8, 41.1], 'tr-d6': ['turkce', 42.35, 50.3], 'tr-d7': ['turkce', 50.85, 54.1], 'tr-rabbena': ['turkce', 54.6, 61.6], 'tr-safa': ['turkce', 62.75, 67.2], 'tr-tepe': ['turkce', 67.88, 76.9], 'tr-yesil': ['turkce', 78.05, 84] };
-const sesAdi = new Map([...DUA.map((d, i) => [d, 'd' + (i + 1)]), [RABBENA, 'rabbena'], [D_SAFA, 'safa'], [D_TEPE, 'tepe'], [D_YESIL, 'yesil']]);
+const sesAdi = new Map([...DUA.map((d, i) => [d, 'd' + (i + 1)]), [RABBENA, 'rabbena'], [D_SAFA, 'safa'], [D_TEPE, 'tepe'], [D_YESIL, 'yesil'], [D_LEB, 'lebbeyk']]);
 const YER_SAY = [
   ['Safa', 'Sa\'y bu tepede başlar. Hz. Hacer, oğlu İsmail\'e su ararken iki tepe arasında yedi kez gidip geldi.', [0, -108], 9],
   ['Yeşil ışıklar', 'Hz. Hacer\'in koştuğu yer. Erkekler burada hızlanır, kadınlar normal yürür.', [0, -45], 12],
@@ -102,7 +103,7 @@ function eylem() {
   if (D.asama === 'safa') { D.asama = 'say'; D.savt = 0; D.sure = D.yol = 0; D.tepede = -1; D.duaN = 1; D.dua = t; tekbir('tekbir'); duyur('Allahü ekber', 2600); sayBak(); return; }
   if (D.asama === 'say') { D.duaN++; D.dua = t; tekbir('tekbir'); duyur('Allahü ekber', 2200); return; }
   if (D.asama === 'sac') { D.asama = 'kesim'; D.ic = 0; duyur('Saçın kısaltıldı', 2400); return; }
-  if (D.asama === 'yaklas') { D.asama = 'tavaf'; D.topl = aci(atan2(D.y, D.x) - FI0); D.sure = 0; D.yol = 0; savtBak(0); selam(); tekbir('besmele'); duyur('Bismillahi Allahü ekber', 3000); }
+  if (D.asama === 'yaklas') { D.asama = 'tavaf'; D.topl = aci(atan2(D.y, D.x) - FI0); D.sure = 0; D.yol = 0; dua(null); tekbir('besmele'); savtBak(0); selam(); duyur('Bismillahi Allahü ekber', 3000); }
   else if (D.asama === 'tavaf') { selam(); tekbir('besmele'); duyur('Bismillahi Allahü ekber', 2200); }
   else if (D.asama === 'makam') { D.asama = 'namaz'; D.namaz = 0; D.x = NAMAZ[0]; D.y = NAMAZ[1]; D.h = atan2(-D.x, D.y); D.yaw = D.h + .75; D.egim = .2; gorev('Tavaf namazı', 'İki rekat kılınıyor.'); }
   else if (D.asama === 'zemzem') { D.asama = 'icis'; D.ic = 0; D.h = atan2(dunya.ZEMZEM[0] - D.x, -(dunya.ZEMZEM[1] - D.y)); gorev('Zemzem', 'Kabe\'ye dönüp dua ederek içilir.'); }
@@ -270,16 +271,28 @@ function tlBak() {
   const s = ses.c.createBufferSource(), g = ses.c.createGain(), o = { s, g, bas: z, yer: TL.yer, ad: KURAN[TL.i] }; s.buffer = TL.b; g.gain.setValueAtTime(0, z); g.gain.linearRampToValueAtTime(TL.seviye * TL.kaz * 2, z + .8); s.connect(g).connect(ses.c.destination); s.start(z, TL.yer); TL.calan = o;
   s.onended = () => { if (TL.calan !== o) return; TL.calan = null; TL.b = null; TL.yer = 0; TL.i = (TL.i + 1) % KURAN.length; TL.sonra = ses.c.currentTime + 35 + Math.random() * 30; };
 }
-// Fon müziği yalnız dua, tilavet ve namaz dışındaki boşluklarda duyulur, ayetlerin altında çalmaz.
+// Telbiye: tavafa başlayana kadar ve Mina'da ilk taştan önce, aralıklarla. İlkinde yazısı ve Türkçesi, sonra toplulukla yalnız Arapçası.
+const LB = { yer: null, sonra: 0, n: 0, koro: [] };
+const koroSus = () => { for (const [s, g] of LB.koro) { g.gain.setTargetAtTime(0, ses.c.currentTime, .1); s.stop(ses.c.currentTime + .5); } LB.koro = []; };
+function lbBak() {
+  if (!ses || ses.kapali || ses.c.state !== 'running') return; const c = ses.c, z = c.currentTime, yer = ['yaklas', 'topla'].includes(D.asama) ? D.asama : null;
+  if (yer !== LB.yer) { LB.yer = yer; LB.n = 0; LB.sonra = z + 1.2; if (!yer && /lebbeyk/.test(ses.calan?.ad)) sus(); }
+  if (LB.koro.length && !ses.calan?.leb) koroSus(); if (sonDua === D_LEB && LB.n && !ses.calan && !ses.sira.length) { dua(null); LB.sonra = z + 22; }
+  if (!yer || z < LB.sonra || ses.calan || ses.sira.length || TL.calan || !parca('lebbeyk') || !parca('tr-lebbeyk')) return;
+  if (!LB.n++) { dua(D_LEB); return; }
+  const b = parca('lebbeyk')[0]; LB.sonra = z + b.duration + 22; ses.sira = [{ ad: 'lebbeyk', leb: true }]; siradaki();
+  for (const [hiz, gec, v, pa] of [[.93, .16, .2, -.6], [1.05, .3, .16, .6], [.88, .42, .15, .3], [1.1, .24, .1, -.3]]) { const s = c.createBufferSource(), g = c.createGain(), l = c.createBiquadFilter(), p = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if (p.pan) p.pan.value = pa; s.buffer = b; s.playbackRate.value = hiz; g.gain.value = v; l.type = 'lowpass'; l.frequency.value = 1900; s.connect(l).connect(g).connect(p).connect(c.destination); s.start(z + .3 + gec); LB.koro.push([s, g]); }
+}
+// Fon yalnız dua, tilavet ve namaz dışındaki boşluklarda duyulur, ayetlerin altında çalmaz.
 const KM = { acik: true, g: null, yuk: false, ses: false };
 function kmBak() {
   if (!ses || ses.kapali || ses.c.state !== 'running') return; const c = ses.c, z = c.currentTime;
-  if (KM.acik && !KM.yuk) { KM.yuk = true; muzikUret(24000).then(b => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(c.destination); s.start(); KM.g = g; KM.k = b.kazanc; }).catch(h => console.warn('Müzik hazırlanamadı:', h)); }
+  if (KM.acik && !KM.yuk) { KM.yuk = true; fonYukle().then(b => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(c.destination); s.start(); KM.g = g; KM.k = b.kazanc; }).catch(h => console.warn('Fon yüklenemedi:', h)); }
   if (!KM.g) return; const v = KM.acik && !ses.calan && !ses.sira.length && !TL.calan && !(TL.b && z >= TL.sonra) && !['giris', 'son', 'namaz'].includes(D.asama);
   if (v !== KM.ses) { KM.ses = v; KM.g.gain.cancelScheduledValues(z); KM.g.gain.setTargetAtTime(v ? KM.k : 0, z, v ? .9 : .15); }
 }
-$('#mkem').onclick = () => { KM.acik = !KM.acik; $('#mkem').textContent = KM.acik ? 'Müzik açık' : 'Müzik kapalı'; };
-setInterval(() => { tlBak(); kmBak(); }, 200);
+$('#mkem').onclick = () => { KM.acik = !KM.acik; $('#mkem').textContent = KM.acik ? 'Fon açık' : 'Fon kapalı'; };
+setInterval(() => { lbBak(); tlBak(); kmBak(); }, 200);
 function sesAc() { if (ses) { const a = !ses.kapali; if (a) sus(); ses.kapali = a; ses.c[a ? 'suspend' : 'resume'](); $('#mses').textContent = a ? 'Ses kapalı' : 'Ses açık'; return; }
   const c = new (window.AudioContext || window.webkitAudioContext)(), n = c.sampleRate * 6, b = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let u = 0; for (let i = 0; i < n; i++) { u = u * .97 + (Math.random() * 2 - 1) * .03; d[i] = u * 3; } for (let i = 0; i < 4000; i++) d[i] = lerp(d[n - 4000 + i], d[i], i / 4000); }
   const ana = c.createGain(); ana.gain.value = .16; ana.connect(c.destination); for (const [f, q, v, r] of [[320, .8, 1, .11], [620, 1.4, .7, .17], [1300, 2, .22, .23]]) { const s = c.createBufferSource(), y = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); s.buffer = b; s.loop = true; s.playbackRate.value = .9 + r; y.type = 'bandpass'; y.frequency.value = f; y.Q.value = q; g.gain.value = v; l.frequency.value = r; lg.gain.value = v * .35; l.connect(lg).connect(g.gain); s.connect(y).connect(g).connect(ana); s.start(); l.start(); }
@@ -308,4 +321,4 @@ $('#yeniden').onclick = () => { $('#son').hidden = true; $('#giris').hidden = fa
 
 halk.kur(1); vakit('gece'); $('#basla').disabled = false; $('#basla').textContent = 'Başla';
 let son = performance.now(), sayi = 0, top = 0; const dongu = n => { requestAnimationFrame(dongu); const g = (n - son) / 1000; son = n; if (window.__dur) return; adim(min(.05, max(.001, g))); if (g < .3) { top += g; if (++sayi === 60) { const fps = 60 / top; if (fps < 32 && oran > .7) { oran = max(.7, oran * .82); boyut(); } window.__fps = fps; sayi = top = 0; } } }; requestAnimationFrame(dongu);
-if (location.hostname === 'localhost') window.__t = { YER, yolK, yol, GV, TL, KM, get ses() { return ses; }, D, adim, tus, eylem, akis, vakit, kam, cizer, halk, NAMAZ, ZEM, KAPI };
+if (location.hostname === 'localhost') window.__t = { LB, YER, yolK, yol, GV, TL, KM, get ses() { return ses; }, D, adim, tus, eylem, akis, vakit, kam, cizer, halk, NAMAZ, ZEM, KAPI };
