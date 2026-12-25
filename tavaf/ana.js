@@ -3,6 +3,7 @@ import * as T from 'three';
 import { dunyaKur, carpis, hatimde, yol, yolK, lerp, yumusak, TAU, FI0, KOSE, HATIM, HN, MAKAM } from './dunya.js';
 import { Kalabalik, Oyuncu } from './insan.js';
 import { SY, sayKur, carpisSay } from './say.js';
+import { kemanUret } from './keman.js';
 import { CEMRE, TS, YIGIN, carpisTas, havuzda, tasAdim, tasKur } from './tas.js';
 const { PI, sin, cos, hypot, atan2, max, min, abs, floor } = Math, $ = s => document.querySelector(s);
 const aci = a => ((a + PI) % TAU + TAU) % TAU - PI;
@@ -261,7 +262,16 @@ function tlBak() {
   const s = ses.c.createBufferSource(), g = ses.c.createGain(), o = { s, g, bas: z, yer: TL.yer, ad: KURAN[TL.i] }; s.buffer = TL.b; g.gain.setValueAtTime(0, z); g.gain.linearRampToValueAtTime(TL.seviye * TL.kaz * 2, z + .8); s.connect(g).connect(ses.c.destination); s.start(z, TL.yer); TL.calan = o;
   s.onended = () => { if (TL.calan !== o) return; TL.calan = null; TL.b = null; TL.yer = 0; TL.i = (TL.i + 1) % KURAN.length; TL.sonra = ses.c.currentTime + 35 + Math.random() * 30; };
 }
-setInterval(tlBak, 200);
+// Keman yalnız dua, tilavet ve namaz dışındaki boşluklarda duyulur, ayetlerin altında çalmaz.
+const KM = { acik: true, g: null, yuk: false, ses: false };
+function kmBak() {
+  if (!ses || ses.kapali || ses.c.state !== 'running') return; const c = ses.c, z = c.currentTime;
+  if (KM.acik && !KM.yuk) { KM.yuk = true; kemanUret(24000).then(b => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(c.destination); s.start(); KM.g = g; KM.k = b.kazanc; }).catch(h => console.warn('Keman hazırlanamadı:', h)); }
+  if (!KM.g) return; const v = KM.acik && !ses.calan && !ses.sira.length && !TL.calan && !(TL.b && z >= TL.sonra) && !['giris', 'son', 'namaz'].includes(D.asama);
+  if (v !== KM.ses) { KM.ses = v; KM.g.gain.cancelScheduledValues(z); KM.g.gain.setTargetAtTime(v ? KM.k : 0, z, v ? .9 : .15); }
+}
+$('#mkem').onclick = () => { KM.acik = !KM.acik; $('#mkem').textContent = KM.acik ? 'Keman açık' : 'Keman kapalı'; };
+setInterval(() => { tlBak(); kmBak(); }, 200);
 function sesAc() { if (ses) { const a = !ses.kapali; if (a) sus(); ses.kapali = a; ses.c[a ? 'suspend' : 'resume'](); $('#mses').textContent = a ? 'Ses kapalı' : 'Ses açık'; return; }
   const c = new (window.AudioContext || window.webkitAudioContext)(), n = c.sampleRate * 6, b = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let u = 0; for (let i = 0; i < n; i++) { u = u * .97 + (Math.random() * 2 - 1) * .03; d[i] = u * 3; } for (let i = 0; i < 4000; i++) d[i] = lerp(d[n - 4000 + i], d[i], i / 4000); }
   const ana = c.createGain(); ana.gain.value = .16; ana.connect(c.destination); for (const [f, q, v, r] of [[320, .8, 1, .11], [620, 1.4, .7, .17], [1300, 2, .22, .23]]) { const s = c.createBufferSource(), y = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); s.buffer = b; s.loop = true; s.playbackRate.value = .9 + r; y.type = 'bandpass'; y.frequency.value = f; y.Q.value = q; g.gain.value = v; l.frequency.value = r; lg.gain.value = v * .35; l.connect(lg).connect(g.gain); s.connect(y).connect(g).connect(ana); s.start(); l.start(); }
@@ -290,4 +300,4 @@ $('#yeniden').onclick = () => { $('#son').hidden = true; $('#giris').hidden = fa
 
 halk.kur(1); vakit('gece'); $('#basla').disabled = false; $('#basla').textContent = 'Başla';
 let son = performance.now(), sayi = 0, top = 0; const dongu = n => { requestAnimationFrame(dongu); const g = (n - son) / 1000; son = n; if (window.__dur) return; adim(min(.05, max(.001, g))); if (g < .3) { top += g; if (++sayi === 60) { const fps = 60 / top; if (fps < 32 && oran > .7) { oran = max(.7, oran * .82); boyut(); } window.__fps = fps; sayi = top = 0; } } }; requestAnimationFrame(dongu);
-if (location.hostname === 'localhost') window.__t = { TL, get ses() { return ses; }, D, adim, tus, eylem, akis, vakit, kam, cizer, halk, NAMAZ, ZEM, KAPI };
+if (location.hostname === 'localhost') window.__t = { TL, KM, get ses() { return ses; }, D, adim, tus, eylem, akis, vakit, kam, cizer, halk, NAMAZ, ZEM, KAPI };
