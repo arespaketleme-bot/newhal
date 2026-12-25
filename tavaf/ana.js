@@ -2,18 +2,37 @@
 import * as T from 'three';
 import { dunyaKur, carpis, hatimde, yol, yolK, lerp, yumusak, TAU, FI0, KOSE, HATIM, HN, MAKAM } from './dunya.js';
 import { Kalabalik, Oyuncu } from './insan.js';
+import { SY, sayKur, carpisSay } from './say.js';
+import { CEMRE, TS, YIGIN, carpisTas, havuzda, tasAdim, tasKur } from './tas.js';
 const { PI, sin, cos, hypot, atan2, max, min, abs, floor } = Math, $ = s => document.querySelector(s);
 const aci = a => ((a + PI) % TAU + TAU) % TAU - PI;
 
 const DUA = [
   ['رَبَّنَا تَقَبَّلْ مِنَّا إِنَّكَ أَنْتَ السَّمِيعُ الْعَلِيمُ', 'Rabbena tekabbel minna inneke entes-semiul-alim', 'Rabbimiz! Bizden kabul buyur. Şüphesiz sen işitensin, bilensin.', 'Bakara 127, Kabe yapılırken edilen dua'],
   ['رَبَّنَا ظَلَمْنَا أَنْفُسَنَا وَإِنْ لَمْ تَغْفِرْ لَنَا وَتَرْحَمْنَا لَنَكُونَنَّ مِنَ الْخَاسِرِينَ', 'Rabbena zalemna enfüsena ve in lem tağfir lena ve terhamna lenekunenne minel-hasirin', 'Rabbimiz! Kendimize zulmettik. Bizi bağışlamaz ve bize acımazsan kaybedenlerden oluruz.', 'Araf 23'],
-  ['رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِنْ لَدُنْكَ رَحْمَةً إِنَّكَ أَنْتَ الْوَهَّابُ', 'Rabbena la tüziğ kulubena bade iz hedeytena veheb lena min ledünke rahmeh, inneke entel-vehhab', 'Rabbimiz! Bizi doğru yola ilettikten sonra kalplerimizi kaydırma, bize katından rahmet ver.', 'Al-i İmran 8'],
+  ['رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِنْ لَدُنْكَ رَحْمَةً إِنَّكَ أَنْتَ الْوَهَّابُ', 'Rabbena la tüziğ kulubena bade iz hedeytena veheb lena min ledünke rahmeh, inneke entel-vehhab', 'Rabbimiz! Bizi doğru yola ilettikten sonra kalplerimizi kaydırma, bize katından rahmet ver. Şüphesiz sen çok bağışta bulunansın.', 'Al-i İmran 8'],
   ['رَبِّ اجْعَلْنِي مُقِيمَ الصَّلَاةِ وَمِنْ ذُرِّيَّتِي رَبَّنَا وَتَقَبَّلْ دُعَاءِ', 'Rabbic-alni mukimes-salati ve min zürriyyeti, rabbena ve tekabbel dua', 'Rabbim! Beni ve soyumdan gelenleri namazı kılanlardan eyle. Duamı kabul et.', 'İbrahim 40'],
   ['رَبَّنَا اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابُ', 'Rabbenağfir li ve li-valideyye ve lil-müminine yevme yekumül-hisab', 'Rabbimiz! Hesap günü beni, anamı, babamı ve müminleri bağışla.', 'İbrahim 41'],
-  ['رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا', 'Rabbena heb lena min ezvacina ve zürriyyatina kurrete ayünin vecalna lil-müttekine imama', 'Rabbimiz! Bize gözümüzün nuru eşler ve çocuklar ver.', 'Furkan 74'],
+  ['رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا', 'Rabbena heb lena min ezvacina ve zürriyyatina kurrete ayünin vecalna lil-müttekine imama', 'Rabbimiz! Bize gözümüzün nuru eşler ve çocuklar ver. Bizi takva sahiplerine önder eyle.', 'Furkan 74'],
   ['رَبِّ زِدْنِي عِلْمًا', 'Rabbi zidni ilma', 'Rabbim! İlmimi artır.', 'Taha 114']];
 const RABBENA = ['رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ', 'Rabbena atina fid-dünya haseneten ve fil-ahireti haseneten ve kına azaben-nar', 'Rabbimiz! Bize dünyada da iyilik ver, ahirette de iyilik ver. Bizi ateş azabından koru.', 'Bakara 201, Rüknü Yemani ile Hacerülesved arasında okunur'];
+const D_SAFA = ['إِنَّ الصَّفَا وَالْمَرْوَةَ مِنْ شَعَائِرِ اللَّهِ', 'İnnes-safa vel-mervete min şeairillah', 'Şüphesiz Safa ile Merve, Allah\'ın nişanelerindendir.', 'Bakara 158'];
+const D_TEPE = ['لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', 'La ilahe illallahü vahdehu la şerike leh, lehül-mülkü ve lehül-hamdü ve hüve ala külli şeyin kadir', 'Allah\'tan başka ilah yoktur, tektir, ortağı yoktur. Mülk onundur, hamd onadır, her şeye gücü yeter.', 'Safa ve Merve tepelerinde okunur'];
+const D_YESIL = ['رَبِّ اغْفِرْ وَارْحَمْ إِنَّكَ أَنْتَ الْأَعَزُّ الْأَكْرَمُ', 'Rabbiğfir verham, inneke entel-eazzül-ekrem', 'Rabbim! Bağışla ve merhamet et. Sen en güçlü ve en cömert olansın.', 'Yeşil ışıklar arasında okunur'];
+// Duaların sesi. uclu.mp3 ve turkce.mp3 içinde kayıtlar art arda durur: PARCA = [dosya, başlangıç, bitiş]
+const SESLER = ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'rabbena', 'safa', 'tepe', 'uclu', 'turkce'];
+const PARCA = { yesil: ['uclu', 0, 5.1], besmele: ['uclu', 6.7, 8.9], tekbir: ['uclu', 10.7, 12],
+  'tr-d1': ['turkce', 0.05, 6.6], 'tr-d2': ['turkce', 8, 15.4], 'tr-d3': ['turkce', 16.65, 27.2], 'tr-d4': ['turkce', 27.8, 35.2], 'tr-d5': ['turkce', 35.8, 41.1], 'tr-d6': ['turkce', 42.35, 50.3], 'tr-d7': ['turkce', 50.85, 54.1], 'tr-rabbena': ['turkce', 54.6, 61.6], 'tr-safa': ['turkce', 62.75, 67.2], 'tr-tepe': ['turkce', 67.88, 76.9], 'tr-yesil': ['turkce', 78.05, 84] };
+const sesAdi = new Map([...DUA.map((d, i) => [d, 'd' + (i + 1)]), [RABBENA, 'rabbena'], [D_SAFA, 'safa'], [D_TEPE, 'tepe'], [D_YESIL, 'yesil']]);
+const YER_SAY = [
+  ['Safa', 'Sa\'y bu tepede başlar. Hz. Hacer, oğlu İsmail\'e su ararken iki tepe arasında yedi kez gidip geldi.', [0, -108], 9],
+  ['Yeşil ışıklar', 'Hz. Hacer\'in koştuğu yer. Erkekler burada hızlanır, kadınlar normal yürür.', [0, -45], 12],
+  ['Merve', 'Yedinci şavt burada biter. İki tepe arası gerçekte 400 metreye yakındır, oyunda yarıya indirildi.', [0, 108], 9]];
+const YER_TAS = [
+  ['Taş toplama', 'Hacılar taşları çoğunlukla Müzdelife\'de toplar. Taşlar nohut büyüklüğünde olur.', [0, -103], 9],
+  ['Küçük Cemre', 'Bayramın ikinci günü ilk burası taşlanır. Yedi taş tek tek atılır, sonra kıbleye dönüp dua edilir.', [0, CEMRE[0].y], 17],
+  ['Orta Cemre', 'Taşlama, Hz. İbrahim\'in kendisini vazgeçirmek isteyen şeytanı taşlamasını hatırlatır.', [0, CEMRE[1].y], 17],
+  ['Büyük Cemre', 'Akabe Cemresi de denir. Bayramın ilk günü yalnız burası taşlanır. Buradan sonra durup dua edilmez.', [0, CEMRE[2].y], 17]];
 const ara = (a, b, t, d) => { const x = lerp(a[0], b[0], t), y = lerp(a[1], b[1], t), r = hypot(x, y); return [x / r * (r + d), y / r * (r + d)]; };
 const YER = [
   ['Hacerülesved', 'Siyah taş, gümüş çerçeve içindedir. Her şavt bu köşenin hizasında başlar ve biter.', ara(KOSE.hacer, KOSE.hacer, 0, 1), 3.6],
@@ -32,29 +51,42 @@ const boyut = () => { cizer.setPixelRatio(oran); cizer.setSize(innerWidth, inner
 const dunya = await dunyaKur(sahne), halk = new Kalabalik(sahne), ben = new Oyuncu(sahne);
 const hedefH = new T.Mesh(new T.RingGeometry(1.0, 1.25, 48).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: 0x35d98a, transparent: true, opacity: .9, depthWrite: false })); hedefH.position.y = .05; hedefH.renderOrder = 5; hedefH.visible = false; sahne.add(hedefH);
 const izH = new T.Mesh(new T.RingGeometry(.42, .5, 40).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: 0xe0a83c, transparent: true, opacity: .95, depthWrite: false })); izH.renderOrder = 6; sahne.add(izH);
-const mu = hypot(...MAKAM), NAMAZ = [MAKAM[0] / mu * 27, MAKAM[1] / mu * 27], ZEM = [dunya.ZEMZEM[0] * .955, dunya.ZEMZEM[1] * .955];
+const mu = hypot(...MAKAM), NAMAZ = [MAKAM[0] / mu * 27, MAKAM[1] / mu * 27], ZEM = [dunya.ZEMZEM[0] * .955, dunya.ZEMZEM[1] * .955], KAPI = [48, -36], sayG = sayKur(sahne), mina = tasKur(sahne); let icerde = false, ucan = [];
 
-let vk = 'gece'; const vakit = a => { vk = a; const r = dunya.vakit(a, cizer); halk.gy = r.golge; $('#mvakit').textContent = r.ad; };
+let vk = 'gece'; const vakit = a => { vk = a; const r = dunya.vakit(a, cizer); halk.gy = r.golge; $('#mvakit').textContent = r.ad; if (icerde) dunya.icMekan(icerde); if (icerde === 'say') halk.gy = [0, 0]; mina.cad.material.emissiveIntensity = a === 'gece' ? .5 : a === 'aksam' ? .2 : .04; mina.bez.emissiveIntensity = a === 'gece' ? .45 : .12; };
+const mekan = v => { if (v === icerde) return; icerde = v; sayG.visible = v === 'say'; mina.g.visible = v === 'tas'; ben.entari = v === 'tas'; ucan = []; dunya.icMekan(v); halk.kur(halk.yogun, v); vakit(vk); };
 const D = { asama: 'giris' };
-const sifirla = () => Object.assign(D, { x: 34, y: -19, h: 0, yaw: 0, egim: .16, uz: 5.4, hiz: 0, f: 0, akis: false, k: 6, acik: 0, topl: 0, savt: 0, bozuk: false, selam: 0, el: 0, sel: -9, yol: 0, sure: 0, yer: new Set(), surukle: -9, namaz: 0, ic: 0, hatimde: false });
+const sifirla = () => Object.assign(D, { x: 34, y: -19, h: 0, yaw: 0, egim: .16, uz: 5.4, hiz: 0, f: 0, akis: false, k: 6, acik: 0, topl: 0, savt: 0, bozuk: false, selam: 0, el: 0, sel: -9, yol: 0, sure: 0, yer: new Set(), surukle: -9, namaz: 0, ic: 0, hatimde: false, dua: -9, duaN: 0, tepede: 1, tas: 0, yigin: 0, cem: 0, isabet: 0, attim: 0, atZ: -9, egilZ: -9 });
 sifirla();
 let t = 0; const tus = new Set(), cub = { x: 0, y: 0 }; let bakis = 0;
 
 let dz; const duyur = (s, ms = 3200) => { const e = $('#duyuru'); e.textContent = s; e.classList.add('gor'); clearTimeout(dz); dz = setTimeout(() => e.classList.remove('gor'), ms); };
 const gorev = (b, d) => { $('#gb').textContent = b; $('#gd').textContent = d; };
-let sonDua = null; const dua = d => { if (d === sonDua) return; sonDua = d; const e = $('#dua'); e.hidden = !d; if (d) { e.children[0].textContent = d[0]; e.children[1].textContent = d[1]; e.children[2].textContent = d[2]; e.children[3].textContent = d[3]; } };
+let sonDua = null; const dua = d => { if (d === sonDua) return; sonDua = d; if (d) oku(d); const e = $('#dua'); e.hidden = !d; if (d) { e.children[0].textContent = d[0]; e.children[1].textContent = d[1]; e.children[2].textContent = d[2]; e.children[3].textContent = d[3]; } };
 
 function asama(a) {
-  D.asama = a; hedefH.visible = a === 'makam' || a === 'zemzem'; const p = a === 'makam' ? NAMAZ : ZEM; hedefH.position.set(p[0], .05, -p[1]); dunya.cizgi.visible = a === 'yaklas' || a === 'tavaf';
+  D.asama = a; hedefH.visible = a === 'makam' || a === 'zemzem' || a === 'safayol'; const p = a === 'makam' ? NAMAZ : a === 'safayol' ? KAPI : ZEM; dua(null); hedefH.position.set(p[0], .05, -p[1]); dunya.cizgi.visible = a === 'yaklas' || a === 'tavaf';
   if (a === 'yaklas') gorev('Başlangıç çizgisine yürü', 'Yeşil çizgi Hacerülesved hizasını gösterir.');
   if (a === 'makam') { gorev('Tavaf namazı kıl', 'Makam-ı İbrahim\'in arkasındaki yeşil halkaya git.'); dua(null); }
   if (a === 'zemzem') gorev('Zemzem iç', 'Dış taraftaki zemzem bidonlarının önüne git.');
+  if (a === 'safayol') gorev('Safa\'ya geç', 'Yeşil halkaya yürü. Sa\'y alanının girişi orada.');
+  if (a === 'topla') { hedefH.visible = true; hedefH.position.set(YIGIN[0][0], .14, -YIGIN[0][1]); gorev('Taş topla', 'Üç yığından toplam 27 taş al. 21\'i gerekli, 6\'sı yedek.'); }
+  if (a === 'tasdua') gorev(`${CEMRE[D.cem].ad} tamamlandı`, 'Şimdi kıbleye dönüp dua edilir.');
+  if (a === 'safa') { gorev('Safa tepesindesin', 'Kabe\'ye dön, niyet et ve sa\'ya başla.'); dua(D_SAFA); }
+  if (a === 'sac') { gorev('Saçını kısalt', 'Sa\'y bitti. Saç kısaltılınca ihramdan çıkılır.'); dua(null); }
   if (a === 'gezi') gorev('Serbest gezi', 'Harem-i Şerif\'te dilediğin gibi dolaş.');
   if (a !== 'tavaf' && D.akis) akis(false);
 }
-const akis = v => { D.akis = v; D.k = max(.5, yolK(atan2(D.y, D.x), hypot(D.x, D.y))); $('#akis').classList.toggle('acik', v); $('#akis').lastChild.textContent = v ? ' Akıştan çık' : ' Akışa katıl'; };
+const akis = v => { D.akis = v; if (icerde === 'tas') D.k = D.x < 0 ? -1 : 1; else if (icerde) D.k = min(9.6, max(1.6, abs(D.x))); else D.k = max(.5, yolK(atan2(D.y, D.x), hypot(D.x, D.y))); $('#akis').classList.toggle('acik', v); $('#akis').lastChild.textContent = v ? ' Akıştan çık' : ' Akışa katıl'; };
 const cizgiYakin = () => abs(aci(atan2(D.y, D.x) - FI0)) * hypot(D.x, D.y) < 2.4 && hypot(D.x, D.y) < 50;
 function eylemNe() {
+  if (D.asama === 'safayol' && hypot(D.x - KAPI[0], D.y - KAPI[1]) < 2.4) return 'Sa\'y alanına gir';
+  if (D.asama === 'safa') return 'Niyet et ve başla';
+  if (D.asama === 'topla' && hypot(D.x - YIGIN[D.yigin][0], D.y - YIGIN[D.yigin][1]) < 2.2 && t - D.egilZ > 1.2) return 'Taş topla';
+  if (D.asama === 'tasla' && D.tas && t - D.atZ > .8 && menzil() && D.isabet + ucan.filter(s => s.dur === undefined).length < 7) return 'Taş at';
+  if (D.asama === 'tasdua') return 'Kıbleye dönüp dua et';
+  if (D.asama === 'say' && abs(D.y) > SY.tepe && t - D.dua > 7) return 'Kabe\'ye dönüp dua et';
+  if (D.asama === 'sac') return 'Saçını kısalt';
   if (D.asama === 'yaklas' && cizgiYakin()) return 'Niyet et ve başla';
   if (D.asama === 'tavaf' && cizgiYakin() && t - D.sel > 6) return 'Hacerülesved\'i selamla';
   if (D.asama === 'makam' && hypot(D.x - NAMAZ[0], D.y - NAMAZ[1]) < 1.6) return 'İki rekat namaz kıl';
@@ -62,15 +94,47 @@ function eylemNe() {
 }
 function eylem() {
   const e = eylemNe(); if (!e) return;
-  if (D.asama === 'yaklas') { D.asama = 'tavaf'; D.topl = aci(atan2(D.y, D.x) - FI0); D.sure = 0; D.yol = 0; savtBak(0); selam(); duyur('Bismillahi Allahü ekber', 3000); }
-  else if (D.asama === 'tavaf') { selam(); duyur('Bismillahi Allahü ekber', 2200); }
+  if (D.asama === 'safayol') { safaya(); return; }
+  if (D.asama === 'topla') { D.tas += 9; D.yigin++; D.egilZ = t; duyur(`${D.tas} taşın var`, 1800); if (D.yigin === 3) { D.sure = D.yol = 0; asama('tasla'); } else hedefH.position.set(YIGIN[D.yigin][0], .14, -YIGIN[D.yigin][1]); return; }
+  if (D.asama === 'tasla') { D.tas--; D.attim++; D.atZ = t; D.h = D.yaw; ucan.push({ ...atis(), bek: .16 }); tekbir('besmele'); duyur('Bismillahi Allahü ekber', 1100); return; }
+  if (D.asama === 'tasdua') { D.dua = t; D.duaN++; dua(DUA[0]); D.cem++; D.isabet = 0; asama('tasla'); dua(DUA[0]); return; }
+  if (D.asama === 'safa') { D.asama = 'say'; D.savt = 0; D.sure = D.yol = 0; D.tepede = -1; D.duaN = 1; D.dua = t; tekbir('tekbir'); duyur('Allahü ekber', 2600); sayBak(); return; }
+  if (D.asama === 'say') { D.duaN++; D.dua = t; tekbir('tekbir'); duyur('Allahü ekber', 2200); return; }
+  if (D.asama === 'sac') { D.asama = 'kesim'; D.ic = 0; duyur('Saçın kısaltıldı', 2400); return; }
+  if (D.asama === 'yaklas') { D.asama = 'tavaf'; D.topl = aci(atan2(D.y, D.x) - FI0); D.sure = 0; D.yol = 0; savtBak(0); selam(); tekbir('besmele'); duyur('Bismillahi Allahü ekber', 3000); }
+  else if (D.asama === 'tavaf') { selam(); tekbir('besmele'); duyur('Bismillahi Allahü ekber', 2200); }
   else if (D.asama === 'makam') { D.asama = 'namaz'; D.namaz = 0; D.x = NAMAZ[0]; D.y = NAMAZ[1]; D.h = atan2(-D.x, D.y); D.yaw = D.h + .75; D.egim = .2; gorev('Tavaf namazı', 'İki rekat kılınıyor.'); }
   else if (D.asama === 'zemzem') { D.asama = 'icis'; D.ic = 0; D.h = atan2(dunya.ZEMZEM[0] - D.x, -(dunya.ZEMZEM[1] - D.y)); gorev('Zemzem', 'Kabe\'ye dönüp dua ederek içilir.'); }
 }
 const selam = () => { D.selam++; D.sel = t; };
 
-function bitir() {
-  asama('son'); $('#s1').textContent = `${floor(D.sure / 60)} dk ${floor(D.sure % 60)} sn`; $('#s2').textContent = `${Math.round(D.yol)} metre`; $('#s3').textContent = `${D.selam} kez`; $('#s4').textContent = `${D.yer.size} / ${YER.length}`; $('#son').hidden = false; $('#oyun').hidden = true; $('#gez').focus();
+const menzil = () => { const c = CEMRE[D.cem], x = D.x / (TS.a + 6.5), y = (D.y - c.y) / (TS.b + 5); return hypot(x, y) < 1; };
+function atis() { const e = max(.05, min(1.15, .5 - D.egim * .95)), v = 10.2, sx = sin(D.yaw), sy = -cos(D.yaw); return { x: D.x + sx * .45 + cos(D.yaw) * -.22, y: D.y + sy * .45 - sin(D.yaw) * .22, z: 1.95, vx: sx * v * cos(e), vy: sy * v * cos(e), vz: v * sin(e) }; }
+function minaya() { mekan('tas'); Object.assign(D, { x: 0, y: -117, h: PI, yaw: PI, egim: .16, hiz: 0, savt: 0, topl: 0, surukle: -9, tas: 0, yigin: 0, cem: 0, isabet: 0, attim: 0, duaN: 0 }); asama('topla'); halkaCiz(); }
+function tasBak(dt) {
+  ucan = ucan.filter(s => {
+    if (s.bek > 0) { s.bek -= dt; if (s.bek <= 0) Object.assign(s, atis()); return true; } if (s.dur !== undefined) return (s.dur -= dt) > 0;
+    if (!tasAdim(s, dt)) return true; s.dur = 6; if (D.asama !== 'tasla') return true;
+    if (s.sonuc === 'isabet' && s.c === CEMRE[D.cem]) { D.isabet++; if (D.isabet === 7) { if (D.cem === 2) { duyur('Üç cemre de taşlandı', 3000); D.asama = 'tasson'; D.ic = 0; gorev('Taşlama bitti', 'Büyük Cemre\'den sonra durulmaz, yola devam edilir.'); } else asama('tasdua'); } }
+    else duyur('Taş havuza düşmedi, bu atış sayılmadı', 2200); return true;
+  });
+  if (D.asama === 'tasla') {
+    if (!D.tas && !ucan.some(s => s.dur === undefined)) { D.tas = 7; duyur('Yanındaki hacı sana 7 taş verdi', 2800); }
+    gorev(`${CEMRE[D.cem].ad}: ${D.isabet} / 7`, menzil() ? 'Duvara dön ve taşı at. Yukarı ya da aşağı bakınca atış mesafesi değişir.' : `${CEMRE[D.cem].ad}'ye yürü.`);
+  }
+  if (D.asama === 'tasson') { D.ic += dt; if (D.ic > 3.4) bitir('tas'); }
+}
+function safaya() { mekan('say'); Object.assign(D, { x: 2.5, y: -109, h: PI, yaw: PI, egim: .16, hiz: 0, savt: 0, topl: 0, surukle: -9 }); asama('safa'); halkaCiz(); }
+function sayBak() { // her varista bir savt; tek savtlar Merve'de, ciftler Safa'da biter
+  const yon = D.savt % 2 ? -1 : 1;
+  if (D.y * yon > SY.tepe) { D.savt++; D.dua = -9; if (D.savt === 7) { duyur('Yedi şavt tamamlandı', 4200); asama('sac'); return; } duyur(`${D.savt}. şavt tamamlandı`); }
+  const m = D.savt % 2 ? 'Safa' : 'Merve', yesil = D.y > SY.ya && D.y < SY.yb;
+  gorev(`${D.savt + 1}. şavt: ${m}'${m === 'Safa' ? 'ya' : 'ye'} yürü`, yesil ? (ben.kad ? 'Yeşil ışıklar arası. Kadınlar normal yürür.' : `Yeşil ışıklar arası, hızlan. ${document.body.classList.contains('dokun') ? 'Çubuğu sonuna kadar it.' : 'Shift tuşuna bas.'}`) : 'Yolun sağından git, dilediğin duayı et.');
+  dua(abs(D.y) > SY.tepe - 4 ? D_TEPE : yesil ? D_YESIL : DUA[D.savt]);
+}
+function bitir(tur) {
+  const say = !!tur, tas = tur === 'tas';
+  asama('son'); $('#sonb').textContent = tas ? 'Taşlama tamamlandı' : say ? 'Sa\'yın tamamlandı' : 'Tavafın tamamlandı'; $('#sonm').textContent = tas ? 'Allah kabul etsin.' : say ? 'Allah kabul etsin. Umrenin son adımı da bitti. Şeytan taşlama yalnız hacda yapılır.' : 'Allah kabul etsin. Sırada Safa ile Merve var.'; $('#saygec').hidden = tas; $('#saygec').textContent = say ? 'Mina\'ya geç' : 'Sa\'ya geç'; $('#gez').textContent = say ? 'Harem\'de gez' : 'Gezmeye devam et'; $('#gez').classList.toggle('ana', tas); $('#s3b').textContent = tas ? 'Atılan taş' : say ? 'Tepede dua' : 'Selamlama'; $('#s4b').parentNode.hidden = !!say; $('#s1').textContent = `${floor(D.sure / 60)} dk ${floor(D.sure % 60)} sn`; $('#s2').textContent = `${Math.round(D.yol)} metre`; $('#s3').textContent = `${tas ? D.attim + ' adet' : (say ? D.duaN : D.selam) + ' kez'}`; $('#s4').textContent = `${D.yer.size} / ${YER.length}`; $('#son').hidden = false; $('#oyun').hidden = true; $(tas ? '#gez' : '#saygec').focus();
 }
 function savtBak(da) {
   D.topl += da; const n = D.savt;
@@ -90,13 +154,23 @@ const hg = $('#halka').getContext('2d');
 function halkaCiz() {
   const g = hg, W = 336, m = W / 2, s = 7.6; g.clearRect(0, 0, W, W); g.save(); g.translate(m, m);
   g.fillStyle = 'rgba(15,13,14,.62)'; g.beginPath(); g.arc(0, 0, m - 2, 0, TAU); g.fill();
+  if (icerde === 'tas') { // uc cemre ve yedisi birer nokta
+    const Y = y => -y / TS.son * 128; g.font = '600 21px "Segoe UI",sans-serif'; g.textAlign = 'center';
+    CEMRE.forEach((c, i) => { const n = D.cem > i || D.asama === 'tasson' ? 7 : D.cem === i ? D.isabet : 0, y = Y(c.y); g.lineWidth = 4; g.strokeStyle = D.cem === i && D.asama === 'tasla' ? '#4be39a' : 'rgba(246,243,236,.4)'; g.fillStyle = 'rgba(246,243,236,.14)'; g.beginPath(); g.ellipse(0, y, 13, 21, 0, 0, TAU); g.fill(); g.stroke(); for (let k = 0; k < 7; k++) { g.fillStyle = k < n ? '#e0b257' : 'rgba(246,243,236,.25)'; g.beginPath(); g.arc(-102 + (k % 4) * 20 + (k > 3 ? 10 : 0), y - 9 + (k > 3 ? 19 : 0), 7, 0, TAU); g.fill(); } g.fillStyle = '#f6f3ec'; g.fillText(['Küçük', 'Orta', 'Büyük'][i], 84, y + 7); });
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(D.x / TS.yan * 40, max(-140, min(140, Y(D.y))), 8, 0, TAU); g.fill(); g.restore(); return;
+  }
+  if (icerde) { // yedi serit: altta Safa, ustte Merve
+    const Y = y => -y / SY.boy * 104; g.fillStyle = 'rgba(75,227,154,.28)'; g.fillRect(-114, Y(SY.yb), 228, Y(SY.ya) - Y(SY.yb));
+    for (let i = 0; i < 7; i++) { const x = (i - 3) * 32, bas = i % 2 ? -104 : 104, p = D.savt > i ? 1 : D.savt === i && D.asama === 'say' ? min(1, max(0, (1 + (i % 2 ? -D.y : D.y) / SY.boy) / 2)) : 0; g.lineWidth = 6; g.strokeStyle = 'rgba(246,243,236,.2)'; g.beginPath(); g.moveTo(x, -104); g.lineTo(x, 104); g.stroke(); if (p) { g.lineWidth = 9; g.strokeStyle = '#e0b257'; g.beginPath(); g.moveTo(x, bas); g.lineTo(x, bas * (1 - 2 * p)); g.stroke(); } if (D.savt === i) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x, max(-112, min(112, Y(D.y))), 9, 0, TAU); g.fill(); } }
+    g.fillStyle = '#f6f3ec'; g.font = '600 23px "Segoe UI",sans-serif'; g.textAlign = 'center'; g.fillText('Merve', 0, -126); g.fillText('Safa', 0, 143); g.restore(); return;
+  }
   const tp = Math.max(0, D.topl || 0) / TAU, R = i => 86 + i * 11.4; g.lineCap = 'butt';
   for (let i = 0; i < 7; i++) { g.lineWidth = 5; g.strokeStyle = 'rgba(246,243,236,.17)'; g.beginPath(); g.arc(0, 0, R(i), 0, TAU); g.stroke(); const p = D.savt > i ? 1 : D.savt === i ? min(1, max(0, tp - i)) : 0; if (p && D.asama !== 'yaklas') { g.lineWidth = 7.5; g.strokeStyle = D.savt === i && D.bozuk ? '#d86a4a' : '#e0b257'; g.beginPath(); g.arc(0, 0, R(i), -FI0, -FI0 - p * TAU, true); g.stroke(); } }
   g.strokeStyle = '#4be39a'; g.lineWidth = 4; g.beginPath(); g.moveTo(cos(FI0) * 66, -sin(FI0) * 66); g.lineTo(cos(FI0) * 163, -sin(FI0) * 163); g.stroke();
   g.fillStyle = '#0a090a'; g.strokeStyle = '#e0b257'; g.lineWidth = 3; g.beginPath(); for (const k of ['hacer', 'irak', 'sam', 'yemen']) g.lineTo(KOSE[k][0] * s * .62, -KOSE[k][1] * s * .62); g.closePath(); g.fill(); g.stroke();
   g.strokeStyle = '#f6f3ec'; g.lineWidth = 4; const a0 = atan2(HN[1], HN[0]); g.beginPath(); g.arc(HATIM.x * s * .62, -HATIM.y * s * .62, 6.2 * s * .62, -a0 - PI / 2, -a0 + PI / 2); g.stroke();
   const a = atan2(D.y, D.x), r = min(160, 40 + hypot(D.x, D.y) * 2.6); g.fillStyle = '#fff'; g.strokeStyle = '#0f0d0e'; g.lineWidth = 3; g.beginPath(); g.arc(cos(a) * r, -sin(a) * r, 8, 0, TAU); g.fill(); g.stroke();
-  if (hedefH.visible) { const p = D.asama === 'makam' ? NAMAZ : ZEM, b = atan2(p[1], p[0]), q = min(156, 40 + hypot(...p) * 2.6); g.strokeStyle = '#4be39a'; g.lineWidth = 5; g.beginPath(); g.arc(cos(b) * q, -sin(b) * q, 9, 0, TAU); g.stroke(); }
+  if (hedefH.visible) { const p = D.asama === 'makam' ? NAMAZ : D.asama === 'safayol' ? KAPI : ZEM, b = atan2(p[1], p[0]), q = min(156, 40 + hypot(...p) * 2.6); g.strokeStyle = '#4be39a'; g.lineWidth = 5; g.beginPath(); g.arc(cos(b) * q, -sin(b) * q, 9, 0, TAU); g.stroke(); }
   g.restore();
 }
 
@@ -108,46 +182,92 @@ function hareket(dt) {
   let ix = (tus.has('KeyD') || tus.has('ArrowRight') ? 1 : 0) - (tus.has('KeyA') || tus.has('ArrowLeft') ? 1 : 0) + cub.x, iy = (tus.has('KeyW') || tus.has('ArrowUp') ? 1 : 0) - (tus.has('KeyS') || tus.has('ArrowDown') ? 1 : 0) + cub.y;
   const kos = tus.has('ShiftLeft') || tus.has('ShiftRight') || hypot(cub.x, cub.y) > .94; let hh = null, hedef = 0;
   if (D.akis && iy < -.5) akis(false);
-  if (D.akis) {
+  if (D.akis && icerde === 'tas') {
+    const c = CEMRE[D.cem], hx = D.k * (TS.a + 1.7), dy = c.y - D.y; let gx = D.k * 9.5, gy = D.y + 4;
+    if (dy < 9) { gx = hx; gy = c.y; } if (dy < -9) gy = D.y - 4;
+    hh = atan2(gx - D.x, -(gy - D.y)); hedef = kos ? 4.2 : 3; if (ix || iy || hypot(hx - D.x, dy) < .5) { akis(false); if (!ix && !iy) { hh = null; hedef = D.hiz = 0; D.h = D.yaw = atan2(-D.x, 0); D.egim = .16; } }
+  } else if (D.akis && icerde) {
+    D.k = min(9.8, max(1.4, D.k + ix * 2.2 * dt)); const yon = D.savt % 2 ? -1 : 1, taraf = D.x < 0 ? -1 : 1, uc = abs(D.y) > SY.boy + .8; let hx, hy;
+    if (taraf !== yon && uc) { hx = yon * D.k; hy = Math.sign(D.y) * 103.5; } else { hx = taraf * D.k; hy = D.y + yon * 3; }
+    hh = atan2(hx - D.x, -(hy - D.y)); hedef = kos || (!ben.kad && D.y > SY.ya && D.y < SY.yb) ? 4.2 : 2.7;
+  } else if (D.akis) {
     D.k = min(34, max(.5, D.k + ix * 2.2 * dt)); const a = atan2(D.y, D.x), b = a + 1.6 / hypot(D.x, D.y), r = yol(b, D.k); let hx = cos(b) * r, hy = sin(b) * r;
     const ex = hx - MAKAM[0], ey = hy - MAKAM[1], d = hypot(ex, ey) || 1; if (d < 3.6) { const q = (2 + d * 1.6 / 3.6) / d; hx = MAKAM[0] + ex * q; hy = MAKAM[1] + ey * q; }
     hh = atan2(hx - D.x, -(hy - D.y)); hedef = kos ? 4 : 2.5;
   } else { const b = hypot(ix, iy); if (b > .12) { const q = min(1, b); hh = D.yaw + atan2(-ix, iy); hedef = (kos ? 4.3 : 2.6) * q; } }
   hedef /= 1 + min(4, halk.yakin || 0) * .09; D.hiz += (hedef - D.hiz) * min(1, dt * 7);
   if (hh !== null) D.h += aci(hh - D.h) * min(1, dt * 9);
-  if (D.hiz > .03) { const p = { x: D.x + sin(D.h) * D.hiz * dt, y: D.y - cos(D.h) * D.hiz * dt }, a0 = atan2(D.y, D.x); carpis(p); const g = hypot(p.x - D.x, p.y - D.y); D.x = p.x; D.y = p.y; D.f += g * 4.1; const da = aci(atan2(D.y, D.x) - a0); if (D.asama === 'tavaf') { D.yol += g; savtBak(da); } }
-  if (t - D.surukle > 1.4 && hh !== null) { let q = D.h; if (D.akis) q += .28; else if (iy < -.2) q = D.yaw; D.yaw += aci(q - D.yaw) * min(1, dt * (D.akis ? 2 : 1.1)); }
+  if (D.hiz > .03) { const p = { x: D.x + sin(D.h) * D.hiz * dt, y: D.y - cos(D.h) * D.hiz * dt }, a0 = atan2(D.y, D.x); (icerde === 'tas' ? carpisTas : icerde ? carpisSay : carpis)(p); const g = hypot(p.x - D.x, p.y - D.y); D.x = p.x; D.y = p.y; D.f += g * 4.1; const da = aci(atan2(D.y, D.x) - a0); if (D.asama === 'tavaf') { D.yol += g; savtBak(da); } else if (D.asama === 'say') { D.yol += g; sayBak(); } else if (D.asama === 'tasla') D.yol += g; }
+  if (t - D.surukle > 1.4 && hh !== null) { let q = D.h; if (D.akis) q += icerde ? 0 : .28; else if (iy < -.2) q = D.yaw; D.yaw += aci(q - D.yaw) * min(1, dt * (D.akis ? 2 : 1.1)); }
 }
 const kb = new T.Vector3(), bak = new T.Vector3();
 function adim(dt) {
   t += dt; const m = ben.m.poz; let am = 0, el = 0; m.eg.value = m.diz.value = m.kol.value = 0;
   if (D.asama === 'giris') { const a = FI0 - .5 + t * .025; kam.position.set(cos(a) * 31, 6.8, -sin(a) * 31); const s = kam.aspect > 1.2 ? .32 : 0; bak.set(sin(a) * s * 30, 6.2, cos(a) * s * 30); kam.lookAt(bak); }
   else {
-    const dur = D.asama === 'namaz' || D.asama === 'icis' || D.asama === 'son'; if (dur) D.hiz = 0; else hareket(dt); if (D.asama === 'tavaf') D.sure += dt; am = min(1, D.hiz * .42);
+    const dur = D.asama === 'namaz' || D.asama === 'icis' || D.asama === 'kesim' || D.asama === 'son' || D.asama === 'tasson'; if (dur) D.hiz = 0; else hareket(dt); if (D.asama === 'tavaf' || D.asama === 'say' || D.asama === 'tasla') D.sure += dt; am = min(1, D.hiz * .42);
     const e = t - D.sel; if (e < 2.4) { el = min(1, e / .35, (2.4 - e) / .5); if (D.hiz < 1) D.h += aci(atan2(KOSE.hacer[0] - D.x, D.y - KOSE.hacer[1]) - D.h) * min(1, dt * 6); }
+    if (icerde === 'tas') {
+      tasBak(dt); const u = t - D.dua, a = t - D.atZ, e = t - D.egilZ; if (u < 5) { m.kol.value = 1.35 * min(1, u / .6, (5 - u) / .6); if (D.hiz < .6) D.h += aci(PI - D.h) * min(1, dt * 4); else dua(null); } else if (sonDua && (!ses || ses.kapali || !ses.calan)) dua(null);
+      if (a < .7) el = a < .16 ? .75 + a * 1.5 : max(0, 1 - (a - .16) / .22); if (e < 1.1) { const k = sin(e / 1.1 * PI); m.eg.value = 1.1 * k; m.diz.value = .7 * k; m.kol.value = 1.5 * k; }
+      mina.nisanla(D.asama === 'tasla' && D.tas && menzil() && a > .5 ? atis() : null);
+    } else if (icerde) { const u = t - D.dua; if (u < 5) { m.kol.value = 1.35 * min(1, u / .6, (5 - u) / .6); if (D.hiz < .6) D.h += aci((D.y > 0 ? -.36 : -PI + .93) - D.h) * min(1, dt * 4); } if (D.asama === 'kesim') { D.ic += dt; el = min(.95, D.ic / .6, max(0, (3 - D.ic) / .6)); if (D.ic > 3.2) bitir(true); } }
     if (D.asama === 'namaz') { D.namaz += dt; let i = NP.findIndex(p => D.namaz < p[0]); if (i < 0) { asama('zemzem'); duyur('Namaz tamamlandı'); } else { const p = NP[i], o = NP[i - 1] || [0, 0, 0, 0], k = yumusak(0, .8, D.namaz - o[0]); m.eg.value = lerp(o[1], p[1], k); m.diz.value = lerp(o[2], p[2], k); m.kol.value = lerp(o[3], p[3], k); } D.yaw += dt * .025; }
     if (D.asama === 'icis') { D.ic += dt; el = min(.66, D.ic / .8, max(0, (4.5 - D.ic) / .8)); if (D.ic > 4.6) bitir(); }
     // kamera
     const f = bakis ? 0 : D.uz, ce = cos(D.egim), gx = sin(D.yaw), gz = cos(D.yaw), hz = bakis ? 1.62 : 1.75; let u = f;
-    if (!bakis) for (; u > 1.2; u -= .25) { const q = { x: D.x - gx * ce * u, y: D.y + gz * ce * u }, x = q.x, y = q.y; carpis(q, -.1); const hat = hypot(x - HATIM.x, y - HATIM.y) < 7.1; if (hypot(q.x - x, q.y - y) < .02 || (hat && hz + sin(D.egim) * u > 1.7 && hypot(x, y) > 9)) break; }
+    if (!bakis && icerde === 'tas') for (; u > 1.2; u -= .25) { const q = { x: D.x - gx * ce * u, y: D.y + gz * ce * u }, x = q.x, y = q.y; carpisTas(q, .1); if (hypot(q.x - x, q.y - y) < .02 || hz + sin(D.egim) * u > 1.6 && abs(x) < TS.yan && !CEMRE.some(c => hypot(x / 2, (y - c.y) / (TS.db + 1)) < 1)) break; }
+    if (!bakis && icerde === 'say') for (; u > 1.2; u -= .25) { const x = D.x - gx * ce * u, y = D.y + gz * ce * u; if (abs(x) < SY.yan && abs(y) < SY.son + .6 && hz + sin(D.egim) * u < 7.4 && !(abs(x) < .7 && abs(y) < SY.boy + .7)) break; }
+    if (!bakis && !icerde) for (; u > 1.2; u -= .25) { const q = { x: D.x - gx * ce * u, y: D.y + gz * ce * u }, x = q.x, y = q.y; carpis(q, -.1); const hat = hypot(x - HATIM.x, y - HATIM.y) < 7.1; if (hypot(q.x - x, q.y - y) < .02 || (hat && hz + sin(D.egim) * u > 1.7 && hypot(x, y) > 9)) break; }
     kb.set(D.x - gx * ce * u, max(.35, hz + sin(D.egim) * u), -D.y - gz * ce * u); kam.position.copy(kb);
     bak.set(D.x + gx * 6, hz + (bakis ? -sin(D.egim) * 6 / ce : .35 - Math.tan(D.egim) * 6 * .8), -D.y + gz * 6); kam.lookAt(bak);
     const en = eylemNe(), b = $('#eylem'); b.hidden = !en; if (en && b.dataset.e !== en) { b.dataset.e = en; b.textContent = en; }
-    let yk = null; for (const y of YER) if (hypot(D.x - y[2][0], D.y - y[2][1]) < y[3] + 1.6 && !dur) { const d = hypot(D.x - y[2][0], D.y - y[2][1]); if (!yk || d < yk[1]) yk = [y, d]; } const ye = $('#yer'); ye.hidden = !yk; if (yk) { D.yer.add(yk[0][0]); if (ye.dataset.y !== yk[0][0]) { ye.dataset.y = yk[0][0]; ye.children[0].textContent = yk[0][0]; ye.children[1].textContent = yk[0][1]; } }
-    $('#savt').textContent = D.savt; if (floor(t * 12) !== floor((t - dt) * 12)) halkaCiz();
+    let yk = null; for (const y of icerde === 'tas' ? YER_TAS : icerde ? YER_SAY : YER) if (hypot(D.x - y[2][0], D.y - y[2][1]) < y[3] + 1.6 && !dur) { const d = hypot(D.x - y[2][0], D.y - y[2][1]); if (!yk || d < yk[1]) yk = [y, d]; } const ye = $('#yer'); ye.hidden = !yk; if (yk) { if (!icerde) D.yer.add(yk[0][0]); if (ye.dataset.y !== yk[0][0]) { ye.dataset.y = yk[0][0]; ye.children[0].textContent = yk[0][0]; ye.children[1].textContent = yk[0][1]; } }
+    $('#savt').textContent = icerde === 'tas' ? D.tas : D.savt; $('#savte').textContent = icerde === 'tas' ? 'taş' : '/ 7 şavt'; if (floor(t * 12) !== floor((t - dt) * 12)) halkaCiz();
     if (hedefH.visible) hedefH.scale.setScalar(1 + .08 * sin(t * 3));
   }
   kam.updateMatrixWorld(); kam.getWorldDirection(bak);
-  const oyunda = D.asama !== 'giris', eng = [[...MAKAM, 1.9, 3.6]]; if (oyunda) eng.push([D.x, D.y, .62, 1.5, 1]); if (D.asama === 'namaz' || D.asama === 'makam') eng.push([...NAMAZ, 2.6, 5]);
-  halk.kare(dt, kam.position, bak, eng); if (oyunda && !bakis) halk.oyuncuGolge(D.x, -D.y); halk.golgeBitir(); izH.visible = oyunda && !bakis && D.asama !== 'namaz'; izH.position.set(D.x, .045, -D.y); ben.ciz(D.x, -D.y, D.h, D.f, am, el, oyunda && !bakis);
+  const oyunda = D.asama !== 'giris', eng = icerde ? [] : [[...MAKAM, 1.9, 3.6]]; if (oyunda) eng.push([D.x, D.y, .62, 1.5, 1]); if (D.asama === 'namaz' || D.asama === 'makam') eng.push([...NAMAZ, 2.6, 5]);
+  halk.kare(dt, kam.position, bak, eng); if (oyunda && !bakis) halk.oyuncuGolge(D.x, -D.y); halk.golgeBitir(); if (icerde === 'tas') { for (const s of ucan) if (!(s.bek > 0)) halk.ucan.push([s.x, s.y, s.z, .055]); halk.ucan.reverse(); mina.taslar(halk.ucan); } izH.visible = oyunda && !bakis && D.asama !== 'namaz'; izH.position.set(D.x, .045, -D.y); ben.ciz(D.x, -D.y, D.h, D.f, am, el, oyunda && !bakis);
   dunya.kare(t, dt, kam); cizer.render(sahne, kam);
 }
 
 // ---- Ses: uzaktan gelen kalabalik ugultusu
-let ses; function sesAc() { if (ses) { const a = ses.c.state === 'running'; ses.c[a ? 'suspend' : 'resume'](); $('#mses').textContent = a ? 'Ses kapalı' : 'Ses açık'; return; }
+let ses;
+// Sıra: Arapça kayıt, sonra Türkçe anlam ('tr-' kaydı varsa o, yoksa cihazın Türkçe sesi). Başlayan cümle yarıda kesilmez.
+const parca = ad => { const p = PARCA[ad] || [ad], b = ses.tampon.get(p[0]); return b && [b, p[1] || 0, (p[2] || b.duration) - (p[1] || 0)]; };
+function sus() { if (!ses) return; ses.sira = []; const o = ses.calan; ses.calan = null; if (o?.dur) o.dur(); kis(false); }
+const kis = v => { const g = ses.ana.gain, z = ses.c.currentTime; g.cancelScheduledValues(z); g.setTargetAtTime(v ? .06 : .16, z, .3); };
+function oku(d) { if (!ses || ses.kapali) return; const ad = sesAdi.get(d); ses.sira = [{ ad }, { ad: 'tr-' + ad, tr: d[2] }]; if (!ses.calan) siradaki(); }
+function tekbir(ad) { if (!ses || ses.kapali) return; const s = ses.calan?.tek ? ses.sira : []; sus(); ses.sira = [{ ad, tek: true }, ...s]; siradaki(); }
+function siradaki() {
+  const o = ses.sira.shift(); ses.calan = null; if (!o) { kis(false); return; } kis(true); ses.calan = o; tlSus(); const bit = () => { if (ses.calan === o) siradaki(); }, p = parca(o.ad), c = ses.c;
+  if (p) { const s = c.createBufferSource(), g = c.createGain(), z = c.currentTime + (o.tek ? .02 : .3); s.buffer = p[0]; g.gain.value = .95; s.connect(g).connect(c.destination); s.start(z, p[1], p[2]); s.onended = bit; o.dur = () => { g.gain.setTargetAtTime(0, c.currentTime, .06); s.stop(c.currentTime + .3); }; return; }
+  const k = window.speechSynthesis, v = o.tr && k ? k.getVoices().filter(v => /^tr/i.test(v.lang)) : []; if (!v.length) { bit(); return; }
+  const u = new SpeechSynthesisUtterance(o.tr); u.voice = v.find(v => /natural|online/i.test(v.name)) || v[0]; u.lang = 'tr-TR'; u.rate = .9; o.u = u; const w = setTimeout(() => { k.cancel(); bit(); }, 20000); u.onend = u.onerror = () => { clearTimeout(w); bit(); }; o.dur = () => { clearTimeout(w); k.cancel(); }; k.speak(u);
+}
+// Arka planda arada bir kısık sesle Kur'an tilaveti. Dua başlayınca susar, sonra yarım kalan bölümün başından sürer.
+const KURAN = ['fatiha', 'insirah', 'duha', 'kadir', 'ihlas'].map(a => 'kuran-' + a);
+const TL = { i: floor(Math.random() * KURAN.length), yer: 0, sonra: 12, bos: 0, calan: null, b: null, es: [0], yuk: false, seviye: .3 };
+function tlHazir(b) { // sessiz aralar: devam noktaları; ses düzeyi kayıtlar arasında eşitlenir
+  const d = b.getChannelData(0), n = floor(b.sampleRate * .05), l = []; for (let i = 0; i + n < d.length; i += n) { let q = 0; for (let j = 0; j < n; j += 4) q += d[i + j] * d[i + j]; l.push(Math.sqrt(q * 4 / n)); }
+  const o = Math.sqrt(l.reduce((a, v) => a + v * v, 0) / l.length); TL.es = [0]; let u = 0; l.forEach((v, i) => { if (v < o * .12) u++; else { if (u >= 7) TL.es.push((i - 2) * .05); u = 0; } }); TL.kaz = min(3, .1 / max(.01, o)); TL.b = b;
+}
+function tlSus() { const o = TL.calan; if (!o) return; TL.calan = null; const z = ses.c.currentTime, y = o.yer + z - o.bas; TL.yer = TL.es.filter(e => e <= y).pop() || 0; o.g.gain.cancelScheduledValues(z); o.g.gain.setTargetAtTime(0, z, .15); o.s.stop(z + .8); }
+function tlBak() {
+  if (!ses || ses.kapali || ses.c.state !== 'running') return; const z = ses.c.currentTime, bos = !ses.calan && !ses.sira.length && !['giris', 'son'].includes(D.asama);
+  if (!bos) { tlSus(); TL.bos = z; return; } if (TL.calan || z < TL.sonra || z - TL.bos < 1.5) return;
+  if (!TL.b) { if (TL.yuk) return; TL.yuk = true; const ad = KURAN[TL.i]; fetch(`ses/${ad}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(v => ses.c.decodeAudioData(v)).then(tlHazir).catch(h => { console.warn('Tilavet yüklenemedi:', ad, h); TL.i = (TL.i + 1) % KURAN.length; TL.sonra = ses.c.currentTime + 30; }).finally(() => { TL.yuk = false; }); return; }
+  const s = ses.c.createBufferSource(), g = ses.c.createGain(), o = { s, g, bas: z, yer: TL.yer, ad: KURAN[TL.i] }; s.buffer = TL.b; g.gain.setValueAtTime(0, z); g.gain.linearRampToValueAtTime(TL.seviye * TL.kaz * 2, z + .8); s.connect(g).connect(ses.c.destination); s.start(z, TL.yer); TL.calan = o;
+  s.onended = () => { if (TL.calan !== o) return; TL.calan = null; TL.b = null; TL.yer = 0; TL.i = (TL.i + 1) % KURAN.length; TL.sonra = ses.c.currentTime + 35 + Math.random() * 30; };
+}
+setInterval(tlBak, 200);
+function sesAc() { if (ses) { const a = !ses.kapali; if (a) sus(); ses.kapali = a; ses.c[a ? 'suspend' : 'resume'](); $('#mses').textContent = a ? 'Ses kapalı' : 'Ses açık'; return; }
   const c = new (window.AudioContext || window.webkitAudioContext)(), n = c.sampleRate * 6, b = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let u = 0; for (let i = 0; i < n; i++) { u = u * .97 + (Math.random() * 2 - 1) * .03; d[i] = u * 3; } for (let i = 0; i < 4000; i++) d[i] = lerp(d[n - 4000 + i], d[i], i / 4000); }
   const ana = c.createGain(); ana.gain.value = .16; ana.connect(c.destination); for (const [f, q, v, r] of [[320, .8, 1, .11], [620, 1.4, .7, .17], [1300, 2, .22, .23]]) { const s = c.createBufferSource(), y = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); s.buffer = b; s.loop = true; s.playbackRate.value = .9 + r; y.type = 'bandpass'; y.frequency.value = f; y.Q.value = q; g.gain.value = v; l.frequency.value = r; lg.gain.value = v * .35; l.connect(lg).connect(g.gain); s.connect(y).connect(g).connect(ana); s.start(); l.start(); }
-  ses = { c }; $('#mses').textContent = 'Ses açık'; }
+  ses = { c, ana, tampon: new Map(), calan: null, sira: [], kapali: false };
+  for (const ad of SESLER) fetch(`ses/${ad}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(v => c.decodeAudioData(v)).then(b => { ses.tampon.set(ad, b); if (sonDua && !ses.calan && (PARCA[sesAdi.get(sonDua)]?.[0] || sesAdi.get(sonDua)) === ad) oku(sonDua); }).catch(h => console.warn('Ses yüklenemedi:', ad, h));
+  $('#mses').textContent = 'Ses açık'; }
 
 // ---- Girdiler
 addEventListener('keydown', e => { if (D.asama === 'giris' || D.asama === 'son') return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return; tus.add(e.code); if (e.code === 'KeyE' || e.code === 'Space') { document.activeElement?.blur?.(); eylem(); } if (e.code === 'KeyF') $('#akis').click(); if (e.code === 'KeyV') $('#mbakis').click(); });
@@ -158,15 +278,16 @@ for (const k of ['pointerup', 'pointercancel']) tuval.addEventListener(k, e => {
 tuval.addEventListener('wheel', e => { D.uz = min(14, max(2.6, D.uz + e.deltaY * .006)); }, { passive: true });
 if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('dokun');
 { const c = $('#cubuk'), i = c.firstElementChild; let id = null; const o = e => { const r = c.getBoundingClientRect(); let x = (e.clientX - r.left - 61) / 48, y = (e.clientY - r.top - 61) / 48; const l = max(1, hypot(x, y)); x /= l; y /= l; cub.x = x; cub.y = -y; i.style.transform = `translate(${x * 38}px,${y * 38}px)`; }, b = () => { id = null; cub.x = cub.y = 0; i.style.transform = ''; }; c.addEventListener('pointerdown', e => { id = e.pointerId; c.setPointerCapture(id); o(e); }); c.addEventListener('pointermove', e => { if (e.pointerId === id) o(e); }); c.addEventListener('pointerup', b); c.addEventListener('pointercancel', b); }
-$('#eylem').onclick = eylem; $('#mses').onclick = sesAc;
-$('#akis').onclick = () => { if (['tavaf', 'yaklas', 'gezi'].includes(D.asama)) akis(!D.akis); else duyur('Önce sıradaki adımı tamamla', 1800); };
+$('#eylem').onclick = eylem; $('#mses').onclick = sesAc; $('#dua').onclick = () => { if (sonDua) { sus(); oku(sonDua); } };
+$('#akis').onclick = () => { if (['tavaf', 'yaklas', 'gezi', 'say', 'tasla'].includes(D.asama)) akis(!D.akis); else duyur('Önce sıradaki adımı tamamla', 1800); };
 $('#mbakis').onclick = () => { bakis = 1 - bakis; D.egim = bakis ? -.08 : .16; $('#mbakis').textContent = bakis ? 'Dışarıdan bak' : 'Kendi gözünden'; };
 const SIRA = ['sabah', 'ogle', 'aksam', 'gece']; $('#mvakit').onclick = () => vakit(SIRA[(SIRA.indexOf(vk) + 1) % 4]);
-document.querySelectorAll('[name=vakit]').forEach(e => e.onchange = () => vakit(e.value)); document.querySelectorAll('[name=yogun]').forEach(e => e.onchange = () => halk.kur(+e.value));
-$('#form').onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); ben.kad = f.get('kim') === 'kadin' ? 1 : 0; sifirla(); D.h = D.yaw = atan2(-D.x, D.y) + .25; $('#giris').hidden = true; $('#son').hidden = true; $('#oyun').hidden = false; document.activeElement?.blur?.(); asama('yaklas'); halkaCiz(); if (!ses) sesAc(); };
-$('#gez').onclick = () => { $('#son').hidden = true; $('#oyun').hidden = false; asama('gezi'); dua(null); };
-$('#yeniden').onclick = () => { $('#son').hidden = true; $('#giris').hidden = false; dua(null); D.asama = 'giris'; };
+document.querySelectorAll('[name=vakit]').forEach(e => e.onchange = () => vakit(e.value)); document.querySelectorAll('[name=yogun]').forEach(e => e.onchange = () => halk.kur(+e.value, icerde));
+$('#form').onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); ben.kad = f.get('kim') === 'kadin' ? 1 : 0; sifirla(); mekan(false); D.h = D.yaw = atan2(-D.x, D.y) + .25; $('#giris').hidden = true; $('#son').hidden = true; $('#oyun').hidden = false; document.activeElement?.blur?.(); if (f.get('bolum') === 'say') safaya(); else if (f.get('bolum') === 'tas') minaya(); else asama('yaklas'); halkaCiz(); if (!ses) sesAc(); };
+$('#gez').onclick = () => { $('#son').hidden = true; $('#oyun').hidden = false; if (icerde) { mekan(false); Object.assign(D, { x: KAPI[0], y: KAPI[1], yaw: atan2(-KAPI[0], KAPI[1]), savt: 7, topl: 7 * TAU }); D.h = D.yaw; } asama('gezi'); };
+$('#saygec').onclick = () => { $('#son').hidden = true; $('#oyun').hidden = false; if (icerde) { minaya(); return; } D.yaw = atan2(KAPI[0] - D.x, -(KAPI[1] - D.y)); asama('safayol'); };
+$('#yeniden').onclick = () => { $('#son').hidden = true; $('#giris').hidden = false; dua(null); sus(); mekan(false); D.asama = 'giris'; };
 
 halk.kur(1); vakit('gece'); $('#basla').disabled = false; $('#basla').textContent = 'Başla';
 let son = performance.now(), sayi = 0, top = 0; const dongu = n => { requestAnimationFrame(dongu); const g = (n - son) / 1000; son = n; if (window.__dur) return; adim(min(.05, max(.001, g))); if (g < .3) { top += g; if (++sayi === 60) { const fps = 60 / top; if (fps < 32 && oran > .7) { oran = max(.7, oran * .82); boyut(); } window.__fps = fps; sayi = top = 0; } } }; requestAnimationFrame(dongu);
-if (location.hostname === 'localhost') window.__t = { D, adim, tus, eylem, akis, vakit, kam, cizer, halk, NAMAZ, ZEM };
+if (location.hostname === 'localhost') window.__t = { TL, get ses() { return ses; }, D, adim, tus, eylem, akis, vakit, kam, cizer, halk, NAMAZ, ZEM, KAPI };

@@ -1,7 +1,7 @@
 // newhal.com/tavaf: Tavaf oyunu. Kaynak proje: ANTIGRAVITY/Projeler/Tavaf_Oyunu, sayfalar tavaf/ klasöründe.
 // Yalnız dosya sunar, veri tutmaz.
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
-const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.txt': 'text/plain; charset=utf-8' };
+const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.mp3': 'audio/mpeg' };
 module.exports = function tavafKur(taban = '/tavaf') {
   const dosya = new Map(), kok = path.join(__dirname, 'tavaf');
   (function tara(k) {

@@ -60,9 +60,9 @@ export function carpis(p, r = .45) { // p: {x, y}
 }
 
 // ---- Dokular
-const tuval = (w, h, f, tekrar) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; if (tekrar) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
+export const tuval = (w, h, f, tekrar) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; if (tekrar) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
 const HAT = '"Arabic Typesetting","Traditional Arabic","Geeza Pro","Noto Naskh Arabic","Droid Arabic Naskh",serif';
-function mermer(zemin, derz, damar, n, tohum) {
+export function mermer(zemin, derz, damar, n, tohum) {
   return tuval(1024, 1024, (g, w) => {
     const r = rasgele(tohum), s = w / n;
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
@@ -75,7 +75,7 @@ function mermer(zemin, derz, damar, n, tohum) {
   }, true);
 }
 const altin = (g, y0, y1) => { const a = g.createLinearGradient(0, y0, 0, y1); a.addColorStop(0, '#f1d58a'); a.addColorStop(.5, '#c99a3c'); a.addColorStop(1, '#e7c476'); return a; };
-function yaz(g, s, x, y, enFazla, boy) { g.font = `${boy}px ${HAT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(s).width, o = min(1.25, enFazla / w); g.save(); g.translate(x, y); g.scale(o, 1); g.fillText(s, 0, 0); g.restore(); }
+export function yaz(g, s, x, y, enFazla, boy) { g.font = `${boy}px ${HAT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(s).width, o = min(1.25, enFazla / w); g.save(); g.translate(x, y); g.scale(o, 1); g.fillText(s, 0, 0); g.restore(); }
 function kisve(en, hat, sitare) { // en: metre
   const o = 150, W = Math.round(en * o), H = Math.round(KABE_Y * o), Y = m => H - m * o;
   const ciz = isik => tuval(W, H, g => {
@@ -327,5 +327,8 @@ gl_FragColor=vec4(c,1.);
     gokM.uniforms.t.value = t; gok.position.copy(kamera.position); cizgi.material.opacity = .45 + .18 * sin(t * 2.4);
     kv.forEach(([r, y, a, w, f], i) => { const q = a - t * w, rr = r + sin(t * .3 + f) * 5; ks.set(1, 1, 1); kq.setFromAxisAngle(Y, -q + PI); M.compose(V(cos(q) * rr, y + sin(t * .7 + f) * 2, sin(q) * rr), kq, V(.8 + .35 * sin(t * 9 + f), 1, 1)); kus.setMatrixAt(i, M); }); kus.instanceMatrix.needsUpdate = true;
   }
-  return { vakit, kare, VAKIT, ZEMZEM, cizgi };
+  // Icerideyken (sa'y) dis dunya cizilmez, isik sabitlenir
+  const disar = sahne.children.filter(o => !o.isLight && o !== gok && o !== gunes.target && o !== cizgi);
+  function icMekan(v) { for (const o of disar) o.visible = !v; const c = gunes.shadow.camera, w = v === 'tas' ? 135 : 95; if (c.right !== w) { c.left = c.bottom = -w; c.right = c.top = w; c.updateProjectionMatrix(); } if (v === 'say') { gunes.color.set(0xfff4e0); gunes.intensity = .7; gunes.position.set(60, 280, 60); yari.color.set(0xffffff); yari.groundColor.set(0xe2d3b8); yari.intensity = 1.9; } }
+  return { icMekan, vakit, kare, VAKIT, ZEMZEM, cizgi };
 }
