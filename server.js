@@ -4619,6 +4619,10 @@ require('./dilkopru')(app, { db });
 const oyun = require('./oyun')('/oyun');
 app.use((req, res, next) => { if (!oyun.sayfa(req, res)) next(); });
 
+// ── Mersin Sokakları (/mersin): gerçek haritada sürüş ve kurye oyunu ──
+const mersinSokaklari = require('./mersin-sokaklari')('/mersin');
+app.use((req, res, next) => { if (!mersinSokaklari.sayfa(req, res)) next(); });
+
 // ── Muz birlikleri sayfası (/muzbir, muzbir.com buraya yönlenir) ──
 require('./muzbir')(app, { db, getIp, motorlar: katip.motorlar });
 
@@ -5107,3 +5111,5 @@ const httpSunucusu = app.listen(PORT, () => {
   scheduleMersinWeatherRefresh();
 });
 oyun.bagla(httpSunucusu);
+mersinSokaklari.bagla(httpSunucusu);
+httpSunucusu.on('upgrade', (req, soket) => { if (!['/oyun/ws', '/mersin/ws'].includes(req.url.split('?')[0])) soket.destroy(); });

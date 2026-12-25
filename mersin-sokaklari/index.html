@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Mersin Sokakları</title>
+<meta name="description" content="Mersin'in gerçek sokaklarında yürü, araba kullan, arkadaşlarınla tantuni kuryeliği yap.">
+<meta name="theme-color" content="#0f1c24">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect y='8' width='32' height='16' rx='3' fill='%23f7f7f4'/><rect y='8' width='6' height='16' fill='%231b3f9c'/><text x='9' y='21' font-family='Arial' font-weight='700' font-size='14'>33</text></svg>">
+<link rel="stylesheet" href="stil.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="sahne" aria-label="Oyun"></canvas>
+<div id="adlar" aria-hidden="true"></div>
+<main id="giris">
+  <h1><i>33</i><b>Mersin Sokakları</b></h1>
+  <p>Şehrin gerçek haritasında yürü, araba kullan, tantuni yetiştir.</p>
+  <form id="form">
+    <label for="ad">Adın</label><input id="ad" maxlength="14" placeholder="Örnek: Deniz" autocomplete="nickname">
+    <p id="davet" hidden></p>
+    <button class="ana" id="basla" disabled>Şehir yükleniyor</button>
+    <div id="kodla"><label for="kod">Arkadaşının oda kodu</label><div><input id="kod" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="button" id="gir" disabled>Katıl</button></div></div>
+    <p id="hata" role="alert"></p>
+  </form>
+  <small>Harita verisi © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> katkıcıları. Haritada eksik binalar temsilidir.</small>
+</main>
+<div id="oyun" hidden>
+  <div id="levha"><b id="sokak"></b><span id="semt"></span></div>
+  <div id="gorev"><b id="gbaslik"></b><span id="gdetay"></span></div>
+  <div id="sag"><ol id="kisiler"></ol><p id="kesif"></p></div>
+  <canvas id="harita" width="380" height="380" aria-label="Küçük harita"></canvas>
+  <div id="hiz" hidden><b>0</b><span>km/s</span></div>
+  <div id="ipucu"></div>
+  <nav id="menu"><button id="davetet">Arkadaşını çağır</button><button id="vakit">Gün batımı</button><button id="ses">Ses açık</button></nav>
+  <div id="cubuk"><i></i></div>
+  <div id="dugme"><button id="bbin">Bin</button><button id="bfren">Zıpla</button><button id="bcagir">Araba çağır</button></div>
+</div>
+<div id="duyuru" role="status"></div>
+<script type="module" src="ana.js"></script>
+</body>
+</html>
