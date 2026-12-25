@@ -17,7 +17,14 @@ function bedenler(tip, n) { // 0 ihramli erkek, 1 kadin, 2 entarili erkek
   };
   const kure = (r, sx, sy, sz, x, y, z, kisim, uzuv = 0) => koy(new T.SphereGeometry(r, n, max(4, n >> 1)).scale(sx, sy, sz).translate(x, y, z), kisim, uzuv);
   const kol = (s, u, kis) => { const m = max(4, n >> 1); koy(new T.CapsuleGeometry(.054, .25, n > 8 ? 3 : 1, m).translate(s * .222, 1.27, 0), kis, u); koy(new T.CylinderGeometry(kadin ? .058 : .046, kadin ? .066 : .032, .3, m).translate(s * .238, .98, .012), kis === 0 && kadin ? 0 : 1, u); kure(.045, .8, 1.35, .7, s * .247, .8, .02, 1, u); };
-  if (tip === 2) {
+  if (tip === 3) { // gorevli: uniforma, kemer, sapka
+    for (const s of [-1, 1]) koy(new T.CylinderGeometry(.095, .066, .84, max(5, n >> 1)).translate(s * .088, .48, 0), 0, s > 0 ? 1 : 2);
+    torna([[.84, .175], [.95, .185], [1.18, .2], [1.36, .215], [1.44, .15], [1.5, .07]], .66, 0, 0, 0); torna([[.93, .192], [1.0, .194]], .67, 0, 2, 0);
+    koy(new T.CylinderGeometry(.052, .06, .1, max(5, n >> 1)).translate(0, 1.49, 0), 1, 0); kure(.108, .88, 1.18, 1, 0, 1.612, .008, 1); kure(.111, .9, .9, 1.0, 0, 1.65, -.022, 2);
+    koy(new T.CylinderGeometry(.128, .114, .075, n).translate(0, 1.725, -.005), 0, 0); koy(new T.CylinderGeometry(.1, .1, .014, n).scale(1, 1, .8).translate(0, 1.69, .07), 2, 0);
+    if (n > 8) { kure(.024, .8, 1, 1, 0, 1.6, .115, 1); for (const s of [-1, 1]) { kure(.026, .5, 1.1, .8, s * .096, 1.605, 0, 1); kure(.011, 1, .7, .5, s * .036, 1.632, .103, 2); } }
+    kol(-1, 4, 0); kol(1, 3, 0);
+  } else if (tip === 2) {
     torna([[.1, .245], [.4, .235], [.75, .21], [1.0, .195]], .8, .03, 0, 5); torna([[.96, .197], [1.18, .195], [1.36, .208], [1.44, .15], [1.5, .06]], .68, 0, 0, 0);
     koy(new T.CylinderGeometry(.052, .06, .1, max(5, n >> 1)).translate(0, 1.49, 0), 1, 0); kure(.108, .88, 1.18, 1, 0, 1.612, .008, 1); kure(.111, .9, 1.02, 1.0, 0, 1.655, -.018, 2);
     if (n > 8) { kure(.024, .8, 1, 1, 0, 1.6, .115, 1); for (const s of [-1, 1]) { kure(.026, .5, 1.1, .8, s * .096, 1.605, 0, 1); kure(.011, 1, .7, .5, s * .036, 1.632, .103, 2); } }
@@ -80,9 +87,11 @@ const KADIN = ['#17161a', '#1b1b22', '#141316', '#ece8df', '#f2efe8', '#2a3550',
 export const OYUNCU = { erkek: [IHRAM[2], TEN[0]], kadin: [renk('#f0ece2'), TEN[0]], entari: [renk('#e9e4d6'), TEN[0]] };
 const ENTARI = ['#f1ede2', '#e4ddcc', '#c9c3b4', '#8d9aa6', '#5c6a78', '#7a6c58', '#a7a08c', '#48525c', '#d9d2c0'].map(renk);
 
+// Kabe cevresindeki gorevliler: GK uzerinde durur, en yakindaki oyuncunun onune kayar
+export const GOREVLI = { n: 16, GK: 1.15, SINIR: 2.25, UYARI: 3.3 };
 export class Kalabalik {
   constructor(sahne) {
-    this.m = malzeme(); this.y = [[new Yigin(sahne, 0, 14, 500, this.m), new Yigin(sahne, 0, 5, 3000, this.m)], [new Yigin(sahne, 1, 14, 500, this.m), new Yigin(sahne, 1, 5, 3000, this.m)], [new Yigin(sahne, 2, 14, 500, this.m), new Yigin(sahne, 2, 5, 3000, this.m)]];
+    this.m = malzeme(); this.y = [[new Yigin(sahne, 0, 14, 500, this.m), new Yigin(sahne, 0, 5, 3000, this.m)], [new Yigin(sahne, 1, 14, 500, this.m), new Yigin(sahne, 1, 5, 3000, this.m)], [new Yigin(sahne, 2, 14, 500, this.m), new Yigin(sahne, 2, 5, 3000, this.m)], [new Yigin(sahne, 3, 16, 40, this.m), new Yigin(sahne, 3, 6, 40, this.m)]];
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), a = g.createRadialGradient(32, 32, 3, 32, 32, 32); a.addColorStop(0, 'rgba(0,0,0,.75)'); a.addColorStop(.55, 'rgba(0,0,0,.4)'); a.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = a; g.fillRect(0, 0, 64, 64);
     this.golge = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, opacity: .8, color: 0x15161c }), 4000); this.golge.frustumCulled = false; this.golge.renderOrder = 4; sahne.add(this.golge); this.gy = [0, 0]; this.kisi = []; this.mat = new T.Matrix4();
   }
@@ -100,7 +109,8 @@ export class Kalabalik {
       for (let i = 0; i < 44 * min(1.4, yogun + .3); i++) { const y = i % 2 ? 1 : -1; kisi({ dur: 1, x: -10.4 + r() * 20.8, z: -y * (110.6 + r() * 1.2), h: y > 0 ? -.36 : -PI + .93 }); }
       return;
     }
-    for (let k = .7; k < 32; k += .8) { const n = floor(TAU * (10 + k) / .95), w = (1.02 + r() * .3 - .006 * k) / (12 + k), d = min(.86, yogun * .5 * Math.exp(-k / 13)); for (let i = 0; i < n; i++) if (r() < d) kisi({ k: k + (r() - .5) * .26, a: (i + (r() - .5) * .25) / n * TAU, w }); }
+    for (let i = 0; i < GOREVLI.n; i++) l.push({ gor: 1, a0: (i + .5) / GOREVLI.n * TAU, sa: 0, kad: 3, kumas: renk('#8a7a54'), ten: TEN[[1, 2, 0, 5, 6][i % 5]], o: 1.02 + (i % 3) * .02, f: 0, y: 0, el: 0, uy: 0 });
+    for (let k = 2.5; k < 32; k += .8) { const n = floor(TAU * (10 + k) / .95), w = (1.02 + r() * .3 - .006 * k) / (12 + k), d = min(.86, yogun * .5 * Math.exp(-k / 13)); for (let i = 0; i < n; i++) if (r() < d) kisi({ k: k + (r() - .5) * .26, a: (i + (r() - .5) * .25) / n * TAU, w }); }
     for (let i = 0; i < 130 * min(1.4, yogun + .3); i++) { const a = floor(r() * 110) / 110 * TAU, q = 51 + floor(r() * 7) * 1.5; const x = cos(a) * q, y = sin(a) * q; if (hypot(x - 26, y - 47) < 7 || abs(((a - FI0 + PI * 3) % TAU) - PI) < .06) continue; kisi({ dur: 1, x, z: -y, h: atan2(-x, y) }); }
     for (let i = 0; i < 170; i++) { const a = r() * TAU, q = duvarR(a) + 1.5 + r() * .4; kisi({ dur: 1, x: cos(a) * q, z: -sin(a) * q, y: r() < .5 ? 7.4 : 14.4, h: atan2(-cos(a), sin(a)) }); }
   }
@@ -109,7 +119,12 @@ export class Kalabalik {
     const golge = (x, z) => { this.gi = gi++; this.oyuncuGolge(x, z); };
     for (const p of this.kisi) {
       let x, z, h, am = 0, el = 0;
-      if (p.dur) { x = p.x; z = p.z; h = p.h; }
+      if (p.gor) {
+        const o = this.oyuncu; let hs = 0, uy = 0, da = 9; if (o) { da = atan2(sin(o.a - p.a0), cos(o.a - p.a0)); if (o.k < GOREVLI.UYARI + 1.5 && abs(da) < PI / GOREVLI.n * 1.02) { hs = da; uy = o.uyar ? 1 : 0; } }
+        const e = p.sa, adim = 1.9 / 10 * dt; p.sa += max(-adim, min(adim, hs - p.sa)); const kay = abs(p.sa - e) / max(dt, .001) * 10; p.uy += (uy - p.uy) * min(1, dt * 7); p.am = (p.am || 0) + (min(1, kay * .4) - (p.am || 0)) * min(1, dt * 8); p.f += kay * dt * 4.2;
+        const a = p.a0 + p.sa, q = yol(a, GOREVLI.GK); x = cos(a) * q; z = -sin(a) * q; const bx = hs && o ? o.x - x : x, bz = hs && o ? -o.y - z : z; h = atan2(bx, bz); am = p.am; el = p.uy * .62;
+      }
+      else if (p.dur) { x = p.x; z = p.z; h = p.h; }
       else if (p.akan || p.at) {
         let y; if (p.akan) { p.q = (p.q + p.v * dt) % 300; y = p.q - 150; x = p.x0; h = PI; p.f += p.v * dt * 4.2; am = min(1, p.v * .62); } else { x = p.x; y = p.yk; h = p.h; }
         for (const e of engel) { const ex = x - e[0], ey = y - e[1], d = hypot(ex, ey); if (d < e[3]) { const t = (e[2] + d * (e[3] - e[2]) / e[3]) / (d || 1); x = e[0] + ex * t; y = e[1] + ey * t; if (e[4]) this.yakin++; } } z = -y;
