@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Tavaf</title>
+<meta name="description" content="Kabe'nin etrafında yedi şavtı adım adım yürü.">
+<meta name="theme-color" content="#0d0c0d">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='5' y='5' width='22' height='23' fill='%23111'/><rect x='5' y='10' width='22' height='4' fill='%23d9ac4d'/></svg>">
+<link rel="stylesheet" href="stil.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="sahne" aria-label="Oyun alanı"></canvas>
+<main id="giris">
+  <h1>Tavaf</h1>
+  <p>Hacerülesved hizasından başla, Kabe'yi soluna al ve yedi şavtı tamamla.</p>
+  <form id="form">
+    <fieldset><legend>Kim yürüyecek?</legend><div class="sec"><label><input type="radio" name="kim" value="erkek" checked><span>Erkek</span></label><label><input type="radio" name="kim" value="kadin"><span>Kadın</span></label></div></fieldset>
+    <fieldset><legend>Kalabalık</legend><div class="sec"><label><input type="radio" name="yogun" value="0.35"><span>Sakin</span></label><label><input type="radio" name="yogun" value="1" checked><span>Orta</span></label><label><input type="radio" name="yogun" value="2.1"><span>Yoğun</span></label></div></fieldset>
+    <fieldset><legend>Vakit</legend><div class="sec"><label><input type="radio" name="vakit" value="sabah"><span>Sabah</span></label><label><input type="radio" name="vakit" value="ogle"><span>Öğle</span></label><label><input type="radio" name="vakit" value="aksam"><span>Akşam</span></label><label><input type="radio" name="vakit" value="gece" checked><span>Gece</span></label></div></fieldset>
+    <button id="basla" class="ana" disabled>Hazırlanıyor</button>
+  </form>
+  <small>Öğrenmek ve hissetmek içindir, gerçek ibadetin yerini tutmaz.<br>Yerleşim verisi © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> katkıcıları.</small>
+</main>
+<div id="oyun" hidden>
+  <div id="sayac"><canvas id="halka" width="336" height="336" aria-hidden="true"></canvas><div><b id="savt">0</b><span>/ 7 şavt</span></div></div>
+  <div id="gorev"><b id="gb"></b><span id="gd"></span></div>
+  <nav id="menu"><button id="mvakit">Gece</button><button id="mses">Ses kapalı</button><button id="mbakis">Kendi gözünden</button></nav>
+  <div id="yer" hidden><b></b><span></span></div>
+  <div id="dua" hidden><p lang="ar" dir="rtl"></p><b></b><span></span><i></i></div>
+  <button id="eylem" class="ana" hidden></button>
+  <button id="akis"><b>F</b> Akışa katıl</button>
+  <div id="ipucu"><b>W A S D</b> yürü <b>Shift</b> hızlan <b>Fare</b> etrafa bak</div>
+  <div id="cubuk"><i></i></div>
+</div>
+<section id="son" hidden>
+  <h2>Tavafın tamamlandı</h2>
+  <p>Allah kabul etsin.</p>
+  <dl><div><dt>Süre</dt><dd id="s1"></dd></div><div><dt>Yürünen yol</dt><dd id="s2"></dd></div><div><dt>Selamlama</dt><dd id="s3"></dd></div><div><dt>Tanınan yer</dt><dd id="s4"></dd></div></dl>
+  <div class="iki"><button id="gez" class="ana">Gezmeye devam et</button><button id="yeniden">Yeniden başla</button></div>
+</section>
+<div id="duyuru" role="status"></div>
+<script type="module" src="ana.js"></script>
+</body>
+</html>

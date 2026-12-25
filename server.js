@@ -4623,6 +4623,10 @@ app.use((req, res, next) => { if (!oyun.sayfa(req, res)) next(); });
 const mersinSokaklari = require('./mersin-sokaklari')('/mersin');
 app.use((req, res, next) => { if (!mersinSokaklari.sayfa(req, res)) next(); });
 
+// ── Tavaf (/tavaf): Kabe'yi tavaf oyunu ──
+const tavaf = require('./tavaf')('/tavaf');
+app.use((req, res, next) => { if (!tavaf(req, res)) next(); });
+
 // ── Muz birlikleri sayfası (/muzbir, muzbir.com buraya yönlenir) ──
 require('./muzbir')(app, { db, getIp, motorlar: katip.motorlar });
 
