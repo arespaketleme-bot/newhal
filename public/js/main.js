@@ -169,10 +169,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadCategories();
   loadPins();
   initAdsSearch();
-  loadAds();
-  loadSponsor();
-  loadFeaturedPinsForVitrin();
-  loadFbStories();
+  // İlan alanı, parçaları hazır olunca birlikte görünür; bir istek gecikirse en çok 2,5 sn beklenir
+  const showAds = () => document.getElementById('adsSection')?.classList.remove('ads-loading');
+  setTimeout(showAds, 2500);
+  Promise.allSettled([loadAds(), loadSponsor(), loadFeaturedPinsForVitrin(), loadFbStories(), appPromoReady]).then(showAds);
   setInterval(loadFbStories, 5 * 60 * 1000);
   initScrollEffect();
 
@@ -296,6 +296,7 @@ function toggleMapFullscreen(force) {
   document.getElementById('mapFsLabel').textContent = on ? 'Küçült / İlanlara Geç' : 'Tam Ekran';
   btn.setAttribute('aria-label', on ? 'Haritayı eski haline döndür' : 'Haritayı tam ekran yap');
   if (on) setChatOpen(false);
+  syncVitrinVideos();
   if (typeof updateBottomNav === 'function') updateBottomNav();
   // Leaflet yeni boyutu ölçsün, harita aynı yeri göstermeye devam etsin
   const center = map.getCenter();
@@ -2722,6 +2723,7 @@ setInterval(loadTrendBar, 20 * 60 * 1000);
 // ── Mobil uygulama duyurusu ───────────────────────────────────
 const APP_PROMO_KEY = 'appPromoClosedAt_play';
 const APP_PROMO_HIDE_DAYS = 7;
+let appPromoReady = null;   // duyuru kartının görünüp görünmeyeceği belli olunca biter
 function inNativeApp() {
   try {
     if (document.referrer.startsWith('android-app://')) sessionStorage.setItem('inNativeApp', '1');
@@ -2769,8 +2771,8 @@ function appPromoLog(action) {
       body: JSON.stringify({ action: `Mobil uygulama: ${action}` }) });
   } catch {}
 }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { try { showAppPromo(); } catch {} });
-else setTimeout(() => { try { showAppPromo(); } catch {} }, 0);
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { appPromoReady = showAppPromo().catch(() => {}); });
+else appPromoReady = showAppPromo().catch(() => {});
 
 function isStandaloneApp() {
   return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -5701,7 +5703,7 @@ function renderVitrin(ads) {
       v.muted = true; v.defaultMuted = true; v.setAttribute('muted', '');
       v.playsInline = true; v.setAttribute('playsinline', '');
       v.loop = true;
-      v.preload = i === 0 ? 'auto' : 'metadata';
+      v.preload = 'none';   // video ancak görünür olup oynatılınca iner (syncVitrinVideos)
       slide.appendChild(v);
     } else if (cover) {
       const bg = document.createElement('div');
@@ -5817,12 +5819,24 @@ function vitrinStep(dir) {
   restartVitrinTimer();
 }
 
+// Vitrin gerçekten ekranda mı: tam ekran harita açıkken ya da başka bölümdeyken video inmez
+function vitrinInView() {
+  const track = document.getElementById('vitrinTrack');
+  if (!track || document.body.classList.contains('map-fs-open')) return false;
+  const r = track.getBoundingClientRect();
+  return r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
+}
+if ('IntersectionObserver' in window) {
+  const track = document.getElementById('vitrinTrack');
+  if (track) new IntersectionObserver(() => syncVitrinVideos(), { threshold: [0, 0.2] }).observe(track);
+}
+
 // Vitrinde yalnız görünen slayttaki video sessiz oynar; diğerleri durur
 function syncVitrinVideos() {
   const track = document.getElementById('vitrinTrack');
   if (!track) return;
   [...track.children].forEach((slide, i) => {
-    const on = i === vitrinIndex && !document.hidden;
+    const on = i === vitrinIndex && !document.hidden && vitrinInView();
     const v = slide.querySelector('video.vitrin-video');
     if (v) { if (on) { v.muted = true; const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } else v.pause(); }
     if (slide.dataset.yt) {

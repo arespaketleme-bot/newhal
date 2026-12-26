@@ -1462,6 +1462,13 @@ button, a { cursor: pointer; text-decoration: none; border: none; background: no
 .map-panel.map-fullscreen .map-layer-selector { top: calc(16px + env(safe-area-inset-top)); }
 .map-panel.map-fullscreen .map-fs-btn { bottom: calc(36px + env(safe-area-inset-bottom)); }
 body.map-fs-open { overflow: hidden; }
+/* Harita ekranı kaplarken arkadaki bölümler çizilmez; yerleri ve kaydırma konumu korunur */
+body.map-fs-open #adsSection, body.map-fs-open #hero { visibility: hidden; }
+/* İlan alanı dolana kadar parçalar tek tek belirip birbirini itmesin; hero ekranın altında kalsın */
+#adsSection { min-height: 100vh; }
+/* main.js sınıfı kaldıramazsa (eski kopya, hata) alan 4 sn sonra yine de görünür */
+#adsSection.ads-loading > :not(.top-actions) { visibility: hidden; animation: adsShow 0s 4s forwards; }
+@keyframes adsShow { to { visibility: visible; } }
 
 @media (max-width: 768px) {
   .map-fs-btn { right: 10px; bottom: 30px; min-height: 40px; padding: 0 12px; }

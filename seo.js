@@ -11,6 +11,8 @@
    /robots.txt       hangi sayfaların taranacağı
    ═══════════════════════════════════════════════════════════════ */
 
+const crypto = require('crypto');
+
 const TR_MAP = { ç: 'c', ğ: 'g', ı: 'i', İ: 'i', ö: 'o', ş: 's', ü: 'u', Ç: 'c', Ğ: 'g', Ö: 'o', Ş: 's', Ü: 'u' };
 const SITEMAP_CACHE_MS = 10 * 60 * 1000;
 
@@ -79,19 +81,76 @@ function faq(qas) {
 }
 const joinTr = arr => (arr.length <= 1 ? arr.join('') : `${arr.slice(0, -1).join(', ')} ve ${arr[arr.length - 1]}`);
 
+// ── İşletmenin yeri ──
+// Rehberde başka şehirlerin halleri de var; her işletme kendi şehriyle anlatılır.
+const PROVINCES = ('Adana,Adıyaman,Afyonkarahisar,Ağrı,Amasya,Ankara,Antalya,Artvin,Aydın,Balıkesir,Bilecik,Bingöl,Bitlis,Bolu,Burdur,Bursa,Çanakkale,Çankırı,Çorum,Denizli,'
+  + 'Diyarbakır,Edirne,Elazığ,Erzincan,Erzurum,Eskişehir,Gaziantep,Giresun,Gümüşhane,Hakkari,Hatay,Isparta,Mersin,İstanbul,İzmir,Kars,Kastamonu,Kayseri,Kırklareli,Kırşehir,'
+  + 'Kocaeli,Konya,Kütahya,Malatya,Manisa,Kahramanmaraş,Mardin,Muğla,Muş,Nevşehir,Niğde,Ordu,Rize,Sakarya,Samsun,Siirt,Sinop,Sivas,Tekirdağ,Tokat,'
+  + 'Trabzon,Tunceli,Şanlıurfa,Uşak,Van,Yozgat,Zonguldak,Aksaray,Bayburt,Karaman,Kırıkkale,Batman,Şırnak,Bartın,Ardahan,Iğdır,Yalova,Karabük,Kilis,Osmaniye,Düzce').split(',');
+const PROVINCE_BY_SLUG = new Map(PROVINCES.map(n => [slugify(n), n]));
+const HAL_POINT = { lat: 36.8278, lng: 34.656 };
+const HAL_RADIUS_KM = 6;
+// Adreste il yazmıyorsa konumuna en yakın bilinen merkez kullanılır
+const KNOWN_POINTS = [
+  { ...HAL_POINT, city: 'Mersin', district: '' }, { lat: 36.92, lng: 34.89, city: 'Mersin', district: 'Tarsus' },
+  { lat: 36.92, lng: 30.69, city: 'Antalya', district: '' }, { lat: 39.95, lng: 32.76, city: 'Ankara', district: '' },
+  { lat: 40.27, lng: 28.86, city: 'Bursa', district: '' }, { lat: 41.04, lng: 28.9, city: 'İstanbul', district: '' },
+  { lat: 38.75, lng: 35.45, city: 'Kayseri', district: '' }, { lat: 38.37, lng: 34.02, city: 'Aksaray', district: '' },
+];
+const distanceKm = (a, b) => Math.hypot((a.lat - b.lat) * 111, (a.lng - b.lng) * 111 * Math.cos(b.lat * Math.PI / 180));
+function placeOf(pin) {
+  const point = { lat: Number(pin.lat), lng: Number(pin.lng) };
+  // Yalnız adresin son iki parçasına bakılır; "Adana Yolu" gibi sokak adları il sanılmaz
+  const parts = String(pin.address || '').split(/[,/]/).map(s => s.trim()).filter(Boolean);
+  const tail = parts.slice(-3).filter(s => !/^t(ü|u)rkiye$/i.test(s)).slice(-2);
+  const bare = s => s.replace(/^\d{5}\s*/, '');
+  let at = -1;
+  tail.forEach((s, i) => { if (PROVINCE_BY_SLUG.has(slugify(bare(s)))) at = i; });
+  let city = at >= 0 ? PROVINCE_BY_SLUG.get(slugify(bare(tail[at]))) : '';
+  let district = at > 0 && !/\d/.test(bare(tail[at - 1])) && bare(tail[at - 1]).split(' ').length === 1 ? bare(tail[at - 1]) : '';
+  if (/^merkez$/i.test(district)) district = '';
+  if (!city || (city === 'Mersin' && !district)) {
+    const near = KNOWN_POINTS.map(k => ({ k, km: distanceKm(point, k) })).sort((a, b) => a.km - b.km)[0];
+    if (near && near.km < 40 && (!city || near.k.city === city)) { city = near.k.city; district = near.km < 10 ? near.k.district : ''; }
+  }
+  const hal = city === 'Mersin' && distanceKm(point, HAL_POINT) <= HAL_RADIUS_KM;
+  // Mersin'in ilçeleri adıyla, başka iller il adıyla anılır
+  const label = city === 'Mersin' && district && !hal ? `${district}, Mersin` : city;
+  return { city, district, hal, label };
+}
+const isMersin = pin => placeOf(pin).city === 'Mersin';
+// Mersin dışındakiler: şehre göre, kalabalıktan aza
+function byOtherCity(pins) {
+  const m = {};
+  pins.filter(p => !isMersin(p)).forEach(p => { const c = placeOf(p).city || 'Diğer'; (m[c] = m[c] || []).push(p); });
+  return Object.entries(m).sort((a, b) => b[1].length - a[1].length);
+}
+const otherCitiesHtml = (pins, heading) => {
+  const groups = byOtherCity(pins);
+  return groups.length ? `<h2>${esc(heading)} (${groups.reduce((n, g) => n + g[1].length, 0)})</h2>
+${groups.map(([c, l]) => `<h3>${esc(c)} (${l.length})</h3><ul class="list">${l.map(p => `<li><a href="${pinPath(p)}">${esc(p.title)}</a></li>`).join('')}</ul>`).join('\n')}` : '';
+};
+
 // Tum urun/hizmet sayfalarini hesaplar: hal urunleri + isletmelerin en az 3'unun sattigi kalemler.
-// Ayni liste ard arda istenince 5 dakika yeniden hesaplanmaz.
-let productsCache = { pins: null, ads: null, at: 0, list: [] };
+// Listeler bellekten yenilense de icerik ayni kaldikca yeniden hesaplanmaz.
+let productsCache = { pins: null, ads: null, at: 0, key: '', list: [] };
 function buildProducts(pins, ads) {
   if (productsCache.pins === pins && productsCache.ads === ads && Date.now() - productsCache.at < 5 * 60 * 1000) return productsCache.list;
-  const list = computeProducts(pins, ads);
-  productsCache = { pins, ads, at: Date.now(), list };
+  const key = crypto.createHash('sha1').update(JSON.stringify([
+    pins.map(p => [p.id, p.title, p.category, p.sells, p.address, p.lat, p.lng]),
+    ads.filter(isPublicAd).map(a => [a.no, a.title, a.body, a.created_at, !!a.video, (a.images || []).length]),
+  ])).digest('hex');
+  const list = key === productsCache.key ? productsCache.list : computeProducts(pins, ads);
+  productsCache = { pins, ads, at: Date.now(), key, list };
   return list;
 }
 function computeProducts(pins, ads) {
   const liveAds = ads.filter(isPublicAd);
   const adTexts = liveAds.map(a => lowerTr(`${a.title || ''} ${a.body || ''}`));
-  const sellsOf = p => (p.sells || []).map(x => lowerTr(x).trim());
+  // Kucuk harfe cevirme pahali: her isletme icin bir kez yapilir
+  const sellsMap = new Map(pins.map(p => [p, (p.sells || []).map(x => lowerTr(x).trim())]));
+  const titleMap = new Map(pins.map(p => [p, lowerTr(p.title)]));
+  const sellsOf = p => sellsMap.get(p);
   const terms = new Map();
   Object.entries(PRODUCE).forEach(([group, list]) => list.forEach(t => terms.set(t, group)));
   const sellCount = {};
@@ -107,7 +166,7 @@ function computeProducts(pins, ads) {
   terms.forEach((group, term) => {
     const re = termRegex(term);
     const matchedAds = liveAds.filter((a, i) => re.test(adTexts[i]));
-    const sellers = pins.filter(p => sellsOf(p).includes(term) || re.test(lowerTr(p.title)));
+    const sellers = pins.filter(p => sellsOf(p).includes(term) || re.test(titleMap.get(p)));
     // Hal urunu: sebze/meyve satan komisyoncu ve tuccarlar da listelenir
     const groupSellers = group && group !== term
       ? pins.filter(p => !sellers.includes(p) && ['Komisyoncu', 'Tüccar', 'Müstahsil', 'Manav'].includes(p.category) && sellsOf(p).includes(group))
@@ -210,10 +269,13 @@ module.exports = function registerSeo(app, { db, getClaims, siteUrl }) {
     const sells = pin.sells || [], seeks = pin.seeks || [], images = pin.images || [];
     const icon = icons[pin.category] || '🏪';
 
+    const place = placeOf(pin);
+    const catLower = pin.category.toLocaleLowerCase('tr-TR');
     // İşletme adını arayan kişi telefon ve yol tarifi ister: başlık bunu vaat etsin
-    const title = `${pin.title}: ${pin.phone ? 'Telefon, Adres, Yol Tarifi' : 'Adres ve Yol Tarifi'} | Mersin Hal`;
+    const title = `${pin.title}: ${pin.phone ? 'Telefon, Adres, Yol Tarifi' : 'Adres ve Yol Tarifi'} | ${place.hal ? 'Mersin Hal' : place.label || 'NewHal'}`;
     const description = [
-      `${pin.title}: NewHal Mersin Hal Kompleksi rehberinde kayıtlı ${pin.category.toLocaleLowerCase('tr-TR')}.`,
+      place.hal ? `${pin.title}: NewHal Mersin Hal Kompleksi rehberinde kayıtlı ${catLower}.`
+        : `${pin.title}: NewHal rehberinde kayıtlı ${catLower}${place.label ? ` (${place.label})` : ''}.`,
       pin.address ? `Adres: ${pin.address}.` : '',
       sells.length ? `Satılan ürünler: ${sells.slice(0, 8).join(', ')}.` : '',
       pin.phone ? 'Telefon ve konum bilgisi NewHal haritasında.' : 'Konum bilgisi NewHal haritasında.',
@@ -223,7 +285,7 @@ module.exports = function registerSeo(app, { db, getClaims, siteUrl }) {
     const business = {
       '@context': 'https://schema.org', '@type': 'LocalBusiness',
       '@id': site + pinPath(pin), name: pin.title, url: site + pinPath(pin),
-      address: { '@type': 'PostalAddress', streetAddress: pin.address || '', addressCountry: 'TR' },
+      address: { '@type': 'PostalAddress', streetAddress: pin.address || '', ...(place.district ? { addressLocality: place.district } : {}), ...(place.city ? { addressRegion: place.city } : {}), addressCountry: 'TR' },
       geo: { '@type': 'GeoCoordinates', latitude: pin.lat, longitude: pin.lng },
       ...(pin.phone ? { telephone: pin.phone } : {}),
       ...(images[0] ? { image: images } : {}),
@@ -239,7 +301,11 @@ module.exports = function registerSeo(app, { db, getClaims, siteUrl }) {
       ],
     };
 
-    const others = all.filter(p => p.id !== pin.id && p.category === pin.category).slice(0, 12);
+    const others = all.filter(p => {
+      if (p.id === pin.id || p.category !== pin.category) return false;
+      const o = placeOf(p);
+      return o.hal === place.hal && o.label === place.label;
+    }).slice(0, 12);
     const website = pin.website ? (/^https?:\/\//.test(pin.website) ? pin.website : 'https://' + pin.website) : '';
     const body = `
 <nav class="crumbs"><a href="/">NewHal</a> › <a href="/isletmeler">İşletmeler</a> › ${esc(pin.title)}</nav>
@@ -258,14 +324,14 @@ module.exports = function registerSeo(app, { db, getClaims, siteUrl }) {
 ${images.length ? `<div class="photos">${images.map(u => `<img src="${esc(u)}" alt="${esc(pin.title)}" loading="lazy" />`).join('')}</div>` : ''}
 ${sells.length ? `<h2>🛒 Sattığı ürünler</h2><ul class="chips">${sells.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
 ${seeks.length ? `<h2>🔎 Aradığı ürünler</h2><ul class="chips">${seeks.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
-${others.length ? `<h2>Diğer ${esc(pin.category)} işletmeleri</h2><ul class="list">${others.map(p => `<li><a href="${pinPath(p)}">${esc(p.title)}</a></li>`).join('')}</ul>` : ''}
+${others.length ? `<h2>${place.hal || !place.label ? '' : `${esc(place.label)}: `}Diğer ${esc(pin.category)} işletmeleri</h2><ul class="list">${others.map(p => `<li><a href="${pinPath(p)}">${esc(p.title)}</a></li>`).join('')}</ul>` : ''}
 <h2>${esc(pin.title)} hakkında</h2>
-<p>${esc(pin.title)}, Mersin Hal Kompleksi çevresinde hizmet veren bir ${esc(pin.category.toLocaleLowerCase('tr-TR'))} işletmesidir${pin.address ? ` ve ${esc(pin.address)} adresinde bulunur` : ''}.
+<p>${esc(pin.title)}, ${place.hal ? 'Mersin Hal Kompleksi çevresinde hizmet veren' : place.label ? `NewHal rehberinde ${esc(place.label)} bölümünde yer alan` : 'NewHal rehberinde yer alan'} bir ${esc(catLower)} işletmesidir${pin.address ? ` ve ${esc(pin.address)} adresinde bulunur` : ''}.
 ${sells.length ? `İşletmenin sattığı ürünler arasında ${esc(sells.slice(0, 6).join(', '))}${sells.length > 6 ? ' ve daha fazlası' : ''} yer alır.` : ''}
 ${seeks.length ? `Alım yaptığı ürünler: ${esc(seeks.slice(0, 6).join(', '))}.` : ''}
 ${pin.phone ? 'Fiyat ve stok bilgisi için işletmeyi doğrudan telefonla arayabilirsiniz.' : 'İletişim için haritadaki işletme kartını kullanabilirsiniz.'}
 Haritada yerini görüp yol tarifi alabilir, NewHal üzerinden işletmeyi takip ederek yeni ilanlarından haberdar olabilirsiniz.</p>
-${others.length ? `<p>Mersin Hal Kompleksi'nde ${others.length > 11 ? '12\'den fazla' : others.length} başka ${esc(pin.category.toLocaleLowerCase('tr-TR'))} işletmesi daha var. Fiyat karşılaştırmak için aşağıdaki listeye göz atabilirsiniz.</p>` : ''}
+${others.length ? `<p>${place.hal ? 'Mersin Hal Kompleksi çevresinde' : place.label ? `NewHal rehberinin ${esc(place.label)} bölümünde` : 'NewHal rehberinde'} ${others.length > 11 ? 'en az 12' : others.length} başka ${esc(catLower)} işletmesi daha var. Fiyat karşılaştırmak için yukarıdaki listeye göz atabilirsiniz.</p>` : ''}
 <p>Bu bilgiler NewHal kullanıcıları tarafından eklenmiştir. Dükkan sizinse haritada açıp <b>"Bu dükkan benim"</b> diyerek bilgilerinizi kendiniz güncelleyebilirsiniz.</p>`;
 
     res.set('Cache-Control', 'public, max-age=300').type('html')
@@ -274,23 +340,24 @@ ${others.length ? `<p>Mersin Hal Kompleksi'nde ${others.length > 11 ? '12\'den f
 
   // ── Tüm işletmeler ──
   app.get('/isletmeler', async (req, res) => {
-    const [pins, icons] = await Promise.all([db.getApprovedPins(), categoryIcons()]);
+    const [allPins, icons] = await Promise.all([db.getApprovedPins(), categoryIcons()]);
+    const pins = allPins.filter(isMersin), otherCount = allPins.length - pins.length;
     const groups = {};
     pins.forEach(p => (groups[p.category] = groups[p.category] || []).push(p));
     const names = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length);
     names.forEach(n => groups[n].sort((a, b) => a.title.localeCompare(b.title, 'tr')));
 
     const title = `Mersin Hal Kompleksi İşletmeleri (${pins.length}) | NewHal`;
-    const description = `Mersin Hal Kompleksi'ndeki ${pins.length} işletmenin listesi: ${names.slice(0, 3).join(', ')} ve diğerleri. Adres, telefon ve ürün bilgileri.`;
+    const description = `Mersin Hal Kompleksi ve Mersin genelindeki ${pins.length} işletmenin listesi: ${names.slice(0, 3).join(', ')} ve diğerleri. Adres, telefon ve ürün bilgileri.`;
     const list = {
       '@context': 'https://schema.org', '@type': 'ItemList', name: 'Mersin Hal Kompleksi İşletmeleri',
       itemListElement: pins.slice(0, 200).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: site + pinPath(p), name: p.title })),
     };
     const topCats = names.slice(0, 4).map(n => `${groups[n].length} ${n.toLocaleLowerCase('tr-TR')}`);
-    const prods = buildProducts(pins, await db.getAds()).filter(x => x.group && x.group !== x.term).slice(0, 8).map(x => lowerTr(x.name));
+    const prods = buildProducts(allPins, await db.getAds()).filter(x => x.group && x.group !== x.term).slice(0, 8).map(x => lowerTr(x.name));
     const qa = faq([
       ['Mersin Hal Kompleksi nerede?', `${HAL_PLACE}, Mersin'in ${HAL_AREA} bulunur. NewHal haritasında halin içindeki ve çevresindeki her işletmenin yeri tek tek işaretlidir; işletme sayfasından yol tarifi alabilirsiniz.`],
-      ['Mersin Hal Kompleksi’nde kaç işletme var?', `NewHal rehberinde şu an ${pins.length} işletme kayıtlı. En kalabalık gruplar: ${joinTr(topCats)} işletmesi. Liste, yeni işletmeler eklendikçe güncellenir.`],
+      ['Mersin Hal Kompleksi’nde kaç işletme var?', `NewHal rehberinde Mersin Hal Kompleksi ve Mersin genelinden şu an ${pins.length} işletme kayıtlı. En kalabalık gruplar: ${joinTr(topCats)} işletmesi. Liste, yeni işletmeler eklendikçe güncellenir.`],
       prods.length ? ['Mersin Hal’de hangi ürünler alınıp satılıyor?', `Sebze ve meyve ağırlıklı toptan alım satım yapılır. NewHal ilanlarında en sık geçen ürünler ${joinTr(prods)}. Ürün sayfalarında o ürünü satan işletmeleri ve güncel ilanları görebilirsiniz.`] : null,
       ['İşletmemi NewHal’e nasıl eklerim?', 'NewHal ana sayfasında haritada işletmenizin yerine dokunup bilgilerinizi girmeniz yeterli. Kayıt ücretsizdir; yönetici onayından sonra işletmeniz haritada ve rehberde görünür. İşletme zaten ekliyse "Bu dükkan benim" diyerek bilgilerinizi kendiniz güncelleyebilirsiniz.'],
       ['NewHal’de ilan vermek ücretli mi?', 'Hayır. Alım ve satım ilanı vermek ücretsizdir. İlanlar NewHal ana sayfasında, ilanlar listesinde ve ilgili ürün sayfalarında yayınlanır.'],
@@ -298,10 +365,11 @@ ${others.length ? `<p>Mersin Hal Kompleksi'nde ${others.length > 11 ? '12\'den f
     const body = `
 <nav class="crumbs"><a href="/">NewHal</a> › İşletmeler</nav>
 <h1>Mersin Hal Kompleksi İşletmeleri</h1>
-<p>${HAL_PLACE}, Mersin'in ${HAL_AREA} yer alan toptan sebze ve meyve pazarıdır. NewHal bu haldeki ve çevresindeki ${pins.length} işletmeyi tek bir rehberde toplar: komisyoncular, tüccarlar, manavlar, marketler, nakliyeciler ve hal esnafına hizmet veren işletmeler. Her işletmenin adresi, telefonu, sattığı ürünler ve haritadaki yeri kendi sayfasındadır.</p>
+<p>${HAL_PLACE}, Mersin'in ${HAL_AREA} yer alan toptan sebze ve meyve pazarıdır. NewHal bu haldeki, çevresindeki ve Mersin'in ilçelerindeki ${pins.length} işletmeyi tek bir rehberde toplar${otherCount ? `; başka şehirlerden ${otherCount} işletme de sayfanın sonunda listelenir` : ''}. Rehberde şunlar var: komisyoncular, tüccarlar, manavlar, marketler, nakliyeciler ve hal esnafına hizmet veren işletmeler. Her işletmenin adresi, telefonu, sattığı ürünler ve haritadaki yeri kendi sayfasındadır.</p>
 <div class="btns"><a class="btn" href="/">🗺️ Haritada keşfet</a></div>
 ${names.map(n => `<h2>${esc(icons[n] || '📦')} ${groups[n].length >= MIN_CATEGORY_PINS ? `<a href="${catPath(n)}">${esc(n)}</a>` : esc(n)} (${groups[n].length})</h2>
 <ul class="list">${groups[n].map(p => `<li><a href="${pinPath(p)}">${esc(p.title)}</a></li>`).join('')}</ul>`).join('\n')}
+${otherCitiesHtml(allPins, 'Diğer şehirlerdeki işletmeler')}
 ${qa.html}`;
 
     res.set('Cache-Control', 'public, max-age=300').type('html')
@@ -340,7 +408,7 @@ ${qa.html}`;
     const videoFile = ad.video && ad.video.type === 'file' ? ad.video.url : '';
     const image = images[0] || (youtube ? `https://i.ytimg.com/vi/${youtube}/hqdefault.jpg` : site + '/img/ilan-logo.jpg');
     const tel = shop && shop.phone ? shop.phone.replace(/[^\d+]/g, '') : '';
-    const adProducts = buildProducts(await db.getApprovedPins(), ads).filter(pr => pr.ads.includes(ad)).slice(0, 8);
+    const adProducts = buildProducts(await db.getApprovedPins(), ads).filter(pr => pr.ads.some(a => a.no === ad.no)).slice(0, 8);
 
     const body = `
 <nav class="crumbs"><a href="/">NewHal</a> › <a href="/ilanlar">İlanlar</a> › #${ad.no}</nav>
@@ -389,8 +457,9 @@ ${related.length ? `<h2>Diğer güncel ilanlar</h2><ul class="list">${related.ma
     const [pins, ads, icons] = await Promise.all([db.getApprovedPins(), db.getAds(), categoryIcons()]);
     const name = [...new Set(pins.map(p => p.category))].find(c => slugify(c) === req.params.slug);
     if (!name) return res.redirect(301, '/isletmeler');
-    const list = pins.filter(p => p.category === name).sort((a, b) => a.title.localeCompare(b.title, 'tr'));
-    if (list.length < MIN_CATEGORY_PINS) return res.redirect(301, '/isletmeler');
+    const everywhere = pins.filter(p => p.category === name).sort((a, b) => a.title.localeCompare(b.title, 'tr'));
+    if (everywhere.length < MIN_CATEGORY_PINS) return res.redirect(301, '/isletmeler');
+    const list = everywhere.filter(isMersin);
     const lower = name.toLocaleLowerCase('tr-TR');
     const products = buildProducts(pins, ads).filter(pr => pr.sellers.some(p => p.category === name)).slice(0, 20);
     const sellsTop = {};
@@ -398,12 +467,12 @@ ${related.length ? `<h2>Diğer güncel ilanlar</h2><ul class="list">${related.ma
     const topSells = Object.entries(sellsTop).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k]) => k);
     const phoneCount = list.filter(p => p.phone).length;
     const catQa = faq([
-      [`Mersin Hal’de kaç ${lower} var?`, `NewHal rehberinde Mersin Hal Kompleksi ve çevresinde ${list.length} ${lower} işletmesi kayıtlı${phoneCount ? `; bunların ${phoneCount} tanesinin telefon numarası sayfasında yazıyor` : ''}.`],
+      [`Mersin Hal’de kaç ${lower} var?`, `NewHal rehberinde Mersin Hal Kompleksi ve Mersin genelinde ${list.length} ${lower} işletmesi kayıtlı${phoneCount ? `; bunların ${phoneCount} tanesinin telefon numarası sayfasında yazıyor` : ''}.`],
       topSells.length ? [`Mersin Hal’deki ${lower} işletmeleri ne satıyor?`, `Bu kategorideki işletmelerin en sık belirttiği ürün ve hizmetler: ${joinTr(topSells)}. Her işletmenin tam ürün listesi kendi sayfasındadır.`] : null,
       [`Bir ${lower} işletmesine nasıl ulaşırım?`, 'Listeden işletmeye tıklayın. Sayfada telefon numarası varsa tek dokunuşla arayabilir, haritada yerini görüp yol tarifi alabilirsiniz. NewHal üyeleri işletmeye mesaj da gönderebilir.'],
     ].filter(Boolean));
     const title = `Mersin Hal ${name} İşletmeleri (${list.length}) | NewHal`;
-    const description = `Mersin Hal Kompleksi'ndeki ${list.length} ${lower} işletmesi: adres, telefon ve ürünler. Haritada yerini bulun, doğrudan arayın.`;
+    const description = `Mersin Hal Kompleksi ve Mersin genelindeki ${list.length} ${lower} işletmesi: adres, telefon ve ürünler. Haritada yerini bulun, doğrudan arayın.`;
     const itemList = {
       '@context': 'https://schema.org', '@type': 'ItemList', name: `Mersin Hal ${name} İşletmeleri`,
       itemListElement: list.slice(0, 200).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: site + pinPath(p), name: p.title })),
@@ -419,7 +488,7 @@ ${related.length ? `<h2>Diğer güncel ilanlar</h2><ul class="list">${related.ma
     const body = `
 <nav class="crumbs"><a href="/">NewHal</a> › <a href="/isletmeler">İşletmeler</a> › ${esc(name)}</nav>
 <h1>${esc(icons[name] || '📦')} Mersin Hal ${esc(name)} İşletmeleri</h1>
-<p>Mersin Hal Kompleksi ve çevresinde ${list.length} ${esc(lower)} işletmesi NewHal rehberinde kayıtlı.
+<p>Mersin Hal Kompleksi ve Mersin genelinde ${list.length} ${esc(lower)} işletmesi NewHal rehberinde kayıtlı.
 ${phoneCount ? `Bunların ${phoneCount} tanesinin telefon numarası sayfasında yazıyor, doğrudan arayabilirsiniz.` : ''}
 ${topSells.length ? `Bu işletmelerin en çok sattığı ürün ve hizmetler: ${esc(topSells.join(', '))}.` : ''}
 Bir işletmeye tıklayarak adresini, ürünlerini ve haritadaki yerini görebilirsiniz.</p>
@@ -427,6 +496,7 @@ Bir işletmeye tıklayarak adresini, ürünlerini ve haritadaki yerini görebili
 ${products.length ? `<h2>Ürün ve hizmetler</h2><ul class="chips">${products.map(pr => `<li><a href="${productPath(pr.term)}">${esc(pr.name)}</a></li>`).join('')}</ul>` : ''}
 <h2>Tüm ${esc(name)} işletmeleri (${list.length})</h2>
 <ul class="list">${list.map(p => `<li><a href="${pinPath(p)}">${esc(p.title)}</a>${(p.sells || []).length ? ` <span class="meta">${esc(p.sells.slice(0, 3).join(', '))}</span>` : ''}</li>`).join('')}</ul>
+${otherCitiesHtml(everywhere, `Diğer şehirlerdeki ${lower} işletmeleri`)}
 <p>İşletmeniz listede yok mu? Haritaya ücretsiz ekleyebilirsiniz. <a href="/">NewHal'ı açın</a>.</p>
 ${catQa.html}`;
     res.set('Cache-Control', 'public, max-age=300').type('html')
@@ -436,8 +506,10 @@ ${catQa.html}`;
   // ── Ürün / hizmet sayfası ──
   app.get('/urun/:slug', async (req, res, next) => {
     const [pins, ads] = await Promise.all([db.getApprovedPins(), db.getAds()]);
-    const pr = buildProducts(pins, ads).find(x => slugify(x.term) === req.params.slug);
-    if (!pr) return res.redirect(301, '/urunler');
+    const found = buildProducts(pins, ads).find(x => slugify(x.term) === req.params.slug);
+    if (!found) return res.redirect(301, '/urunler');
+    // Sayılar ve listeler Mersin için; başka şehirler ayrı başlıkta
+    const pr = { ...found, sellers: found.sellers.filter(isMersin), groupSellers: found.groupSellers.filter(isMersin) };
     const recent = [...pr.ads].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     const isProduce = !!pr.group;
     const isGroup = pr.group === pr.term;
@@ -451,7 +523,7 @@ ${catQa.html}`;
     const parts = [];
     if (pr.sellers.length) parts.push(`${pr.sellers.length} işletme`);
     if (recent.length) parts.push(`${recent.length} ilan`);
-    const description = `Mersin Hal Kompleksi'nde ${lowerTr(pr.name)} ${isProduce ? 'alım satımı' : 'hizmeti'}: ${parts.join(' ve ')}. Telefon, adres ve güncel ilanlar NewHal'da.`;
+    const description = `Mersin Hal Kompleksi ve Mersin genelinde ${lowerTr(pr.name)} ${isProduce ? 'alım satımı' : 'hizmeti'}: ${parts.join(' ve ')}. Telefon, adres ve güncel ilanlar NewHal'da.`;
     const allSellers = [...pr.sellers, ...pr.groupSellers];
     const crumbs = {
       '@context': 'https://schema.org', '@type': 'BreadcrumbList',
@@ -478,12 +550,13 @@ ${catQa.html}`;
     ? `Mersin Hal Kompleksi'nde ${esc(lowerTr(pr.name))} alıp satmak isteyenler için güncel ilanlar ve ${esc(pr.group)} satan işletmeler bu sayfada.
 ${recent.length ? `NewHal'da ${esc(lowerTr(pr.name))} geçen ${recent.length} ilan var${recent[0] ? `, en yenisi ${esc(trDate(recent[0].created_at))} tarihli` : ''}.` : ''}
 Fiyat ve stok bilgisi gün içinde değiştiği için ilan sahibini ya da işletmeyi doğrudan aramanızı öneririz.`
-    : `Mersin Hal Kompleksi ve çevresinde ${esc(lowerTr(pr.name))} hizmeti veren ${pr.sellers.length} işletme NewHal rehberinde kayıtlı.
+    : `Mersin Hal Kompleksi ve Mersin genelinde ${esc(lowerTr(pr.name))} hizmeti veren ${pr.sellers.length} işletme NewHal rehberinde kayıtlı.
 Adres, telefon ve haritadaki yerlerini aşağıda bulabilirsiniz.`}</p>
 <div class="btns"><a class="btn" href="/">📢 Ücretsiz ilan ver</a><a class="btn alt" href="/">🗺️ Haritada keşfet</a></div>
 ${recent.length ? `<h2>📢 ${esc(pr.name)} ilanları (${recent.length})</h2><ul class="list">${recent.slice(0, 40).map(a => `<li><a href="${adPath(a)}">#${a.no} ${esc(adText(a).slice(0, 70))}</a> <span class="meta">${esc(trDate(a.created_at))}</span></li>`).join('')}</ul>` : ''}
 ${pr.sellers.length ? `<h2>🏪 ${esc(pr.name)} satan işletmeler (${pr.sellers.length})</h2><ul class="list">${pr.sellers.map(p => `<li><a href="${pinPath(p)}">${esc(p.title)}</a> <span class="meta"><a href="${catPath(p.category)}">${esc(p.category)}</a></span></li>`).join('')}</ul>` : ''}
 ${pr.groupSellers.length ? `<h2>🥬 ${esc(titleTr(pr.group))} satan komisyoncu ve tüccarlar (${pr.groupSellers.length})</h2><ul class="list">${pr.groupSellers.slice(0, 40).map(p => `<li><a href="${pinPath(p)}">${esc(p.title)}</a></li>`).join('')}</ul>` : ''}
+${otherCitiesHtml(found.sellers, `Diğer şehirlerde ${lowerTr(pr.name)} satan işletmeler`)}
 ${others.length ? `<h2>Diğer ${isProduce ? esc(pr.group) : 'hizmet'} sayfaları</h2><ul class="chips">${others.map(x => `<li><a href="${productPath(x.term)}">${esc(x.name)}</a></li>`).join('')}</ul>` : ''}
 ${prodQa.html}
 <p><a href="/urunler">Tüm ürün ve hizmetler</a></p>`;
@@ -547,7 +620,7 @@ ${groups.filter(g => g[1].length).map(([h, list]) => `<h2>${h}</h2><ul class="ch
     const prods = buildProducts(pins, ads).slice(0, 30);
     res.type('text/markdown; charset=utf-8').set('Cache-Control', 'public, max-age=3600').send(`# NewHal
 
-> Mersin Hal Kompleksi'ndeki ${pins.length} komisyoncu, tüccar, müstahsil, manav, market ve nakliyeciyi haritada gösteren ücretsiz işletme rehberi ve alım satım ilanı sitesi. Türkçe.
+> Mersin Hal Kompleksi ve Mersin genelindeki ${pins.filter(isMersin).length} komisyoncu, tüccar, müstahsil, manav, market ve nakliyeciyi (ve başka şehirlerden ${pins.length - pins.filter(isMersin).length} işletmeyi) haritada gösteren ücretsiz işletme rehberi ve alım satım ilanı sitesi. Türkçe.
 
 ## Ana sayfalar
 
@@ -592,5 +665,6 @@ ${prods.map(x => `- [${x.name}](${site}${productPath(x.term)}): ${x.sellers.leng
 
 module.exports.adPath = adPath;
 module.exports.pinPath = pinPath;
+module.exports.placeOf = placeOf;
 module.exports.isPublicAd = isPublicAd;
 module.exports.stripPhones = stripPhones;

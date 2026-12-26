@@ -109,7 +109,7 @@ const seoHelpers = require('./seo');
 let pinCountCache = { at: 0, n: 0 };
 async function approvedPinCount() {
   if (Date.now() - pinCountCache.at > 10 * 60 * 1000) {
-    try { pinCountCache = { at: Date.now(), n: (await db.getApprovedPins()).length }; } catch { /* eski sayı kalır */ }
+    try { pinCountCache = { at: Date.now(), n: (await db.getApprovedPins()).filter(p => seoHelpers.placeOf(p).city === 'Mersin').length }; } catch { /* eski sayı kalır */ }
   }
   return pinCountCache.n;
 }
@@ -4566,6 +4566,7 @@ app.delete('/api/profile/me', requireAuth, async (req, res) => {
     }
     for (const pin of await db.getPinsByOwner(userId)) await db.setPinOwner(pin.id, null);
     await db.supabase.from('pins').update({ owner_id: null }).eq('owner_id', userId);
+    db.pinsChanged();
 
     const claims = await getClaims();
     claims.requests = claims.requests.filter(r => r.userId !== userId);

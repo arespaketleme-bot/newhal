@@ -20,6 +20,11 @@ const ADS_FILE         = 'ads.json';
 const ADS_CACHE_MS     = 60 * 1000;
 const AD_FIRST_NO      = 1000;
 let adsCache = null;
+// Onaylı işletmeler kısa süre bellekte tutulur; aşağıdaki her yazma işlemi belleği boşaltır
+const PINS_CACHE_MS    = 60 * 1000;
+let pinsCache = null;      // { at, list }
+let pinsLoading = null;    // aynı anda gelen istekler tek okumayı paylaşır
+let pinsVersion = 0;       // okuma sürerken yazma olursa eski liste belleğe alınmaz
 
 // Numarası olmayan ilanlara eskiden yeniye sıralı numara verir (#1000, #1001 ...); değişiklik olduysa true
 function assignAdNumbers(list) {
@@ -124,7 +129,28 @@ const db = {
   },
 
   async getApprovedPins() {
-    return this.getPins('approved');
+    if (pinsCache && Date.now() - pinsCache.at < PINS_CACHE_MS) return pinsCache.list;
+    if (pinsLoading) return pinsLoading;
+    const version = pinsVersion;
+    const loading = (async () => {
+      const { data, error } = await supabase.from('pins').select('*, comments:pin_comments(*)')
+        .eq('status', 'approved').order('id', { ascending: false });
+      if (error || !data) {
+        console.error('İşletmeler okunamadı:', error && error.message);
+        return pinsCache ? pinsCache.list : [];   // hata belleğe alınmaz
+      }
+      if (version === pinsVersion) pinsCache = { at: Date.now(), list: data };
+      return data;
+    })();
+    pinsLoading = loading;
+    try { return await loading; } finally { if (pinsLoading === loading) pinsLoading = null; }
+  },
+
+  /** İşletme ya da yorum değişti: sonraki okuma veritabanından yapılır */
+  pinsChanged() {
+    pinsVersion++;
+    pinsCache = null;
+    pinsLoading = null;
   },
 
   async addPin({ title, address, phone, website, email, lat, lng, category, sells, seeks, images, ownerId }) {
@@ -499,6 +525,15 @@ const db = {
     };
   }
 };
+
+// İşletmeyi ya da yorumunu değiştiren her işlem, bitince işletme belleğini boşaltır (hata verse de)
+['updateCategory', 'deleteCategory', 'addPin', 'adjustPinLevelBonus', 'updatePinCatalog', 'updatePin', 'updatePinLocation',
+  'setPinOwner', 'approvePin', 'rejectPin', 'deletePin', 'addPinComment'].forEach(name => {
+  const write = db[name];
+  db[name] = async function (...args) {
+    try { return await write.apply(this, args); } finally { db.pinsChanged(); }
+  };
+});
 
 console.log('📦 Supabase veritabanı bağlandı:', supabaseUrl);
 // Hesap işlemleri (accounts.js) tabloya doğrudan erişir

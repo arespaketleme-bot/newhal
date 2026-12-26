@@ -18,7 +18,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Mersin Hal Kompleksi Rehberi ve İlanlar | NewHal</title>
-  <meta name="description" content="Mersin Hal Kompleksi'ndeki 140'tan fazla komisyoncu, tüccar, müstahsil ve manavı haritada bulun. Adres, telefon, ürünler ve ücretsiz alım satım ilanları." />
+  <meta name="description" content="Mersin Hal Kompleksi ve Mersin genelindeki 140'tan fazla komisyoncu, tüccar, müstahsil ve manavı haritada bulun. Adres, telefon, ürünler ve ücretsiz alım satım ilanları." />
   <link rel="canonical" href="https://newhal.com/" />
   <meta name="google-site-verification" content="QaSXUQkOYSJbmIDYDMOwdQmQV37B4kFogeNpY3ZKspk" />
   <meta name="omnifetch-verification" content="omni_ACvON3ZMspmJ48pVVrDSvfwZlUt-bq1o">
@@ -49,7 +49,7 @@
   <meta property="og:site_name" content="NewHal" />
   <meta property="og:url" content="https://newhal.com/" />
   <meta property="og:title" content="Mersin Hal Kompleksi Rehberi ve İlanlar | NewHal" />
-  <meta property="og:description" content="Mersin Hal Kompleksi'ndeki 140'tan fazla komisyoncu, tüccar, müstahsil ve manavı haritada bulun. Adres, telefon, ürünler ve ücretsiz alım satım ilanları." />
+  <meta property="og:description" content="Mersin Hal Kompleksi ve Mersin genelindeki 140'tan fazla komisyoncu, tüccar, müstahsil ve manavı haritada bulun. Adres, telefon, ürünler ve ücretsiz alım satım ilanları." />
   <meta property="og:image" content="https://newhal.com/img/newhal-og-share.png" />
   <meta property="og:image:alt" content="NewHal Mersin Hal Kompleksi işletme haritası ve ücretsiz ilanlar" />
 
@@ -57,7 +57,7 @@
   <meta property="twitter:card" content="summary_large_image" />
   <meta property="twitter:url" content="https://newhal.com/" />
   <meta property="twitter:title" content="Mersin Hal Kompleksi Rehberi ve İlanlar | NewHal" />
-  <meta property="twitter:description" content="Mersin Hal Kompleksi'ndeki 140'tan fazla komisyoncu, tüccar, müstahsil ve manavı haritada bulun. Adres, telefon, ürünler ve ücretsiz alım satım ilanları." />
+  <meta property="twitter:description" content="Mersin Hal Kompleksi ve Mersin genelindeki 140'tan fazla komisyoncu, tüccar, müstahsil ve manavı haritada bulun. Adres, telefon, ürünler ve ücretsiz alım satım ilanları." />
   <meta property="twitter:image" content="https://newhal.com/img/newhal-og-share.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -83,6 +83,11 @@
   </script>
 </head>
 <body>
+  <script>
+    // İlk ziyarette tam ekran harita baştan açık gelir (main.js ile aynı koşul); sayfa çizildikten sonra yer değiştirmez
+    try { window.nhIlkHarita = !localStorage.getItem('mapFirstOpenDone') && !localStorage.getItem('mapAutoCloseShown'); } catch (e) { window.nhIlkHarita = true; }
+    if (window.nhIlkHarita) document.body.classList.add('map-fs-open');
+  </script>
 
   <!-- ── GİRİŞTE AÇILAN HOŞ GELDİNİZ BANNER POPUP ─────────────────────────── -->
   <div class="welcome-popup-overlay" id="welcomePopup" onclick="closeWelcomePopupOnBg(event)">
@@ -172,7 +177,7 @@
   </button>
 
   <!-- ── İLANLAR ────────────────────────────────────────────────────────── -->
-  <section class="ads-section ads-top" id="adsSection">
+  <section class="ads-section ads-top ads-loading" id="adsSection">
     <div class="top-actions" role="group" aria-label="Hızlı işlemler">
       <button type="button" class="top-act install-nav-link" onclick="installFromMenu()">📲 Yükle</button>
       <a class="top-act top-act-wa" href="https://chat.whatsapp.com/LmYOXYNJ6cMKMEE8LM6WPP?s=cl&amp;p=a&amp;mlu=4&amp;ilr=4&amp;iam=2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3zM12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg><span>Gruba Katıl</span></a>
@@ -325,6 +330,7 @@
       
       <!-- Left Panel: Interactive Leaflet Map -->
       <div class="map-panel" id="mapPanel">
+        <script>if (window.nhIlkHarita) document.getElementById('mapPanel').classList.add('map-fullscreen');</script>
         <div id="map"></div>
         
         <!-- İşletme arama -->
