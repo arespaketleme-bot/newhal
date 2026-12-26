@@ -46,11 +46,12 @@
 </main>
 <dialog id="onpanel" aria-labelledby="onbas"><form id="onform">
   <h2 id="onbas">Online giriş</h2>
-  <p>Aynı anda giren herkes birbirini Kabe'nin etrafında görür.</p>
+  <p id="onacik">Aynı anda giren herkes birbirini Kabe'nin etrafında görür.</p>
   <label for="onad">Adın (istersen boş bırak)</label><input id="onad" maxlength="14" autocomplete="off" enterkeyhint="go">
-  <small>Adın ve yürüyüşün diğerlerine görünür, kaydedilmez. Yazışma yoktur.</small>
+  <small>Adın ve yürüyüşün diğerlerine görünür, kaydedilmez. Yazışma yok, yalnız hazır selamlar var.</small>
   <p id="onhata" role="alert" hidden></p>
   <div class="iki"><button id="ongir" class="ana">Gir</button><button type="button" id="onkapat">Vazgeç</button></div>
+  <a class="davet" id="ondavet" data-mesaj="Selamün aleyküm, gel birlikte Kabe'yi 3D tavaf edelim. Bu bağlantıya bas, yanımda başla: " href="https://wa.me/" target="_blank" rel="noopener">WhatsApp'tan yanına çağır</a>
 </form></dialog>
 <div id="oyun" hidden>
   <div id="sayac"><canvas id="halka" width="336" height="336" aria-hidden="true"></canvas><div><b id="savt">0</b><span id="savte">/ 7 şavt</span><span id="cevrim" hidden><b id="cevrimn"></b> online</span></div></div>
@@ -61,6 +62,8 @@
   <div id="dua" hidden><p lang="ar" dir="rtl"></p><b></b><span></span><i></i></div>
   <button id="eylem" class="ana" hidden></button>
   <button id="akis"><b>F</b> Akışa katıl</button>
+  <button id="birlik" hidden aria-expanded="false" aria-controls="birlikm">Selam</button>
+  <div id="birlikm" hidden><div id="selamlar"></div><div class="iki"><a class="davet" id="bdavet" href="https://wa.me/" target="_blank" rel="noopener">Arkadaş çağır</a><button type="button" id="bkopya">Bağlantıyı kopyala</button></div></div>
   <div id="ipucu"><b>W A S D</b> yürü <b>Shift</b> hızlan <b>Fare</b> etrafa bak</div>
   <div id="cubuk"><i></i></div>
 </div>

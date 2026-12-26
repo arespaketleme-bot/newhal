@@ -69,3 +69,7 @@ button:hover{border-color:var(--altin)}button.ana{background:var(--altin);color:
 @media(max-width:700px){#form .iki{gap:6px}#online,#davet{padding:6px 4px;font-size:14px}}
 @media(max-height:520px){#online{min-height:44px}#onform{gap:8px}#onpanel{padding:14px 20px}}
 #sayac div:has(#cevrim:not([hidden])){justify-content:flex-start}
+#birlik{position:absolute;left:180px;bottom:18px;border-color:var(--yesil);color:var(--yesil)}#birlikm{position:absolute;left:16px;bottom:70px;width:340px;z-index:4;background:rgba(15,13,14,.95);border-top:4px solid var(--altin);padding:12px;display:grid;gap:8px}#selamlar{display:grid;grid-template-columns:1fr 1fr;gap:6px}#selamlar button,#birlikm .iki>*{min-height:46px;font-size:15px;padding:6px 8px;flex:1;text-align:center;line-height:1.2}#oyun .davet{pointer-events:auto}
+@media(max-width:700px),(max-height:520px){#birlik{left:auto;right:calc(142px + var(--sag));bottom:calc(16px + var(--alt));width:74px;min-height:48px;padding:0}#birlikm{left:auto;right:calc(12px + var(--sag));bottom:calc(74px + var(--alt));width:min(340px,calc(100% - 24px))}}
+@media(max-height:520px){#birlik{right:calc(14px + var(--sag));bottom:calc(136px + var(--alt))}#birlikm{right:calc(100px + var(--sag));bottom:calc(14px + var(--alt))}}
+#oyun:has(#birlikm:not([hidden]))~#duyuru{opacity:0}

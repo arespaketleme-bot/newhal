@@ -1,8 +1,8 @@
-// Online tavaf: aynı alandaki kişilerin yerini birbirine iletir. Hiçbir şey kaydetmez, yazışma yoktur.
+// Online tavaf: aynı alandaki kişilerin yerini birbirine iletir. Hiçbir şey kaydetmez, serbest yazışma yoktur (yalnız numaralı hazır selamlar).
 //   const online = require('./online')(['/ws']); online.bagla(httpSunucusu);
 // Aynısı newhal/tavaf-online.js olarak durur.
 let ws; try { ws = require('ws'); } catch {} if (!ws?.WebSocketServer) ws = require('../newhal/node_modules/ws'); // yerelde newhal kopyası yeter
-const KISI = 24, ODA = 12, IP = 16, ARA = 200, BOS = 180000;
+const KISI = 24, DOLU = 40, SELAM = 6, ODA = 12, IP = 16, ARA = 200, BOS = 180000;
 // d: [bolum, x, y, yon, hiz, el, egilme, diz, kol, savt]
 const SINIR = [[0, 2], [-140, 140], [-140, 140], [-10, 10], [0, 6], [0, 1], [0, 2.5], [0, 1], [0, 4], [0, 7]], BASAMAK = [1, 100, 100, 100, 10, 100, 100, 100, 100, 1];
 const KOK = ['orospu', 'yarrak', 'yarak', 'siktir', 'sikey', 'sikis', 'amcik', 'pezevenk', 'kahpe', 'gavat', 'ibne', 'fuck', 'bitch', 'nigger', 'whore', 'porno'], TAM = ['am', 'amk', 'aq', 'sik', 'got', 'pic', 'oc', 'sex', 'seks', 'shit', 'dick', 'cock', 'allah', 'god', 'seytan', 'satan'];
@@ -19,11 +19,14 @@ module.exports = function onlineKur(yollar, uygun = () => true) {
     w.on('message', (v, ikili) => {
       const s = Date.now(); if (s - pen > 1000) { pen = s; n = 0; } if (ikili || ++n > 25) return w.close(); let m; try { m = JSON.parse(v); } catch { return; } if (!m || typeof m !== 'object') return; w.son = s;
       if (m.t === 'gir' && !oda) {
-        for (const o of odalar) if (o.kisi.size < KISI) { oda = o; break; }
+        const grup = /^[A-HJ-NP-Z2-9]{8}$/.test(m.grup) ? m.grup : null; // aynı davetle gelen, arkadaşının alanına girer
+        if (grup) for (const o of odalar) if (o.kisi.size < DOLU && [...o.kisi.values()].some(k => k.grup === grup)) { oda = o; break; }
+        if (!oda) for (const o of odalar) if (o.kisi.size < KISI) { oda = o; break; }
         if (!oda) { if (odalar.size >= ODA) { w.send('{"t":"dolu"}'); return w.close(); } odalar.add(oda = { kisi: new Map() }); }
-        ben = { ws: w, id: no = no % 9999 + 1, ad: adTemizle(m.ad), kad: m.kad ? 1 : 0, d: null, yeni: false };
-        const bilgi = k => [k.id, k.ad, k.kad]; w.send(JSON.stringify({ t: 'tamam', id: ben.id, k: [...oda.kisi.values()].map(bilgi), d: [...oda.kisi.values()].filter(k => k.d).map(k => [k.id, ...k.d]) }));
-        oda.kisi.set(ben.id, ben); herkese(oda, { t: 'geldi', k: bilgi(ben) }, ben);
+        ben = { ws: w, id: no = no % 9999 + 1, ad: adTemizle(m.ad), kad: m.kad ? 1 : 0, d: null, yeni: false, grup, selam: 0 };
+        const bilgi = (k, x) => [k.id, k.ad, k.kad, grup && k.grup === x.grup ? 1 : 0]; w.send(JSON.stringify({ t: 'tamam', id: ben.id, k: [...oda.kisi.values()].map(k => bilgi(k, ben)), d: [...oda.kisi.values()].filter(k => k.d).map(k => [k.id, ...k.d]) }));
+        for (const k of oda.kisi.values()) yolla(k, JSON.stringify({ t: 'geldi', k: bilgi(ben, k) })); oda.kisi.set(ben.id, ben);
+      } else if (m.t === 'selam' && ben && Number.isInteger(m.n) && m.n >= 0 && m.n < SELAM && s - ben.selam > 1500) { ben.selam = s; herkese(oda, { t: 'selam', id: ben.id, n: m.n }, ben);
       } else if (m.t === 'd' && ben && Array.isArray(m.d) && m.d.length === SINIR.length && m.d.every(Number.isFinite)) {
         const d = m.d.map((x, i) => Math.round(Math.max(SINIR[i][0], Math.min(SINIR[i][1], x)) * BASAMAK[i]) / BASAMAK[i]); if (!ben.d || d.some((x, i) => x !== ben.d[i])) { ben.d = d; ben.yeni = true; }
       }
