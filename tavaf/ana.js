@@ -49,7 +49,7 @@ const YER = [
 const tuval = $('#sahne'), cizer = new T.WebGLRenderer({ canvas: tuval, antialias: true, powerPreference: 'high-performance' });
 cizer.toneMapping = T.ACESFilmicToneMapping; cizer.shadowMap.enabled = true; cizer.shadowMap.type = T.PCFShadowMap; cizer.shadowMap.autoUpdate = false;
 const sahne = new T.Scene(), kam = new T.PerspectiveCamera(58, 1, .15, 5000); let oran = min(devicePixelRatio || 1, 1.75);
-const boyut = () => { cizer.setPixelRatio(oran); cizer.setSize(innerWidth, innerHeight, false); kam.aspect = innerWidth / innerHeight; kam.fov = kam.aspect < 1 ? 70 : 58; kam.updateProjectionMatrix(); }; addEventListener('resize', boyut); boyut();
+const boyut = () => { cizer.setPixelRatio(oran); cizer.setSize(innerWidth, innerHeight, false); kam.aspect = innerWidth / innerHeight; kam.fov = kam.aspect < 1 ? 70 : 58; kam.clearViewOffset(); kam.updateProjectionMatrix(); }; addEventListener('resize', () => { boyut(); kay = 0; }); boyut();
 const dunya = await dunyaKur(sahne), halk = new Kalabalik(sahne), ben = new Oyuncu(sahne);
 const hedefH = new T.Mesh(new T.RingGeometry(1.0, 1.25, 48).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: 0x35d98a, transparent: true, opacity: .9, depthWrite: false })); hedefH.position.y = .05; hedefH.renderOrder = 5; hedefH.visible = false; sahne.add(hedefH);
 const izH = new T.Mesh(new T.RingGeometry(.42, .5, 40).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: 0xe0a83c, transparent: true, opacity: .95, depthWrite: false })); izH.renderOrder = 6; sahne.add(izH);
@@ -310,15 +310,24 @@ tuval.addEventListener('wheel', e => { D.uz = min(14, max(2.6, D.uz + e.deltaY *
 if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('dokun');
 { const c = $('#cubuk'), i = c.firstElementChild; let id = null; const o = e => { const r = c.getBoundingClientRect(); let x = (e.clientX - r.left - 61) / 48, y = (e.clientY - r.top - 61) / 48; const l = max(1, hypot(x, y)); x /= l; y /= l; cub.x = x; cub.y = -y; i.style.transform = `translate(${x * 38}px,${y * 38}px)`; }, b = () => { id = null; cub.x = cub.y = 0; i.style.transform = ''; }; c.addEventListener('pointerdown', e => { id = e.pointerId; c.setPointerCapture(id); o(e); }); c.addEventListener('pointermove', e => { if (e.pointerId === id) o(e); }); c.addEventListener('pointerup', b); c.addEventListener('pointercancel', b); }
 $('#eylem').onclick = eylem; $('#mses').onclick = sesAc; $('#dua').onclick = () => { if (sonDua) { sus(); oku(sonDua); } };
+const menuAc = v => { $('#oyun').classList.toggle('menu', v); $('#mac').setAttribute('aria-expanded', v); $('#mac').textContent = v ? 'Kapat' : 'Ayarlar'; };
+$('#mac').onclick = () => menuAc(!$('#oyun').classList.contains('menu')); tuval.addEventListener('pointerdown', () => menuAc(false));
 $('#akis').onclick = () => { if (['tavaf', 'yaklas', 'gezi', 'say', 'tasla'].includes(D.asama)) akis(!D.akis); else duyur('Önce sıradaki adımı tamamla', 1800); };
 $('#mbakis').onclick = () => { bakis = 1 - bakis; D.egim = bakis ? -.08 : .16; $('#mbakis').textContent = bakis ? 'Dışarıdan bak' : 'Kendi gözünden'; };
 const SIRA = ['sabah', 'ogle', 'aksam', 'gece']; $('#mvakit').onclick = () => vakit(SIRA[(SIRA.indexOf(vk) + 1) % 4]);
 document.querySelectorAll('[name=vakit]').forEach(e => e.onchange = () => vakit(e.value)); document.querySelectorAll('[name=yogun]').forEach(e => e.onchange = () => halk.kur(+e.value, icerde));
-$('#form').onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); ben.kad = f.get('kim') === 'kadin' ? 1 : 0; sifirla(); mekan(false); D.h = D.yaw = atan2(-D.x, D.y) + .25; $('#giris').hidden = true; $('#son').hidden = true; $('#oyun').hidden = false; document.activeElement?.blur?.(); if (f.get('bolum') === 'say') safaya(); else if (f.get('bolum') === 'tas') minaya(); else asama('yaklas'); halkaCiz(); if (!ses) sesAc(); };
+$('#form').onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); ben.kad = f.get('kim') === 'kadin' ? 1 : 0; sifirla(); mekan(false); akis(false); menuAc(false); D.h = D.yaw = atan2(-D.x, D.y) + .25; $('#giris').hidden = true; $('#son').hidden = true; $('#oyun').hidden = false; document.activeElement?.blur?.(); if (f.get('bolum') === 'say') safaya(); else if (f.get('bolum') === 'tas') minaya(); else asama('yaklas'); halkaCiz(); if (!ses) sesAc(); };
 $('#gez').onclick = () => { $('#son').hidden = true; $('#oyun').hidden = false; if (icerde) { mekan(false); Object.assign(D, { x: KAPI[0], y: KAPI[1], yaw: atan2(-KAPI[0], KAPI[1]), savt: 7, topl: 7 * TAU }); D.h = D.yaw; } asama('gezi'); };
 $('#saygec').onclick = () => { $('#son').hidden = true; $('#oyun').hidden = false; if (icerde) { minaya(); return; } D.yaw = atan2(KAPI[0] - D.x, -(KAPI[1] - D.y)); asama('safayol'); };
+// Sayfa arka plana gidince ses susar, dönünce kaldığı yerden sürer
+document.addEventListener('visibilitychange', () => { if (ses && !ses.kapali) ses.c[document.hidden ? 'suspend' : 'resume'](); });
 $('#yeniden').onclick = () => { $('#son').hidden = true; $('#giris').hidden = false; dua(null); sus(); mekan(false); D.asama = 'giris'; };
 
 halk.kur(1); vakit('gece'); $('#basla').disabled = false; $('#basla').textContent = 'Başla';
-let son = performance.now(), sayi = 0, top = 0; const dongu = n => { requestAnimationFrame(dongu); const g = (n - son) / 1000; son = n; if (window.__dur) return; adim(min(.05, max(.001, g))); if (g < .3) { top += g; if (++sayi === 60) { const fps = 60 / top; if (fps < 32 && oran > .7) { oran = max(.7, oran * .82); boyut(); } window.__fps = fps; sayi = top = 0; } } }; requestAnimationFrame(dongu);
-if (location.hostname === 'localhost') window.__t = { LB, YER, yolK, yol, GV, TL, KM, get ses() { return ses; }, D, adim, tus, eylem, akis, vakit, kam, cizer, halk, NAMAZ, ZEM, KAPI };
+// Cihaz yetişemezse önce çözünürlük, sonra kalabalık azalır
+const hafifle = fps => { window.__fps = fps; if (fps >= 32) return; const alt = fps < 15 ? .5 : .7; if (oran > alt) { oran = max(alt, oran * (fps < 15 ? .6 : .82)); boyut(); } else if (fps < 22 && halk.yogun > .2) halk.kur(max(.2, halk.yogun * .55), icerde); };
+// Küçük ekranda dua kutusu açılınca görüntü yukarı kayar, karakter kutunun üstünde kalır
+const dar = matchMedia('(max-width:700px),(max-height:520px)'); let kay = 0;
+const kaydir = g => { const h = dar.matches && !bakis && D.asama !== 'giris' && !$('#dua').hidden ? max(0, min(.28, .79 - $('#dua').offsetTop / innerHeight)) : 0; if (abs(h - kay) < .0005 && kay === h) return; kay = abs(h - kay) < .001 ? h : kay + (h - kay) * min(1, g * 5); if (kay) kam.setViewOffset(innerWidth, innerHeight, 0, kay * innerHeight, innerWidth, innerHeight); else kam.clearViewOffset(); };
+let son = performance.now(), sayi = 0, top = 0, onceki = 0; const dongu = n => { requestAnimationFrame(dongu); const g = (n - son) / 1000; son = n; if (window.__dur) return; kaydir(min(.05, g)); adim(min(.05, max(.001, g))); const tek = g > .3 && onceki <= .3; onceki = g; if (g < 2 && !tek && !document.hidden) { top += g; if (++sayi >= 60 || top > 3) { hafifle(sayi / top); sayi = top = 0; } } }; requestAnimationFrame(dongu);
+if (/^(localhost|oyun\.tavaf\.cc)$/.test(location.hostname)) window.__t = { LB, YER, yolK, yol, GV, TL, KM, get ses() { return ses; }, D, adim, tus, eylem, akis, vakit, kam, cizer, halk, NAMAZ, ZEM, KAPI };
