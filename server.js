@@ -87,6 +87,12 @@ app.use((req, res, next) => {
     if (req.path === '/muzbir' || req.path.startsWith('/muzbir/')) return res.redirect(301, req.originalUrl.replace(/^\/muzbir/, '') || '/');
     req.url = '/muzbir' + req.url;
   }
+  // tavaf.cc: adres çubuğu tavaf.cc kalır, içerik /tavaf bölümünden sunulur
+  if (req.hostname === 'www.tavaf.cc') return res.redirect(301, 'https://tavaf.cc' + req.originalUrl);
+  if (req.hostname === 'tavaf.cc') {
+    if (req.path === '/tavaf' || req.path.startsWith('/tavaf/')) return res.redirect(301, req.originalUrl.replace(/^\/tavaf\/*/, '/'));
+    req.url = '/tavaf' + req.url;
+  }
   // projevitrini.com.tr: adres çubuğu www.projevitrini.com.tr kalır, içerik /projevitrini bölümünden sunulur
   if (req.hostname === 'projevitrini.com.tr') return res.redirect(301, 'https://www.projevitrini.com.tr' + req.originalUrl);
   if (req.hostname === 'www.projevitrini.com.tr') {
@@ -4625,7 +4631,7 @@ app.use((req, res, next) => { if (!mersinSokaklari.sayfa(req, res)) next(); });
 
 // ── Tavaf (/tavaf): Kabe'yi tavaf oyunu ──
 const tavaf = require('./tavaf')('/tavaf');
-app.use((req, res, next) => { if (!tavaf(req, res)) next(); });
+app.use((req, res, next) => { if (tavaf(req, res)) return; if (req.hostname === 'tavaf.cc') return res.status(404).type('text').send('Sayfa bulunamadı'); next(); });
 
 // ── Muz birlikleri sayfası (/muzbir, muzbir.com buraya yönlenir) ──
 require('./muzbir')(app, { db, getIp, motorlar: katip.motorlar });
