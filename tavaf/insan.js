@@ -149,6 +149,20 @@ export class Kalabalik {
   oyuncuGolge(x, z) { const g = this.gi; this.gi++; const G = this.golge.instanceMatrix.array, gu = min(3, hypot(...this.gy)), ga = atan2(this.gy[0], this.gy[1]), u = .75 + gu * .9, s = sin(ga), c = cos(ga); G.set([.72 * c, 0, -.72 * s, 0, 0, 1, 0, 0, u * s, 0, u * c, 0, x + s * gu * .42, .035, z + c * gu * .42, 1], g * 16); }
 }
 export class Oyuncu {
-  constructor(sahne) { this.m = malzeme(); this.y = [new Yigin(sahne, 0, 26, 1, this.m), new Yigin(sahne, 1, 26, 1, this.m), new Yigin(sahne, 2, 26, 1, this.m)]; this.kad = 0; this.entari = false; }
-  ciz(x, z, h, f, a, el, gor = true) { for (const i of [0, 1, 2]) { if (gor && i === (this.kad ? 1 : this.entari ? 2 : 0)) this.y[i].ekle(x, 0, z, h, f, a, i === 1 ? .95 : 1.02, el, ...OYUNCU[['erkek', 'kadin', 'entari'][i]]); this.y[i].bitir(); } }
+  constructor(sahne, n = 26) { this.m = malzeme(); this.y = [0, 1, 2].map(i => new Yigin(sahne, i, n, 1, this.m)); this.kad = 0; this.entari = false; }
+  ciz(x, z, h, f, a, el, gor = true, ten) { for (const i of [0, 1, 2]) { if (gor && i === (this.kad ? 1 : this.entari ? 2 : 0)) this.y[i].ekle(x, 0, z, h, f, a, i === 1 ? .95 : 1.02, el, OYUNCU[['erkek', 'kadin', 'entari'][i]][0], ten || OYUNCU.erkek[1]); this.y[i].bitir(); } }
+}
+// Online kişiler: yürüyenler tek çizimde, eğilen ya da secde edenler (poz kişiye özel) ayrı çizilir
+export class Kisiler {
+  constructor(sahne, kap) { this.sahne = sahne; this.m = malzeme(); this.y = [0, 1, 2].map(i => new Yigin(sahne, i, 18, kap, this.m)); this.poz = []; }
+  bos() { for (const y of this.y) y.bitir(); for (const o of this.poz) o.ciz(0, 0, 0, 0, 0, 0, false); }
+  ciz(l, golge) {
+    let n = 0;
+    for (const k of l) {
+      const i = k.kad ? 1 : k.d.b === 2 ? 2 : 0, ad = ['erkek', 'kadin', 'entari'][i], ten = TEN[k.id % TEN.length]; golge(k.cx, -k.cy);
+      if (k.eg > .03 || k.diz > .03 || k.kol > .03) { if (n < 8) { const o = this.poz[n] ||= new Oyuncu(this.sahne, 18); n++; o.kad = k.kad; o.entari = i === 2; o.m.poz.eg.value = k.eg; o.m.poz.diz.value = k.diz; o.m.poz.kol.value = k.kol; o.ciz(k.cx, -k.cy, k.h, k.f, k.am, k.el, true, ten); continue; } }
+      this.y[i].ekle(k.cx, 0, -k.cy, k.h, k.f, k.am, i === 1 ? .95 : 1.02, k.el, OYUNCU[ad][0], ten);
+    }
+    for (const y of this.y) y.bitir(); for (; n < this.poz.length; n++) this.poz[n].ciz(0, 0, 0, 0, 0, 0, false);
+  }
 }

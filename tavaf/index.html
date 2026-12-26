@@ -3,29 +3,57 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Tavaf</title>
-<meta name="description" content="Kabe'nin etrafında yedi şavtı adım adım yürü.">
+<title>Tavaf Oyunu: Kabe'yi 3D Tavaf Et, Sa'y ve Şeytan Taşlama</title>
+<meta name="description" content="Kabe'nin etrafında yedi şavtı adım adım yürü, Safa ile Merve arasında sa'y yap, Mina'da şeytan taşla. Arapça ve Türkçe sesli dualarla ücretsiz 3D tavaf oyunu.">
+<link rel="canonical" href="https://tavaf.cc/">
+<link rel="alternate" hreflang="tr" href="https://tavaf.cc/">
+<link rel="alternate" hreflang="en" href="https://tavaf.cc/en/">
+<link rel="alternate" hreflang="x-default" href="https://tavaf.cc/en/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tavaf">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:url" content="https://tavaf.cc/">
+<meta property="og:title" content="Tavaf Oyunu: Kabe'yi 3D Tavaf Et, Sa'y ve Şeytan Taşlama">
+<meta property="og:description" content="Kabe'nin etrafında yedi şavtı adım adım yürü, Safa ile Merve arasında sa'y yap, Mina'da şeytan taşla. Arapça ve Türkçe sesli dualarla ücretsiz 3D tavaf oyunu.">
+<meta property="og:image" content="https://tavaf.cc/paylasim.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Kabe çizimi ve Tavaf yazısı">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://tavaf.cc/#site","url":"https://tavaf.cc/","name":"Tavaf","alternateName":"Tavaf Oyunu","inLanguage":"tr"},{"@type":["VideoGame","WebApplication"],"@id":"https://tavaf.cc/#oyun","name":"Tavaf","alternateName":"Tavaf Oyunu","url":"https://tavaf.cc/","description":"Kabe'nin etrafında yedi şavtı adım adım yürü, Safa ile Merve arasında sa'y yap, Mina'da şeytan taşla. Arapça ve Türkçe sesli dualarla ücretsiz 3D tavaf oyunu.","image":"https://tavaf.cc/paylasim.png","inLanguage":"tr","genre":"Eğitici simülasyon","applicationCategory":"GameApplication","operatingSystem":"Web tarayıcısı","gamePlatform":"Web tarayıcısı","playMode":"https://schema.org/SinglePlayer","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"}}]}</script>
 <meta name="theme-color" content="#0d0c0d">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='5' y='5' width='22' height='23' fill='%23111'/><rect x='5' y='10' width='22' height='4' fill='%23d9ac4d'/></svg>">
+<link rel="icon" type="image/png" sizes="192x192" href="simge.png">
+<link rel="apple-touch-icon" href="simge.png">
 <link rel="stylesheet" href="stil.css">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>
 <canvas id="sahne" aria-label="Oyun alanı"></canvas>
 <main id="giris">
+  <a id="dil" href="en/" hreflang="en" lang="en">English</a>
   <h1>Tavaf</h1>
   <p>Kabe'yi soluna al, yedi şavtı tamamla. Safa ile Merve arasında sa'y yap, Mina'da şeytan taşla.</p>
+  <div id="ziyaret" hidden><span><b id="ztoplam"></b> toplam ziyaretçi</span><span class="acik"><b id="zacik"></b> şu an çevrimiçi</span></div>
   <form id="form">
     <fieldset><legend>Bölüm</legend><div class="sec"><label><input type="radio" name="bolum" value="tavaf" checked><span>Tavaf</span></label><label><input type="radio" name="bolum" value="say"><span>Sa'y</span></label><label><input type="radio" name="bolum" value="tas"><span>Taşlama</span></label></div></fieldset>
-    <fieldset><legend>Kim yürüyecek?</legend><div class="sec"><label><input type="radio" name="kim" value="erkek" checked><span>Erkek</span></label><label><input type="radio" name="kim" value="kadin"><span>Kadın</span></label></div></fieldset>
+    <fieldset><legend>Yürüyen</legend><div class="sec"><label><input type="radio" name="kim" value="erkek" checked><span>Erkek</span></label><label><input type="radio" name="kim" value="kadin"><span>Kadın</span></label></div></fieldset>
     <fieldset><legend>Kalabalık</legend><div class="sec"><label><input type="radio" name="yogun" value="0.35"><span>Sakin</span></label><label><input type="radio" name="yogun" value="1" checked><span>Orta</span></label><label><input type="radio" name="yogun" value="2.1"><span>Yoğun</span></label></div></fieldset>
     <fieldset><legend>Vakit</legend><div class="sec"><label><input type="radio" name="vakit" value="sabah"><span>Sabah</span></label><label><input type="radio" name="vakit" value="ogle"><span>Öğle</span></label><label><input type="radio" name="vakit" value="aksam"><span>Akşam</span></label><label><input type="radio" name="vakit" value="gece" checked><span>Gece</span></label></div></fieldset>
-    <button id="basla" class="ana" disabled>Hazırlanıyor</button>
+    <div class="iki"><button id="basla" class="ana" disabled>Hazırlanıyor</button><button type="button" id="online" hidden disabled>Online giriş</button><a class="davet" id="davet" href="https://wa.me/?text=Selam%C3%BCn%20aleyk%C3%BCm%2C%20Kabe%27yi%203D%20tavaf%20edebilece%C4%9Fin%20%C3%BCcretsiz%20bir%20uygulama%20buldum.%20Sa%27y%20ve%20%C5%9Feytan%20ta%C5%9Flama%20da%20var%2C%20sen%20de%20dene%3A%20https%3A%2F%2Ftavaf.cc%2F" target="_blank" rel="noopener">WhatsApp'tan davet et</a></div>
   </form>
-  <small>Öğrenmek ve hissetmek içindir, gerçek ibadetin yerini tutmaz.<br>Yerleşim verisi © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> katkıcıları.<br>Kur'an tilaveti: <a href="https://commons.wikimedia.org/wiki/User:Anasskoko" target="_blank" rel="noopener">Anasskoko</a>, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.tr" target="_blank" rel="noopener">CC BY-SA 4.0</a> (kesintili çalınır).<br>Dua sesleri yapay sestir, <a href="https://elevenlabs.io" target="_blank" rel="noopener">ElevenLabs</a> ile üretildi.<br><a href="https://tavaf.cc/gizlilik.html" target="_blank" rel="noopener">Gizlilik politikası</a></small>
+  <small>Öğrenmek ve hissetmek içindir, gerçek ibadetin yerini tutmaz.<br><a href="rehber.html">Nasıl yapılır?</a> · <a href="https://tavaf.cc/gizlilik.html" target="_blank" rel="noopener">Gizlilik politikası</a> · <details><summary>Kaynaklar</summary><p>Yerleşim verisi © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> katkıcıları.<br>Kur'an tilaveti: <a href="https://commons.wikimedia.org/wiki/User:Anasskoko" target="_blank" rel="noopener">Anasskoko</a>, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.tr" target="_blank" rel="noopener">CC BY-SA 4.0</a> (kesintili çalınır).<br>Dua sesleri yapay sestir, <a href="https://elevenlabs.io" target="_blank" rel="noopener">ElevenLabs</a> ile üretildi.</p></details></small>
 </main>
+<dialog id="onpanel" aria-labelledby="onbas"><form id="onform">
+  <h2 id="onbas">Online giriş</h2>
+  <p>Aynı anda giren herkes birbirini Kabe'nin etrafında görür.</p>
+  <label for="onad">Adın (istersen boş bırak)</label><input id="onad" maxlength="14" autocomplete="off" enterkeyhint="go">
+  <small>Adın ve yürüyüşün diğerlerine görünür, kaydedilmez. Yazışma yoktur.</small>
+  <p id="onhata" role="alert" hidden></p>
+  <div class="iki"><button id="ongir" class="ana">Gir</button><button type="button" id="onkapat">Vazgeç</button></div>
+</form></dialog>
 <div id="oyun" hidden>
-  <div id="sayac"><canvas id="halka" width="336" height="336" aria-hidden="true"></canvas><div><b id="savt">0</b><span id="savte">/ 7 şavt</span></div></div>
+  <div id="sayac"><canvas id="halka" width="336" height="336" aria-hidden="true"></canvas><div><b id="savt">0</b><span id="savte">/ 7 şavt</span><span id="cevrim" hidden><b id="cevrimn"></b> online</span></div></div>
   <div id="gorev"><b id="gb"></b><span id="gd"></span></div>
   <button id="mac" aria-expanded="false" aria-controls="menu">Ayarlar</button>
   <nav id="menu"><button id="mvakit">Gece</button><button id="mses">Ses kapalı</button><button id="mkem">Fon açık</button><button id="mbakis">Kendi gözünden</button></nav>
@@ -41,8 +69,10 @@
   <p id="sonm">Allah kabul etsin.</p>
   <dl><div><dt>Süre</dt><dd id="s1"></dd></div><div><dt>Yürünen yol</dt><dd id="s2"></dd></div><div><dt id="s3b">Selamlama</dt><dd id="s3"></dd></div><div><dt id="s4b">Tanınan yer</dt><dd id="s4"></dd></div></dl>
   <div class="iki"><button id="saygec" class="ana">Sa'ya geç</button><button id="gez">Gezmeye devam et</button><button id="yeniden">Yeniden başla</button></div>
+  <a class="davet" id="davetson" href="https://wa.me/?text=Selam%C3%BCn%20aleyk%C3%BCm%2C%20Kabe%27yi%203D%20tavaf%20edebilece%C4%9Fin%20%C3%BCcretsiz%20bir%20uygulama%20buldum.%20Sa%27y%20ve%20%C5%9Feytan%20ta%C5%9Flama%20da%20var%2C%20sen%20de%20dene%3A%20https%3A%2F%2Ftavaf.cc%2F" target="_blank" rel="noopener">WhatsApp'tan davet et</a>
 </section>
 <div id="duyuru" role="status"></div>
 <script type="module" src="ana.js"></script>
+<script type="module" src="ziyaret.js"></script>
 </body>
 </html>

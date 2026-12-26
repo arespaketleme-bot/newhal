@@ -1,5 +1,6 @@
 // Mina'da cemreler. x yana, y yuruyus yonu (Mekke'ye dogru, ayni zamanda kible). Aralar gercekten kisadir.
 import * as T from 'three';
+import { C as cevir } from './dil.js';
 import { mermer, tuval, yaz, birlestir, rasgele, TAU } from './dunya.js';
 const { PI, sin, cos, max, min, abs, hypot, sqrt } = Math;
 export const CEMRE = [{ ad: 'Küçük Cemre', ar: 'الجمرة الصغرى', y: -45, h: 6 }, { ad: 'Orta Cemre', ar: 'الجمرة الوسطى', y: 18, h: 6.8 }, { ad: 'Büyük Cemre', ar: 'جمرة العقبة', y: 86, h: 7.6 }];
@@ -36,7 +37,7 @@ export function tasKur(sahne) {
     ekle(new T.ExtrudeGeometry(s, { depth: 1.05, bevelEnabled: false }).rotateX(-PI / 2).translate(0, 0, z), std({ color: 0xcfc6b4 }));
     ekle(new T.ShapeGeometry(new T.Shape(elips(TS.a, TS.b))).rotateX(-PI / 2).translate(0, .45, z), std({ map: havuzT, roughness: 1 }), 0);
     const d = new T.CylinderGeometry(.72, 1, c.h, 48, 1); d.scale(TS.da, 1, TS.db).translate(0, c.h / 2, z); ekle(d, std({ map: td, roughness: .95 }));
-    const t = tuval(1024, 200, (q, w, h) => { q.fillStyle = '#17553c'; q.fillRect(0, 0, w, h); q.strokeStyle = '#e0b257'; q.lineWidth = 8; q.strokeRect(8, 8, w - 16, h - 16); q.fillStyle = '#fff'; yaz(q, c.ar, 760, 100, 440, 130); q.font = '84px Georgia,serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(c.ad, 280, 104); });
+    const t = tuval(1024, 200, (q, w, h) => { q.fillStyle = '#17553c'; q.fillRect(0, 0, w, h); q.strokeStyle = '#e0b257'; q.lineWidth = 8; q.strokeRect(8, 8, w - 16, h - 16); q.fillStyle = '#fff'; yaz(q, c.ar, 760, 100, 440, 130); q.font = '84px Georgia,serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(cevir(c.ad), 280, 104); });
     for (const y of [-1, 1]) { const q = ekle(new T.PlaneGeometry(8.2, 1.6), new T.MeshBasicMaterial({ map: t }), 0); q.position.set(0, 9.4, z + y * 19.2); if (y < 0) q.rotation.y = PI; const o = ekle(birlestir([[kutu(.14, 9.6, .14, -4.3, 4.8, 0), '#fff'], [kutu(.14, 9.6, .14, 4.3, 4.8, 0), '#fff']]), celik); o.position.set(0, 0, z + y * 19.3 - y * .2); }
     // cadir golgelik: dort diregin tasidigi gergin bez
     const n = 24, b = new T.PlaneGeometry(2, 2, n, n), p = b.attributes.position; for (let j = 0; j < p.count; j++) { const u = p.getX(j), v = p.getY(j), m = max(abs(u), abs(v)), e = 1 - .16 * (1 - (abs(u) > abs(v) ? v * v : u * u)) * m; p.setXYZ(j, u * 19 * e, 12.5 + 7.5 * Math.pow(1 - min(1, hypot(u, v) / 1.42), 1.8) - .6 * (1 - m), z + v * 22 * e); } b.computeVertexNormals(); ekle(b, bez);

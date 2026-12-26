@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Tawaf Game: Walk Around the Kaaba in 3D, Sa'i and Jamarat</title>
+<meta name="description" content="Walk the seven rounds of tawaf around the Kaaba, do sa'i between Safa and Marwa and stone the Jamarat in Mina. A free 3D tawaf game with recited prayers.">
+<link rel="canonical" href="https://tavaf.cc/en/">
+<link rel="alternate" hreflang="tr" href="https://tavaf.cc/">
+<link rel="alternate" hreflang="en" href="https://tavaf.cc/en/">
+<link rel="alternate" hreflang="x-default" href="https://tavaf.cc/en/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tavaf">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://tavaf.cc/en/">
+<meta property="og:title" content="Tawaf Game: Walk Around the Kaaba in 3D, Sa'i and Jamarat">
+<meta property="og:description" content="Walk the seven rounds of tawaf around the Kaaba, do sa'i between Safa and Marwa and stone the Jamarat in Mina. A free 3D tawaf game with recited prayers.">
+<meta property="og:image" content="https://tavaf.cc/paylasim.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Drawing of the Kaaba">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://tavaf.cc/en/#site","url":"https://tavaf.cc/en/","name":"Tavaf","alternateName":"Tawaf Game","inLanguage":"en"},{"@type":["VideoGame","WebApplication"],"@id":"https://tavaf.cc/en/#oyun","name":"Tavaf","alternateName":"Tawaf Game","url":"https://tavaf.cc/en/","description":"Walk the seven rounds of tawaf around the Kaaba, do sa'i between Safa and Marwa and stone the Jamarat in Mina. A free 3D tawaf game with recited prayers.","image":"https://tavaf.cc/paylasim.png","inLanguage":"en","genre":"Educational simulation","applicationCategory":"GameApplication","operatingSystem":"Web browser","gamePlatform":"Web browser","playMode":"https://schema.org/SinglePlayer","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"}}]}</script>
+<meta name="theme-color" content="#0d0c0d">
+<link rel="icon" type="image/png" sizes="192x192" href="simge.png">
+<link rel="apple-touch-icon" href="simge.png">
+<link rel="stylesheet" href="stil.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="sahne" aria-label="Game area"></canvas>
+<main id="giris">
+  <a id="dil" href="./" hreflang="tr" lang="tr">Türkçe</a>
+  <h1>Tawaf</h1>
+  <p>Keep the Kaaba on your left and complete seven rounds. Do sa'i between Safa and Marwa, stone the Jamarat in Mina.</p>
+  <div id="ziyaret" hidden><span><b id="ztoplam"></b> total visitors</span><span class="acik"><b id="zacik"></b> online now</span></div>
+  <form id="form">
+    <fieldset><legend>Part</legend><div class="sec"><label><input type="radio" name="bolum" value="tavaf" checked><span>Tawaf</span></label><label><input type="radio" name="bolum" value="say"><span>Sa'i</span></label><label><input type="radio" name="bolum" value="tas"><span>Jamarat</span></label></div></fieldset>
+    <fieldset><legend>Pilgrim</legend><div class="sec"><label><input type="radio" name="kim" value="erkek" checked><span>Man</span></label><label><input type="radio" name="kim" value="kadin"><span>Woman</span></label></div></fieldset>
+    <fieldset><legend>Crowd</legend><div class="sec"><label><input type="radio" name="yogun" value="0.35"><span>Calm</span></label><label><input type="radio" name="yogun" value="1" checked><span>Medium</span></label><label><input type="radio" name="yogun" value="2.1"><span>Busy</span></label></div></fieldset>
+    <fieldset><legend>Time</legend><div class="sec"><label><input type="radio" name="vakit" value="sabah"><span>Morning</span></label><label><input type="radio" name="vakit" value="ogle"><span>Noon</span></label><label><input type="radio" name="vakit" value="aksam"><span>Evening</span></label><label><input type="radio" name="vakit" value="gece" checked><span>Night</span></label></div></fieldset>
+    <div class="iki"><button id="basla" class="ana" disabled>Loading</button><button type="button" id="online" hidden disabled>Join online</button><a class="davet" id="davet" href="https://wa.me/?text=Assalamu%20alaykum%2C%20I%20found%20a%20free%20app%20where%20you%20can%20do%20tawaf%20around%20the%20Kaaba%20in%203D.%20It%20has%20sa'i%20and%20the%20Jamarat%20too%2C%20give%20it%20a%20try%3A%20https%3A%2F%2Ftavaf.cc%2Fen%2F" target="_blank" rel="noopener">Invite on WhatsApp</a></div>
+  </form>
+  <small>For learning only, not a substitute for real worship. Spoken meanings are in Turkish.<br><a href="en/guide.html">How is it done?</a> · <a href="https://tavaf.cc/en/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <details><summary>Credits</summary><p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.<br>Quran recitation: <a href="https://commons.wikimedia.org/wiki/User:Anasskoko" target="_blank" rel="noopener">Anasskoko</a>, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.en" target="_blank" rel="noopener">CC BY-SA 4.0</a> (played in excerpts).<br>Prayer voices are synthetic, made with <a href="https://elevenlabs.io" target="_blank" rel="noopener">ElevenLabs</a>.</p></details></small>
+</main>
+<dialog id="onpanel" aria-labelledby="onbas"><form id="onform">
+  <h2 id="onbas">Join online</h2>
+  <p>Everyone who joins sees each other around the Kaaba.</p>
+  <label for="onad">Your name (optional)</label><input id="onad" maxlength="14" autocomplete="off" enterkeyhint="go">
+  <small>Others can see your name and movement. Nothing is saved and there is no chat.</small>
+  <p id="onhata" role="alert" hidden></p>
+  <div class="iki"><button id="ongir" class="ana">Enter</button><button type="button" id="onkapat">Cancel</button></div>
+</form></dialog>
+<div id="oyun" hidden>
+  <div id="sayac"><canvas id="halka" width="336" height="336" aria-hidden="true"></canvas><div><b id="savt">0</b><span id="savte">/ 7 rounds</span><span id="cevrim" hidden><b id="cevrimn"></b> online</span></div></div>
+  <div id="gorev"><b id="gb"></b><span id="gd"></span></div>
+  <button id="mac" aria-expanded="false" aria-controls="menu">Settings</button>
+  <nav id="menu"><button id="mvakit">Night</button><button id="mses">Sound off</button><button id="mkem">Music on</button><button id="mbakis">Your own eyes</button></nav>
+  <div id="yer" hidden><b></b><span></span></div>
+  <div id="dua" hidden><p lang="ar" dir="rtl"></p><b></b><span></span><i></i></div>
+  <button id="eylem" class="ana" hidden></button>
+  <button id="akis"><b>F</b> Join the flow</button>
+  <div id="ipucu"><b>W A S D</b> walk <b>Shift</b> speed up <b>Mouse</b> look around</div>
+  <div id="cubuk"><i></i></div>
+</div>
+<section id="son" hidden>
+  <h2 id="sonb">Your tawaf is complete</h2>
+  <p id="sonm">May Allah accept it.</p>
+  <dl><div><dt>Time</dt><dd id="s1"></dd></div><div><dt>Distance walked</dt><dd id="s2"></dd></div><div><dt id="s3b">Greetings</dt><dd id="s3"></dd></div><div><dt id="s4b">Places found</dt><dd id="s4"></dd></div></dl>
+  <div class="iki"><button id="saygec" class="ana">Go to sa'i</button><button id="gez">Keep exploring</button><button id="yeniden">Start again</button></div>
+  <a class="davet" id="davetson" href="https://wa.me/?text=Assalamu%20alaykum%2C%20I%20found%20a%20free%20app%20where%20you%20can%20do%20tawaf%20around%20the%20Kaaba%20in%203D.%20It%20has%20sa'i%20and%20the%20Jamarat%20too%2C%20give%20it%20a%20try%3A%20https%3A%2F%2Ftavaf.cc%2Fen%2F" target="_blank" rel="noopener">Invite on WhatsApp</a>
+</section>
+<div id="duyuru" role="status"></div>
+<script type="module" src="ana.js"></script>
+<script type="module" src="ziyaret.js"></script>
+</body>
+</html>

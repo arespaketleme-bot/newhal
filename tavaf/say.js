@@ -1,5 +1,6 @@
 // Safa ile Merve arasi (mes'a). x dogu, y kuzey; Safa guneyde (-), Merve kuzeyde (+). Yol gercegin yarisi kadardir (200 m).
 import * as T from 'three';
+import { C as cevir } from './dil.js';
 import { mermer, tuval, yaz, birlestir, rasgele } from './dunya.js';
 const { PI, sin, cos, max, min, abs } = Math;
 export const SY = { boy: 100, yan: 11.2, son: 112, tepe: 101, ya: -62, yb: -28 };
@@ -44,6 +45,6 @@ export function sayKur(sahne) {
   for (const y of [-1, 1]) for (let i = 0; i < 26; i++) { const b = 1.5 + r() * 2.2, q = new T.IcosahedronGeometry(b, 1), p = q.attributes.position; for (let j = 0; j < p.count; j++) { const x = p.getX(j), v = p.getY(j), z = p.getZ(j), k = 1 + .16 * sin(x * 3.1 + i) * cos(z * 2.7) + .1 * sin(v * 5 + i); p.setXYZ(j, x * k * 1.25, v * k * .8, z * k); } q.computeVertexNormals(); const t = r(); q.translate(-11 + r() * 22, t * 2.6 - .3, -y * (117.5 + t * 7)); kaya.push([q, ['#6b5a48', '#7c6a55', '#5a4c3e', '#8a7862'][i % 4]]); }
   ekle(birlestir(kaya), std({ vertexColors: true, roughness: .95, flatShading: true }));
   const cam = std({ color: 0xcfe6e2, transparent: true, opacity: .28, roughness: .05 }); for (const y of [-1, 1]) { ekle(kutu(22.4, 1.1, .08, 0, .55, y * 112.6), cam); ekle(kutu(22.4, .08, .16, 0, 1.12, y * 112.6), std({ color: 0xc9a862, metalness: .6, roughness: .35 })); }
-  for (const [y, ar, ad] of [[-1, 'الصفا', 'Safa'], [1, 'المروة', 'Merve']]) { const t = tuval(1024, 256, (c, w, h) => { c.fillStyle = '#0c5a3a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e0b257'; c.lineWidth = 10; c.strokeRect(10, 10, w - 20, h - 20); c.fillStyle = '#fff'; yaz(c, ar, 740, 128, 420, 190); c.font = '120px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(ad, 290, 134); }); const q = ekle(new T.PlaneGeometry(9, 2.25), new T.MeshBasicMaterial({ map: t })); q.position.set(0, 6.3, -y * 113.4); if (y > 0) q.rotation.y = 0; else q.rotation.y = PI; }
+  for (const [y, ar, ad] of [[-1, 'الصفا', 'Safa'], [1, 'المروة', 'Merve']]) { const t = tuval(1024, 256, (c, w, h) => { c.fillStyle = '#0c5a3a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e0b257'; c.lineWidth = 10; c.strokeRect(10, 10, w - 20, h - 20); c.fillStyle = '#fff'; yaz(c, ar, 740, 128, 420, 190); c.font = '120px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(cevir(ad), 290, 134); }); const q = ekle(new T.PlaneGeometry(9, 2.25), new T.MeshBasicMaterial({ map: t })); q.position.set(0, 6.3, -y * 113.4); if (y > 0) q.rotation.y = 0; else q.rotation.y = PI; }
   return g;
 }

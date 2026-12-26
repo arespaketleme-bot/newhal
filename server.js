@@ -4630,7 +4630,8 @@ const mersinSokaklari = require('./mersin-sokaklari')('/mersin');
 app.use((req, res, next) => { if (!mersinSokaklari.sayfa(req, res)) next(); });
 
 // ── Tavaf (/tavaf): Kabe'yi tavaf oyunu ──
-const tavaf = require('./tavaf')('/tavaf');
+const tavaf = require('./tavaf')('/tavaf', { db, getIp });
+const tavafOnline = require('./tavaf-online')(['/tavaf/ws', '/ws'], (q) => q.url.startsWith('/tavaf/') || q.headers.host === 'tavaf.cc');
 app.use((req, res, next) => { if (tavaf(req, res)) return; if (req.hostname === 'tavaf.cc') return res.status(404).type('text').send('Sayfa bulunamadı'); next(); });
 
 // ── Muz birlikleri sayfası (/muzbir, muzbir.com buraya yönlenir) ──
@@ -5121,5 +5122,6 @@ const httpSunucusu = app.listen(PORT, () => {
   scheduleMersinWeatherRefresh();
 });
 oyun.bagla(httpSunucusu);
+tavafOnline.bagla(httpSunucusu);
 mersinSokaklari.bagla(httpSunucusu);
-httpSunucusu.on('upgrade', (req, soket) => { if (!['/oyun/ws', '/mersin/ws'].includes(req.url.split('?')[0])) soket.destroy(); });
+httpSunucusu.on('upgrade', (req, soket) => { if (!['/oyun/ws', '/mersin/ws'].includes(req.url.split('?')[0]) && !tavafOnline.bizim(req)) soket.destroy(); });
